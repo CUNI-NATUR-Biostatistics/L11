@@ -24,3 +24,13 @@ SHA-256 původního souboru `Data on tree size, competition and mistletoe occure
 SHA-256 souboru `ochmet_duby.csv`: `a930455340957c4d91644df3cf0945a2536374518dc958a22e6e69af997dc7f1`.
 
 Na tato převzatá data se nevztahuje licence původního výukového obsahu v kořenovém `LICENSE.md`. Data jsou volná (CC0); při dalším použití přesto prosím citujte původní článek a datový záznam.
+
+## Ostrovy z předchozí lekce
+
+Soubor `druhy_galapagy.csv` je nezměněná kopie výukové tabulky z lekce L10 (30 ostrovů Galapág; počet druhů rostlin, plocha ostrova a další proměnné). V této lekci slouží jen k porovnání modelu pro počty s mocninným vztahem z předchozí lekce.
+
+Údaje pocházejí z článku M. P. Johnson a P. H. Raven (1973): Species number and endemism: The Galapagos Archipelago revisited. *Science* 179: 893–895. Tabulka je převzata z datasetu `galamiss` v balíčku [`faraway` 1.0.9](https://cran.r-project.org/package=faraway) (J. Faraway), který je šířen pod licencí GPL. Reprodukovatelnou přípravu obsahuje skript `R/prepare_galapagos_data.R` v repozitáři L10.
+
+SHA-256 souboru `druhy_galapagy.csv`: `a60499f4070e59dfe729035bdb2d14fb84ca6c2db5fee3694ceca1ce84c98fb2`.
+
+Na tato převzatá data se nevztahuje licence původního výukového obsahu v kořenovém `LICENSE.md`; při dalším použití uveďte původní zdroj a balíček `faraway`.

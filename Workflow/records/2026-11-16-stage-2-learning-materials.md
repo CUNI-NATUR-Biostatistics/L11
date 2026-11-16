@@ -1,0 +1,506 @@
+# Stages 2-3 - Learning Materials and Human Review
+
+## Metadata
+
+- Week: L11 (GLM: binární a početní odezva)
+- Date: 2026-11-16
+- Author: Claude (Claude Code), working with Ondřej Mottl
+- Reviewer: Ondřej Mottl
+
+## Git checkpoint
+
+- Stage group: Stages 2-3 written materials
+- Branch: `lesson/l11-skripta`
+- Base branch and commit: `main` at `70778b5` (merge of the planning PR #1, 2026-11-16)
+- Stages 0-1 PR merged: [x] (#1, 2026-11-16)
+- Branch created from updated default branch: [x] (`main` fast-forwarded to `70778b5` before branching)
+- `git status --short` reviewed before editing: [x] (clean)
+- Written-materials PR: not created
+
+## Inspiration consulted
+
+- Relevant sources (traced in the Stage 0 and Stage 1 records):
+  - [CUNY Biostatistics, linear model extensions](https://jsgosnell.github.io/cuny_biostats_book/content/chapters/Linear_model_extensions.html): one data file used first for a binomial and then for a Poisson model; "the linear model breaks here" as the motivation.
+  - [Modern Statistics with R](https://www.modernstatisticswithr.com/regression.html): linear, logistic and count models as one connected family, with interpretation and diagnostics next to fitting.
+- Patterns being borrowed:
+  - fit the familiar `lm()` to 0/1 data and to counts and let students find the impossible predictions;
+  - show the same linear predictor on two scales (a straight line on the link scale, a curve on the response scale);
+  - read results through predictions at chosen predictor values with intervals, not through coefficients alone;
+  - `exp(b)` as "kolikrát víc" per unit, echoing L10.
+- How the patterns are adapted to Czech, beginner, model-first teaching:
+  - every model is one `glm()` call read through the familiar `summary()` layout;
+  - the new idea is "rozdělení odezvy + link funkce", not new machinery;
+  - both models share one structure (response type → distribution → link → predictions → check → conclusion), so the Poisson part repeats the logistic route at a faster pace.
+- What is intentionally not reused: likelihood derivations, the exponential-family form, link algebra, deviance and likelihood-ratio tests as the inference route, odds ratios as the main reading, separate tests for categorical data, `DHARMa` and `performance` diagnostics, classification metrics.
+
+## Numerical check of the story map (2026-11-16)
+
+Scratch probes on `data/ochmet_duby.csv` (scripts and output in the session scratchpad, not part of the repository; run with the machine-default R 4.6.2 using base `stats` only, so the unrestored project library did not matter; corrected on 2026-11-16 from an earlier note that said R 4.5.1). Every number quoted in the story map comes from this check. In the skripta, every number will be computed inline.
+
+- **Data:** 1,015 stems, six columns, no missing values. DBH 6–48 cm (median 25; 10 % and 90 % quantiles 17 and 32 cm). Distance to the nearest other infected stem 0.30–18.9 m (median 6.9 m). Only 17 stems are 40 cm or thicker (5 of them infected), and 2 are 45 cm or thicker.
+- **Responses:**
+  - binary: 96 infected stems (9.5 %); the mean of `napaden` is the share of infected stems;
+  - count: 0 (919 stems), 1 (58), 2 (17), 3 (12), 4 (5), 5 (1), 6 (1), 7 (2); mean 0.170, variance 0.437; infected stems carry 1.80 mistletoes on average.
+- **Familiar first view:** median DBH is 24 cm for non-infected and 30 cm for infected stems.
+- **Prevalence and mean count by DBH class:**
+
+  | DBH class (cm) | Stems | Infected | Share infected | Mean count | Variance of count |
+  |---|---|---|---|---|---|
+  | 6–14 | 60 | 0 | 0 % | 0.000 | 0.000 |
+  | 15–19 | 125 | 1 | 0.8 % | 0.008 | 0.008 |
+  | 20–24 | 308 | 9 | 2.9 % | 0.049 | 0.112 |
+  | 25–29 | 302 | 32 | 10.6 % | 0.156 | 0.278 |
+  | 30–34 | 156 | 32 | 20.5 % | 0.378 | 0.804 |
+  | 35–48 | 64 | 22 | 34.4 % | 0.797 | 2.514 |
+
+- **`lm(napaden ~ dbh_cm)`:** intercept −0.236, slope 0.0134 per cm (+1.3 percentage points per cm), R² 0.085. The line crosses zero at 17.6 cm, and 121 stems have fitted values below 0 (range −0.155 to 0.407). The residuals form two parallel bands: −0.41 to 0.16 for non-infected stems and 0.66 to 0.99 for infected stems.
+- **Logistic `glm(napaden ~ dbh_cm, family = binomial)`:**
+  - intercept −6.824 (SE 0.579), slope 0.168 (SE 0.019), z 8.64, p < 2e−16; profile CI of the slope 0.131–0.207;
+  - null deviance 635.4, residual deviance 547.2, AIC 551.2; deviance explained 13.9 %;
+  - fitted probabilities 0.003–0.775; p = 0.5 would be reached only at 40.6 cm (17 stems are that thick);
+  - odds ratio `exp(b)` 1.18 per cm (CI 1.14–1.23), for the Extra only.
+
+  | DBH (cm) | Linear predictor | Probability | 95% band (link scale, back-transformed) |
+  |---|---|---|---|
+  | 10 | −5.15 | 0.6 % | 0.3–1.2 % |
+  | 20 | −3.47 | 3.0 % | 2.0–4.5 % |
+  | 30 | −1.79 | 14.4 % | 11.8–17.4 % |
+  | 40 | −0.11 | 47.3 % | 36.0–58.9 % |
+
+  The same 10 cm adds 11 percentage points between 20 and 30 cm but 33 points between 30 and 40 cm.
+- **Observed vs expected infected stems by DBH class (binary):** 0 vs 0.5; 1 vs 2.5; 9 vs 13.4; 32 vs 27.2; 32 vs 27.5; 22 vs 24.9. There is no systematic arch, only a slight overprediction at 20–24 cm and underprediction at 25–34 cm.
+- **`lm(pocet_ochmetu ~ dbh_cm)`:** intercept −0.519, slope 0.028; fitted range −0.351 to 0.822, and 160 stems are predicted below zero. The spread of counts grows with the mean (variance 0.11 → 2.51 across DBH classes).
+- **Poisson `glm(pocet_ochmetu ~ dbh_cm, family = poisson)`:**
+  - intercept −5.986, slope 0.151 (SE 0.011), z 13.9; AIC 938.1; deviance explained 20.2 %;
+  - `exp(b)` = 1.163 per cm (CI 1.139–1.188), i.e. +16 % per cm; per 10 cm × 4.54 (CI 3.66–5.61);
+  - expected counts: 0.052 at 20 cm (band 0.039–0.069), 0.235 at 30 cm (0.20–0.27), 1.06 at 40 cm (0.84–1.35);
+  - mean counts by DBH class match the model well (observed vs expected 0.156 vs 0.146 at 25–29 cm, 0.378 vs 0.295 at 30–34 cm, 0.797 vs 0.864 at 35–48 cm).
+- **Observed vs expected number of stems with each count (Poisson):** 0: 919 vs 873; 1: 58 vs 119; 2: 17 vs 18; 3 or more: 21 vs 5.6. The model gets the mean trend right but expects too many single mistletoes and too few large clusters, so mistletoe is clumped.
+- **Overdispersion:** Pearson dispersion 1.67 (residual deviance/df 0.70, which shows why the deviance ratio is not used with mostly zero counts). Correcting for it (quasi-Poisson) multiplies the SE by about 1.29, and the multiplier interval widens from 1.139–1.188 to 1.132–1.196. The conclusion is unchanged.
+- **Cook's distance:**
+  - binary model: maximum 0.046, for stem 1398 (48 cm, not infected); the slope is 0.168 with it and 0.174 without it;
+  - Poisson model: maximum 0.334, for the same stem; `exp(b)` is 1.163 with it and 1.173 without it;
+  - the 4/n line (0.004) flags 108 and 62 stems, which illustrates that with n = 1,015 the line is low.
+- **Second predictor:**
+  - Prevalence by distance class: 0–1 m 45.6 %; 1–2 m 11.8 %; 2–4 m 12.8 %; 4–8 m 3.3 %; 8–12 m 6.7 %; 12–19 m 9.6 %. The effect is concentrated at very short distances, and the curve is not monotonic beyond 4 m.
+  - 32 % of infected stems have another infected stem closer than 1 m, against 4 % of non-infected stems. In a former coppice, many of these pairs are probably stems of one tree; the data have no tree ID.
+  - Correlation of DBH with log distance −0.12 (with raw distance −0.05). The competition index correlates −0.78 with DBH, so it is not used.
+- **AIC, binary response:**
+
+  | Model | AIC | ΔAIC |
+  |---|---|---|
+  | `dbh_cm` | 551.2 | 41.8 |
+  | `log(distance)` | 583.0 | 73.6 |
+  | `dbh_cm + log(distance)` | 509.4 | 0 |
+  | `dbh_cm * log(distance)` | 510.1 | 0.7 |
+  | null | 637.4 | 128.1 |
+
+  The additive model has DBH slope 0.166 and log-distance slope −0.767. Predicted probabilities:
+
+  | DBH | Distance 1 m | Distance 4 m | Distance 16 m |
+  |---|---|---|---|
+  | 20 cm | 8.4 % (5.3–13.0) | 3.1 % (2.0–4.7) | 1.1 % (0.6–1.9) |
+  | 30 cm | 32.5 % (25.2–40.6) | 14.2 % (11.5–17.4) | 5.4 % (3.6–8.1) |
+
+- **AIC, count response:** `dbh` 938.1 (Δ68.8); `log(distance)` 1024.9 (Δ155.7); additive 878.9 (Δ9.6); interaction 869.3 (Δ0); null 1115.4. The additive Poisson model gives `exp(b)` 1.151 per cm (1.126–1.176) and × 0.666 per doubling of distance (0.602–0.736), with dispersion 1.52. Here AIC prefers the interaction, whereas the binary response does not (decision g; blocks 41a–41b).
+- **Count interaction (revision 1, decision g):**
+  - `glm(pocet_ochmetu ~ dbh_cm * log(vzdalenost_napadeny_m), family = poisson)`: interaction coefficient 0.0376, z 3.44. Divided by the square root of the dispersion (1.62), z is still 2.7, so the interaction does not rest on overdispersion alone. Without stem 1398 (largest Cook's distance, 0.321) the coefficient is 0.044.
+  - Expected count per doubling of distance: × 0.50 (CI 0.41–0.60) at 20 cm, × 0.65 (0.59–0.72) at 30 cm, × 0.84 (0.71–0.99) at 40 cm. `exp()` of the DBH slope is 1.11 per cm at 1 m, 1.17 at 4 m and 1.23 at 16 m.
+  - Expected counts from the interaction model:
+
+    | DBH | 1 m | 4 m | 16 m |
+    |---|---|---|---|
+    | 20 cm | 0.19 | 0.05 | 0.01 |
+    | 30 cm | 0.52 | 0.22 | 0.09 |
+    | 40 cm | 1.44 | 1.02 | 0.73 |
+
+  - Observed mean counts agree. Stems under 25 cm average 0.23 at 0–2 m, then 0.01–0.02. Stems of 25 cm or more average 0.56, 0.32 and 0.19.
+  - Only 17 stems are ≥ 35 cm and closer than 2 m, so the 40 cm row leans on few stems.
+- **Band on the response scale (revision 1, decision i):**
+  - fit ± 1.96 × `se.fit` from `predict(type = "response", se.fit = TRUE)` stays inside 0–1 (and above 0 for counts) over the whole observed DBH range;
+  - it differs from the link-scale band by less than one percentage point up to 40 cm, and most at 48 cm: binomial 0.64–0.91 versus 0.62–0.88; Poisson 2.19–4.95 versus 2.43–5.25.
+- **Galápagos callback (L10 data, 30 islands):**
+  - `glm(pocet_druhu ~ log(plocha_km2), family = poisson)` gives exponent 0.338 (CI 0.324–0.352), against 0.389 (CI 0.303–0.474) from the L10 power law `lm(log(pocet_druhu) ~ log(plocha_km2))`;
+  - per doubling of area: × 1.26 (Poisson) versus × 1.31 (L10);
+  - Pearson dispersion 23.3. The Poisson interval is about six times narrower than L10's and too optimistic; with a quasi-Poisson correction it widens to 0.27–0.41.
+
+## Mandatory story map
+
+- Artifact: Learning materials (`Learning_materials/skripta.qmd`)
+- Granularity: one row per major section or concept block
+- Story-map status: complete
+- Heading-strip audit completed: [x]
+- Knowledge-state audit completed: [x]
+- Human story-map approval: approved
+- Approved by: Ondřej Mottl
+- Approval date: 2026-11-16
+- Approval decision and requested revisions: Ondřej Mottl approved revision 1 of the story map (49 rows in six parts) and the knowledge-state ledger on 2026-11-16, after deciding open choices a–i (see "Decisions on the open choices"). Requested revisions, all applied in revision 1: "link funkce" as the term; the Galápagos block collapsed; captured variability as a collapsed Extra; both responses in Part E; the stems-of-one-tree caveat only in the conclusion; the band from `predict(type = "response", se.fit = TRUE)`. The figure style is approved subject to a visual check after rendering.
+
+Revision 1 (2026-11-16) applies Ondřej Mottl's decisions on open choices a–i (see "Decisions on the open choices"). Part E gained blocks 41a–41b for the count response. Lettered rows keep the other block numbers stable, so the map has 49 rows.
+
+`Internal role` and `Speaker note` are backstage planning text. `Student-facing heading` holds only the exact proposed rendered heading; no student-facing prose has been drafted. Proposed H1 parts are marked **Part**; they group the blocks for self-study and later for the Stage 4 section dividers. Data-derived numbers in headings will be written as inline R (the L12 lesson).
+
+| Order | Internal role | Student-facing heading | Speaker note |
+|---|---|---|---|
+| 1 | Opening biological question (document title, intro and "Hlavní otázka" box; no separate heading, as in L10) | Které duby napadá ochmet a kolik ho na nich roste? | Subtitle "GLM: binární a početní odezva — podkladové čtenářské materiály k přednášce". A CC-licensed photo of *Loranthus europaeus* on oak (decision e). Short story: a hemiparasitic shrub on oaks in Podyjí whose sticky seeds are spread by birds (mainly the mistle thrush). Prediction prompt: how much likelier is a 40 cm stem to carry mistletoe than a 20 cm stem? Students compare their guess in block 18. |
+| 2 | Retrieval of L10 and its promise (H1) | Co nám u počtů druhů nedovolil logaritmus? | Recall: `log(y) ~ log(x)` turned the island power law into a line, and `exp()` turned slopes into multipliers. But `log(0)` is not a finite number, so counts with zeros (empty traps, a species absent) cannot be logged. The L10 closing box promised models that work with counts and yes/no answers directly. The question of what to do with zeros is left open and answered in blocks 14 and 26. |
+| 3 | Learning outcomes (H1) | Co se v této lekci naučíte | The five outcomes from the approved `osnova_lekci.md` entry, in student language; logistický model, Poissonův model and link funkce appear only as destinations. |
+| 4 | **Part A** divider | Ochmet na dubech v Podyjí | Part heading only. |
+| 5 | Source and sampling | Tisíc kmenů na jedné ploše v Podyjí | Matula et al. (2015): plot Nad Šobesem, 2.37 ha; all stems ≥ 7 cm DBH mapped, stems within 12 m of the edge and broken trees excluded; mistletoes counted with binoculars in winter 2011/12; former coppice, so many oaks have several stems. Collapsed box: provenance, CC0 licence, the preparation script and the 96-versus-131 discrepancy with the paper (from `data/README.md`). |
+| 6 | Observational unit and inspection habit | Jeden řádek tabulky představuje jeden kmen | Visible `read.csv()`, `str()`, `summary()`, `colSums(is.na())`; variable table; DBH 6–48 cm; distance 0.3–18.9 m. The stem, not the tree, is the unit (planted for block 41). |
+| 7 | Two responses from one stem | Je kmen napaden a kolik ochmetů na něm roste? | `table(napaden)`: 919 versus 96; `mean(napaden)` = 0.095, so the mean of a 0/1 variable is the share of ones (used in block 11). `table(pocet_ochmetu)`: 919 zeros, at most 7. One question has two answers: yes/no and how many. |
+| 8 | Response types and their spread (outcome 1) | Měření, ano/ne a počet: tři druhy odezvy | Three small panels for one predicted value: a normal curve (continuous response, L10); two bars at 0 and 1 (binary: the model can only give the probability of a one); bars at 0, 1, 2, … (count: whole numbers, never negative, spread growing with the mean). The phrase "rozdělení odezvy" means how observations scatter around the prediction. Name binomické (Bernoulliho) and Poissonovo rozdělení as labels only; they are earned in blocks 15 and 24. |
+| 9 | Transfer task | Jaká odezva to je? | Six short study descriptions (seed germinated yes/no; clutch size; leaf length; pollinator visits in 10 minutes; tadpole survived until metamorphosis; body mass). Collapsed answers with the response type and the matching distribution. |
+| 10 | **Part B** divider | Je kmen napaden? | Part heading only. |
+| 11 | Familiar first view | Jsou napadené kmeny tlustší? | Violin plot with points of DBH by `napaden` (L06-style comparison of two groups; decision d, checked visually after rendering). Medians 24 versus 30 cm. Prompt: are infected stems thicker? Payoff: yes, but the biological question runs the other way, about the chance of infection at a given thickness. |
+| 12 | Question turned around: proportion along DBH | Jak se podíl napadených kmenů mění s tloušťkou kmene? | Jittered 0/1 points against DBH with the share infected per DBH class overlaid (0 %, 0.8 %, 2.9 %, 10.6 %, 20.5 %, 34.4 %). Prompt: describe how the share changes. Payoff: it grows faster among thick stems and can never leave 0–1. |
+| 13 | Familiar model on 0/1 and its evidence | Co udělá přímka s odezvou 0 a 1? | Visible `lm(napaden ~ dbh_cm)`; the line estimates the probability because the mean of 0/1 is a share (block 7); slope +1.3 percentage points per cm. Evidence: the line crosses zero at 17.6 cm and 121 stems get a negative probability. Residual plot with two parallel bands and a two-humped residual histogram (standing practices applied to show the failure). R² 0.085 mentioned only as "small and hard to interpret here". |
+| 14 | Misconception checkpoint and callback | Nepomůže logaritmus jako u ostrovů? | MCQ with explanations: log the response (fails: `log(0)` again, and a 0/1 variable stays two values); replace negative predictions by zero (the line still cannot bend); a quadratic term (bends, but can still leave 0–1); "change what the line predicts, not the data" (correct, leads to block 15). |
+| 15 | Concept: same linear part, curve on the response scale; link named | Přímka, která se ohne do křivky mezi 0 a 1 | The model keeps the familiar β₀ + β₁·DBH (named lineární prediktor), which can take any value. A function turns any number into a value between 0 and 1: the logistic S-curve. Figure: the same coefficients drawn as a straight line on the left and as an S-curve on the right. Name the link funkce (decision a; glossary slug `link-funkce`): logit for probabilities; "logit = logaritmus šance" in one sentence pointing to the Extra. Name the binomické (Bernoulliho) rozdělení: each stem is a yes/no draw with its own probability. |
+| 16 | Fitting; GLM named | Logistický model v R | Visible `glm(formula = napaden ~ dbh_cm, family = binomial, data = data_ochmet)`. `glm` = zobecněný lineární model; `family` sets the response distribution, and the link comes with it. Many functions fit GLMs; base `glm()` is the most common (Stage 0 decision D1). `lm()` is the special case with `family = gaussian` (one sentence). |
+| 17 | Worked numbers → symbols | Jak z odhadů vznikne pravděpodobnost napadení? | Text-only equation, then a table for 10/20/30/40 cm with linear predictor and probability, then the 30 cm stem by hand: −6.824 + 0.168 × 30 = −1.79 → exp(−1.79)/(1 + exp(−1.79)) = 0.14. Then symbols: logit(p_i) = β₀ + β₁x_i and p_i = exp(·)/(1 + exp(·)). The table comes before the equation (lesson-workflow baseline 4). |
+| 18 | Predictions with uncertainty (outcome 3) | Jak pravděpodobné je napadení kmene o průměru 20, 30 a 40 cm? | Visible `predict(type = "response")`; 3.0 %, 14.4 % and 47.3 % with intervals. Key insight: the same 10 cm adds 11 percentage points between 20 and 30 cm but 33 between 30 and 40 cm, so on the probability scale the effect is not one number. Students compare with their guess from block 1. |
+| 19 | Confidence band recipe | Křivka s pásem spolehlivosti | `predict(interval = "confidence")` does not work for `glm()`. Short recipe (decision i): `predict(type = "response", se.fit = TRUE)`, then fit ± 1.96 × `se.fit`, the same ± construction as in L04, with 1.96 tied to the z in block 21. Figure: S-curve with band, jittered points and binned shares. One sentence of caveat: very close to 0 or 1 such a symmetric band could leave the possible range; here it stays inside across the observed stems. |
+| 20 | Extrapolation (standing practice) | Kde křivka končí a kde začínají domněnky? | The fitted curve reaches 0.775 at 48 cm; only 17 stems are ≥ 40 cm, so the upper half of the S-curve, the plateau near 1, is model shape, not data. The band widens at the edge. Predictions are allowed only within 6–48 cm. |
+| 21 | Reading the output table | Co ukazuje tabulka koeficientů? | `summary(mod_napaden)`: Estimate, Std. Error, z value, Pr(>\|z\|) read as in L05. One sentence on z instead of t (a normal approximation; the binomial model has no separate residual SD to estimate). The sign and the p-value are readable directly; the size of the slope is not, so we read predictions (block 18). Lines named but not interpreted: the dispersion parameter, null and residual deviance, Fisher scoring iterations; AIC is known from L09. `confint()` gives the slope interval 0.131–0.207. |
+| 22 | Extra: odds | Extra: Šance a poměr šancí | Collapsed box: odds = p/(1 − p) at 20 and 30 cm; `exp(0.168)` = 1.18, so the odds multiply by 1.18 per cm (CI 1.14–1.23). Why this is less intuitive than probabilities; logit = log of the odds. Stage 0 decision D3. |
+| 23 | **Part C** divider | Kolik ochmetů roste na kmeni? | Part heading only. |
+| 24 | Count distribution and mean–variance link | Na většině kmenů neroste žádný ochmet | Bar plot of the count table (919 zeros). Table of mean and variance by DBH class: both grow together (0.05 and 0.11 → 0.80 and 2.51). Prompt: what happens to the spread as the mean grows? Name Poissonovo rozdělení: counts around an expected count μ, variance equal to μ. Figure: Poisson bars for μ = 0.05, 0.23, 1.06 (the predictions at 20, 30, 40 cm). Optional callback to the L10 extra task with `rpois()` beetle traps ("pokud jste řešili…"). |
+| 25 | Familiar model on counts and its failure | Co udělá přímka s počty? | Visible `lm(pocet_ochmetu ~ dbh_cm)`: fitted −0.35 to 0.82, 160 stems below zero; residual plot with a fan (heteroskedasticita, known term). Same pattern as block 13, faster. |
+| 26 | Log link as the L10 bridge | Logaritmujeme očekávaný počet, ne data | log(μ) = β₀ + β₁x. Zeros in the data do not matter, because the logarithm is applied to the expected count, which is always positive (answers block 2). Contrast with L10 `log(y) ~ x`, which transformed the data and described a typical (geometric-mean-like) value. Figure: a straight line on the log scale and an exponential curve on the count scale. |
+| 27 | Fitting | Poissonův model v R | Visible `glm(formula = pocet_ochmetu ~ dbh_cm, family = poisson, data = data_ochmet)`; `summary()`: slope 0.151, SE 0.011, z 13.9. Same table layout as block 21. |
+| 28 | `exp(b)` as multiplier (outcome 4) | O kolik procent víc ochmetů čekáme na kmeni tlustším o 1 cm? | Numbers first: `exp(0.151)` = 1.163, so +16 % per cm; `exp(confint())` 1.139–1.188; per 10 cm × 4.54 (3.66–5.61). Direct echo of the L10 rule box (`log(y) ~ x`: multiply by exp(slope) per unit), now on the expected count. |
+| 29 | Predictions with band | Kolik ochmetů čekáme na kmeni o průměru 20, 30 a 40 cm? | `predict(type = "response")`: 0.05, 0.23 and 1.06 mistletoes per stem, read as about 5, 23 and 106 per 100 stems; band with the same recipe as block 19; figure with jittered counts and class means. |
+| 30 | **Part D** divider | Odpovídá model datům? | Part heading only. |
+| 31 | Why the familiar normality checks do not apply (standing practice omitted with reason) | Proč u těchto modelů nekontrolujeme normalitu residuí? | A binomial or Poisson response is not normal by design (blocks 8, 24), so a residual histogram or Q–Q plot has no reference shape here. Instead we ask: do predictions match the observed shares and counts, is the spread as the model expects, and does one stem steer the result? |
+| 32 | Observed vs predicted, binary | Sedí předpovězené podíly napadených kmenů? | Table and figure by DBH class: observed versus expected infected stems (0/0.5, 1/2.5, 9/13.4, 32/27.2, 32/27.5, 22/24.9). Prompt: is there an arch like in the L09 tree residuals? Payoff: no systematic pattern, only small deviations. |
+| 33 | Observed vs expected count frequencies | Kolik kmenů s jedním, dvěma a více ochmety model čeká? | Prompt before the table: predict where the model will miss. Table: 0: 919/873; 1: 58/119; 2: 17/18; ≥ 3: 21/5.6. Means by DBH class match, but single mistletoes are rarer and large clusters commoner than the model expects, so mistletoe is clumped (an infected branch spreads it; birds return to fruiting shrubs). |
+| 34 | Overdispersion check | Rozptylují se počty víc, než Poissonův model připouští? | Visible `sum(residuals(mod_pocet, type = "pearson")^2) / df.residual(mod_pocet)` = 1.67; a Poisson model expects about 1. Name nadměrný rozptyl. Consequence: SE and intervals somewhat too narrow (by about 1.3×); the corrected multiplier interval is 1.13–1.20, so the conclusion stands. Remedy named only: negativně binomický model. No hard threshold; "near 1 fine, much larger serious" (see block 35). |
+| 35 | Galápagos callback (fulfils the L10 promise) | Jak by Poissonův model popsal počty druhů na Galapágách? | `glm(pocet_druhu ~ log(plocha_km2), family = poisson)` on the L10 data: exponent 0.338 against L10's 0.389, similar per-doubling multiplier (1.26 versus 1.31); dispersion 23, and the interval 0.324–0.352 is far too narrow (about 0.27–0.41 after correction). The Poisson model is the natural model for counts, but its uncertainty is trustworthy only when the spread fits; for the islands the L10 log route was reasonable. The whole block is one collapsed box titled with the heading, not a `##` section (decision b). The L10 promise is also answered in the open in blocks 2 and 26. |
+| 36 | Influential observations (standing practice) | Ovlivňuje některý kmen model výrazně? | `cooks.distance()` on both models: maximum 0.046 and 0.334, both for stem 1398 (the thickest stem, 48 cm, without mistletoe). Refit without it: slope 0.168 → 0.174, `exp(b)` 1.163 → 1.173; nothing changes in substance. With n = 1,015 the 4/n line flags many stems; it is a pointer, not a rule. Never delete. |
+| 37 | Extra: explained variability | Extra: Kolik variability model zachytí? | Collapsed Extra box (decision c): R² does not exist for `glm()`; the share of deviance captured, 1 − residual/null deviance, is 13.9 % for infection and 20.2 % for counts, read like R² with the L09 limits. Deviance named as "the GLM counterpart of the residual sum of squares", no formula beyond the share. |
+| 38 | **Part E** divider | Záleží i na vzdálenosti od napadeného kmene? | Part heading only. |
+| 39 | Second predictor: mechanism, look, correlation | Jak daleko je to k nejbližšímu napadenému kmeni? | Birds drop seeds near fruiting mistletoes. Share infected by distance class: 46 % below 1 m, about 12 % at 1–4 m, 3–10 % beyond, so log distance is used (L10: equal steps for multiples). `cor(dbh_cm, log(vzdalenost_napadeny_m))` = −0.12, a weak correlation (L07 standing practice). The stems-of-one-tree caveat is kept for the conclusion (decision h). |
+| 40 | Candidate models and AIC, binary | Který model popisuje napadení nejlépe? | Four candidates for `napaden`: DBH, log distance, additive, interaction, plus the null model; AIC/ΔAIC as in L09 (same response, same rows). The additive model is best; the interaction has ΔAIC 0.7, so the simpler additive model is kept (consider-interaction practice). |
+| 41 | Conditional interpretation, binary | Co říká každý prediktor při stejné hodnotě toho druhého? | The DBH slope barely changes (0.168 → 0.166), as expected with weak correlation. Predicted probabilities for 20 and 30 cm at 1, 4 and 16 m (table and two curves): at 30 cm 32 % at 1 m versus 5 % at 16 m. Association, not causation (L02 standing practice). |
+| 41a | Same candidates for the count response (decision g) | Vybere počet ochmetů stejný model? | Prompt before the table: will the same model win? The same five candidates for `pocet_ochmetu`: the interaction is best (ΔAIC of the additive model 9.6). One sentence on overdispersion: it makes AIC lean towards more complex models, but the interaction stays clear after accounting for it (z 3.44 → 2.7, with Pearson ratio 1.62). AIC compares models only within one response (L09, L10), never the yes/no model with the count model. Cook's distance of the interaction model in one sentence: the largest value (0.321) belongs to the same thickest stem, and without it the interaction is slightly stronger. |
+| 41b | Conditional slopes in the count interaction (L08 numeric × numeric) | Klesá počet ochmetů se vzdáleností u tenkých i tlustých kmenů stejně? | Interaction read as in the L08 tree-volume example, through slopes at chosen values: per doubling of distance the expected count is × 0.50 at 20 cm, × 0.65 at 30 cm, × 0.84 at 40 cm, with intervals. Figure: expected counts against distance for 20, 30 and 40 cm, with observed class means. Plausible reading, labelled as a hypothesis: on thin stems mistletoe appears almost only right next to an infected neighbour, while thick stems with large crowns carry it farther away. Few thick stems lie close to infected ones (17 stems ≥ 35 cm within 2 m), so the 40 cm curve is the least certain. Contrast: whether a stem is infected is described additively, and how many mistletoes grow on it with an interaction, so different questions can need different models. |
+| 42 | **Part F** divider | Co víme o ochmetu na dubech? | Part heading only. |
+| 43 | Biological conclusion | Na kterých dubech ochmet roste? | Student task "Napište závěr" first, then the model answer: response types and models; infection probability and expected count rise steeply with DBH (numbers with intervals on the response scale); stems near an infected stem are more often infected and, among thin stems, carry clearly more mistletoes. Limitations: one stand; stems of multi-stem trees are not independent; 32 % of infected stems have another infected stem within 1 m, against 4 % of the others, and many of these are probably stems of one tree, so distance partly measures membership of one tree (decision h, stated only here); moderate overdispersion; the 96-versus-131 discrepancy. |
+| 44 | Synthesis: choosing a model by the response | Jak vybrat model podle odezvy | Rule box: response type → distribution → `family` → link → how to read the coefficients (lm: units; binomial: predicted probabilities; Poisson: `exp(b)` multipliers) → what to check. When `lm()` or the L10 log route remains reasonable: large counts without zeros and with roughly constant spread (Stage 0 risk). |
+| 45 | Bridge to the next lesson | Jsou kmeny jednoho stromu nezávislá pozorování? | Box: the former coppice with multi-stem oaks, the close infected neighbours from the conclusion, and a table without a tree ID. Which observations can count as independent is the topic of the next lesson. No hierarchical content. |
+| 46 | Summary | Shrnutí | Five to seven key points. |
+| 47 | Glossary | Slovníček pojmů | Interactive table in HTML, online link in PDF (template). |
+
+### Heading strip (audit)
+
+Read alone, the headings run as follows.
+
+- **Opening:** which oaks are infected and how many mistletoes they carry → what the logarithm did not allow for species counts → outcomes.
+- **Part A:** mistletoe on oaks in Podyjí → a thousand stems on one plot → one row is one stem → infected and how many → measurement, yes/no and count as three response types → which response is it.
+- **Part B:** is the stem infected → are infected stems thicker → how the share changes with thickness → what a line does with 0 and 1 → won't a logarithm help as with islands → a line that bends into a curve between 0 and 1 → the logistic model in R → how a probability comes from the estimates → how likely infection is at 20, 30, 40 cm → the curve with its band → where the curve ends and guesses begin → what the coefficient table shows → Extra on odds.
+- **Part C:** how many mistletoes per stem → most stems have none → what a line does with counts → we log the expected count, not the data → the Poisson model in R → how much more per cm → how many at 20, 30, 40 cm.
+- **Part D:** does the model fit → why no normality check → do predicted shares fit → how many stems with one, two or more → more spread than Poisson allows → (collapsed box) how the Poisson model would describe the Galápagos → does one stem steer the model → Extra on captured variability.
+- **Part E:** does distance matter too → how far is the nearest infected stem → which model describes infection best → what each predictor says at a fixed value of the other → does the mistletoe count pick the same model → does the count fall with distance equally on thin and thick stems.
+- **Part F and close:** what we know about mistletoe → which oaks it grows on → how to choose a model by the response → are stems of one tree independent → summary → glossary.
+
+Checks:
+
+- No workflow labels (motivation, bridge, formalisation, checkpoint) and no sequencing words (*nejdřív, potom, teď, dnes, znovu, nakonec, teprve*) appear in the headings.
+- Technical terms appear in a heading only after the block that introduces them:
+  - "logistický model" (named in block 15) before block 16;
+  - "Poissonův model" (Poissonovo rozdělení named in block 24) before block 27;
+  - "očekávaný počet" (block 24) before block 26;
+  - "normalitu residuí" is known from L10;
+  - "pás spolehlivosti" is known from L04;
+  - "šance" appears only in the Extra heading, which itself introduces it.
+- Answer-revealing headings checked:
+  - block 24 states a data fact shown in the same block;
+  - block 26 states the explanation it gives;
+  - the prompts in blocks 13, 14, 33, 40 and 41a sit under neutral question headings;
+  - block 41b asks the question its figure answers.
+- Block 5 says "Tisíc kmenů" as a rounded word, so no inline number is needed; if the exact figure is preferred, it becomes inline R.
+
+## Standing practices (from `standing_practices.csv`; the triggers include `glm(`)
+
+| Practice | Where applied or why omitted |
+|---|---|
+| `check_table_structure`, `state_observation_unit`, `check_missing_values` | Block 6 |
+| `plot_distribution_before_summary` | Blocks 7, 11, 24 |
+| `plot_relationship_before_model`, `show_groups_in_plot` | Blocks 11–12, 24 (jittered 0/1 points, binned shares and means); block 39 for distance. No grouping variable exists, and block 45 names the hidden grouping by tree. |
+| `state_association_not_causation` | Blocks 41 and 43 |
+| `check_independence_from_design` | Blocks 6, 39, 43 and 45 (stems of multi-stem trees, spatial contagion) |
+| `plot_residuals_vs_fitted`, `plot_residual_histogram` | Applied to both `lm()` fits (blocks 13 and 25) to show the failure. For the GLMs they are replaced by observed-versus-predicted checks (blocks 32–33), with the reason stated (block 31). |
+| `plot_residual_qq` | Omitted for all models, with the reason stated in block 31. For the two `lm()` fits, the histogram already shows the impossible shape. |
+| `check_influential_observations` | Block 36, both GLMs, with a refit; the count interaction model's Cook's distance (0.321, the same stem) is one sentence in block 41a |
+| `report_effect_in_original_units` | Adapted: probabilities in percentage points (block 18), `exp(b)` as a percentage per cm (block 28), counts per 100 stems (block 29) |
+| `stay_within_observed_range` | Block 20; predictions only within 6–48 cm and 0.3–18.9 m |
+| `report_standard_error`, `report_confidence_interval` | Blocks 18, 21, 28, 29, 41 |
+| `show_confidence_band` | Blocks 19 and 29 (link-scale recipe) |
+| `report_effect_size_with_p_value` | Blocks 21 and 27 |
+| `check_predictor_correlation`, `interpret_coefficient_conditionally`, `consider_interaction` | Block 39; blocks 41 and 41b; blocks 40 and 41a (the interaction is rejected for the binary response and kept for the count) |
+| `state_reference_level`, `adjust_pairwise_comparisons` | Not triggered (no categorical predictor) |
+
+`R/check_prior_practices.R L11` runs after the structural draft exists; its result is recorded in Stage 2B.
+
+## Active-learning plan
+
+The learning materials use individual self-study prompts, each followed by a short payoff or a collapsed answer. Partner work and PollsLive belong to the separately approved presentation story map.
+
+| Story-map block | Student task | Self-study implementation | Teaching purpose |
+|---|---|---|---|
+| 1 | Guess how much likelier a 40 cm stem is to be infected than a 20 cm stem. | Left open; compared in block 18. | Commit to an intuition about probability. |
+| 2 | Say what to do with a count that has zeros. | Left open; answered in blocks 14 and 26. | Activate the L10 limitation. |
+| 9 | Classify six responses. | Collapsed answers. | Practise outcome 1. |
+| 12 | Describe how the share infected changes with DBH. | Payoff below the figure. | Notice the bounded, accelerating pattern before any model. |
+| 13 | Find where the line predicts impossible values. | Payoff with 17.6 cm and 121 stems. | Experience the failure of `lm()`. |
+| 14 | Choose how to repair the line. | MCQ with an explanation for every option. | Repair "transform the data" and lead to the link idea. |
+| 17 | Compute the probability for a 40 cm stem by hand. | Collapsed solution (0.47). | Make the link concrete. |
+| 18 | Compare the 20→30 and 30→40 cm changes. | Payoff. | The effect on the probability scale is not constant. |
+| 24 | Say what happens to the spread as the mean count grows. | Payoff with the table. | Earn the Poisson idea. |
+| 28 | Compute the multiplier for a 10 cm thicker stem. | Collapsed solution (× 4.54). | Practise `exp(b)` (outcome 4). |
+| 33 | Predict where the Poisson model will miss. | Table reveal. | See overdispersion before naming it. |
+| 40 | Choose a model from the AIC table. | Payoff. | Transfer L09 to GLMs. |
+| 41a | Predict whether the count response picks the same model. | Table reveal. | Different questions can need different models. |
+| 41b | Read the per-doubling multiplier at 20 and 40 cm. | Payoff with the figure. | Read a numeric × numeric interaction as in L08. |
+| 43 | Write a two- or three-sentence conclusion. | Model answer. | Cautious conclusion on the response scale with a limitation (outcome 5). |
+
+## Knowledge-state ledger
+
+Read each row as the state before and after its matching story-map block. A question may point forward, but an answer may use only evidence already shown.
+
+| Concept block | May assume before | Introduced or earned here | Must not assume yet | Evidence or experience |
+|---|---|---|---|---|
+| 1 — Question | Parasitic plants, bird seed dispersal (biology). | Lesson question; a guess about probability by thickness. | Any model. | Photo, question. |
+| 2 — Retrieval | L10: `log()`, `exp()`, power law, `log(0)` = −∞, the closing box. | The open question of zeros. | Its answer. | Recalled L10 result. |
+| 3 — Outcomes | Course workflow. | Destinations named. | Their meaning. | Outcome list. |
+| 5-6 — Data | `read.csv()`, `str()`, `summary()`, missing values, jednotka pozorování (L00–L02). | Source, plot, stem as the unit, ranges. | Tree as a grouping level. | Visible inspection code. |
+| 7 — Two responses | `table()`, `prop.table()` (L02); mean (L01). | Mean of 0/1 = share; the count has many zeros. | Probability as the modelled quantity. | Two tables and one mean. |
+| 8 — Response types | Normal distribution as the residual reference (L10); binary and discrete variables (glossary, L01–L02). | Three response types and how they scatter around a prediction; distribution names as labels. | Link functions; fitting. | Three-panel figure. |
+| 9 — Transfer | Block 8. | Classification of new responses. | — | Six scenarios. |
+| 11 — First view | Group comparison plots (L01, L06); median. | Infected stems are thicker. | Probability along DBH. | Violin plot. |
+| 12 — Shares | Block 7; binning as in a histogram (L01). | Share infected rises with DBH, faster among thick stems, bounded by 0–1. | The S-curve as a model. | Jittered points and binned shares. |
+| 13 — `lm()` on 0/1 | `lm()`, slope in units, residual plot, residual histogram (L03, L10). | The line as a probability estimate; impossible predictions; two residual bands. | GLM. | R output and two plots. |
+| 14 — Checkpoint | L10 log route; quadratic term (L10). | Transforming the data cannot fix 0/1; change what the line predicts. | The logistic function by name. | MCQ. |
+| 15 — Link idea | Block 14; β notation (L06–L10). | lineární prediktor, logistic S-curve, link funkce, logit named; Bernoulli/binomial as yes/no draws with a probability. | Odds as the main reading. | Two-scale figure. |
+| 16 — Fitting | `lm()` call syntax, formula, `data =` (L03–L10). | `glm()`, `family = binomial`, GLM named; `lm()` as the gaussian special case. | Output reading. | Visible code. |
+| 17 — Worked numbers | Block 15; `exp()` (L10). | Linear predictor → probability by hand; symbolic form. | — | Table, then equation. |
+| 18 — Predictions | `predict(newdata)` (L04, L10); CI (L04). | `predict(type = "response")`; the effect on the probability scale changes along DBH. | The band recipe. | R output. |
+| 19 — Band | Confidence band and estimate ± SE construction (L04); `se.fit` new. | Band from `predict(type = "response", se.fit = TRUE)`; why it could leave 0–1 near the edges and does not here. | Link-scale band (not taught). | Figure and recipe. |
+| 20 — Extrapolation | Extrapolation (L03–L04). | The upper S-curve is model shape, not data. | — | Figure with the observed range. |
+| 21 — Output table | `summary(lm)` columns, t and p (L03–L05); AIC (L09). | z instead of t; which lines to read; `confint()` for a GLM slope. | Deviance as a concept. | R output. |
+| 22 — Extra odds | Block 21. | Odds and odds ratio (Extra only). | — | Collapsed box. |
+| 24 — Counts | Block 8; mean and variance (L01); skewness (L10). | Mean and variance rise together; Poissonovo rozdělení, expected count μ. | Log link. | Bar plot, table, Poisson bars. |
+| 25 — `lm()` on counts | Block 13; heteroskedasticita (L03, L10). | Negative predictions; fan. | — | R output, residual plot. |
+| 26 — Log link | L10 `log(y) ~ x` and the geometric-mean warning; blocks 15 and 24. | log of the expected count; zeros allowed; contrast with transforming the data. | — | Two-scale figure. |
+| 27 — Fitting | Block 16. | `family = poisson`. | — | Visible code and output. |
+| 28 — Multiplier | L10 rule box (`exp(slope)` per unit). | `exp(b)` and `exp(confint())` for the Poisson model. | — | Numbers then formula. |
+| 29 — Predictions | Blocks 18–19. | Expected counts with a band; per-100-stems reading. | — | Figure and output. |
+| 31 — No normality check | Normality of residuals (L03, L10); blocks 8 and 24. | Why the normal checks have no reference shape here; what replaces them. | — | Explanation. |
+| 32 — Binary fit check | Arch in residuals (L09–L10 trees); block 12. | Observed versus expected shares. | — | Table and figure. |
+| 33 — Count frequencies | Block 24. | Too few singles and too many clusters: clumping. | The term nadměrný rozptyl. | Table. |
+| 34 — Overdispersion | Block 33; residual (L03). | nadměrný rozptyl, Pearson ratio, too-narrow intervals; negative binomial named. | Fitting a negative binomial model. | Visible ratio. |
+| 35 — Galápagos (collapsed) | L10 power law and its interval; block 34. | Same data, similar exponent, too-narrow Poisson interval. | — | Two-model comparison. |
+| 36 — Cook's distance | Cook's distance, 4/n, never delete (L03, L05, L09). | Works on `glm()` objects; refit comparison. | — | Plot and refit. |
+| 37 — Extra variability | R² and its L09 limits; RSS (L09). | Share of deviance captured (Extra only). | Deviance tests. | Collapsed box. |
+| 39 — Distance | Log scale (L10); correlation of predictors (L07). | Dispersal mechanism; concentrated effect; weak correlation. | The stems-of-one-tree caveat (block 43); hierarchical modelling. | Binned shares, correlation. |
+| 40 — AIC | AIC, ΔAIC, same response and rows (L09); interaction (L08). | AIC for GLMs; additive model chosen for infection. | — | AIC table. |
+| 41 — Conditional reading | Conditional coefficients (L07). | Predictions at fixed values of the other predictor. | — | Table and curves. |
+| 41a — AIC for counts | Blocks 34 and 40; AIC only within one response (L09–L10). | The count response picks the interaction; overdispersion and AIC in one sentence. | Quasi-AIC and other corrections. | AIC table. |
+| 41b — Count interaction | Numeric × numeric interaction read through slopes at chosen values (L08 trees); `exp(b)` (block 28). | Per-doubling multiplier of distance changing with DBH; a biological hypothesis; why two responses can need two models. | — | Figure with three curves and class means. |
+| 43 — Conclusion | All blocks. | Conclusion on the response scale with limitations, including the stems-of-one-tree caveat. | Models for dependence. | Evidence card. |
+| 44 — Synthesis | Blocks 8, 15–34. | Response → distribution → `family` → link → reading → check; when `lm()` or a log transformation suffices. | — | Rule table. |
+| 45 — Bridge | Blocks 6, 39. | An open question about independence. | Its answer. | One question. |
+
+## Glossary coverage plan
+
+Existing slugs to use (checked in `slovnik/pojmy.yaml` on 2026-11-16):
+
+- GLM vocabulary: `glm`, `link-funkce`, `logisticka-regrese`, `poissonova-regrese`, `binarni-promenna`, `diskretni-promenna`, `rozdeleni`, `normalni-rozdeleni`.
+- Model output and uncertainty: `odezva`, `prediktor`, `intercept`, `sklon`, `efekt`, `parametry-modelu`, `odhadnuta-hodnota`, `predikce`, `extrapolace`, `standardni-chyba`, `interval-spolehlivosti`, `pas-spolehlivosti`, `p-hodnota`.
+- Diagnostics: `residuum`, `graf-residui`, `histogram`, `qq-graf`, `heteroskedasticita`, `cookova-vzdalenost`, `vlivne-pozorovani`, `diagnostika-modelu`.
+- Model comparison: `aic`, `delta-aic`, `kandidatni-model`, `nulovy-model`, `aditivni-model`, `interakce-predikatoru`, `korelace`, `korelace-predikatoru`, `konfundovani`.
+- Data, scales and summaries: `logaritmicka-skala`, `transformace`, `geometricky-prumer`, `cetnost`, `relativni-cetnost`, `jednotka-pozorovani`, `prumer`, `median`, `rozptyl`, `variabilita`, `linearni-model`.
+
+Candidates to add through the `slovnik` workflow (separate repository and authorization); until then the prose stays plain with a TODO comment:
+
+- **lineární prediktor**;
+- **binomické rozdělení** (with Bernoulliho rozdělení as the single-trial case);
+- **Poissonovo rozdělení**;
+- **logit**;
+- **nadměrný rozptyl** (overdispersion);
+- **šance** and **poměr šancí** (Extra only);
+- **deviance** (for the Extra in block 37).
+
+The existing `link-funkce` slug is used with the display text "link funkce" (decision a). The approved `osnova_lekci.md` entry says "spojovací funkce"; aligning it, and adding a `terminology.md` rule, are separate `_internal` changes.
+
+## Environment note for drafting
+
+- The L11 project library is not restored on this machine ("None of the packages recorded in the lockfile are currently installed"). Run `renv::restore()` before the first render. The lesson needs no new package (`glm()` is in base `stats`). The `glossary`, `showtext` and `sysfonts` snapshot gap inherited from the template (Stage 1 record) is resolved with `renv::snapshot()`, never by editing `renv.lock` by hand.
+- The Galápagos callback (block 35) reads an unchanged copy of `L10/data/druhy_galapagy.csv`, saved as `data/druhy_galapagy.csv` and documented in `data/README.md`, as L12 did with the L05 crabs.
+
+## Decisions on the open choices (Ondřej Mottl, 2026-11-16)
+
+- **a:** "link funkce" with the existing slug `link-funkce`, not "spojovací funkce".
+- **b:** the Galápagos block (35) is one collapsed box.
+- **c:** captured variability (block 37) is a collapsed Extra.
+- **d:** violin plot and hidden `ggplot2` figures accepted, subject to a visual check of the rendered figures.
+- **e:** a CC-licensed photo of *Loranthus europaeus* on oak, plus generated illustrations, mostly for the presentation as in earlier lessons.
+- **f:** left to the author. Applied: 20, 30 and 40 cm (40 cm makes the extrapolation block concrete); may change at review.
+- **g:** both responses in Part E. Applied as blocks 41a–41b (count AIC prefers the interaction; read through per-doubling multipliers at 20, 30 and 40 cm, using the L08 numeric × numeric pattern).
+- **h:** the stems-of-one-tree caveat appears only in the conclusion (block 43). Block 39 no longer mentions it, and the bridge (45) refers back to the conclusion.
+- **i:** asked whether `predict(type = "response")` suffices. Applied: the band is fit ± 1.96 × `se.fit` from `predict(type = "response", se.fit = TRUE)`, with no back-transformation. On these data it stays inside the possible range and is within one percentage point of the link-scale band up to 40 cm (numerical check). One caveat sentence covers predictions very close to 0 or 1. This revises the Stage 0 plan of a link-scale band.
+
+## Open choices for the human reviewer (as presented)
+
+1. **(a) Term for the link function.** The approved `osnova` entry says "spojovací funkce"; `slovnik` has the slug `link-funkce` and `terminology.md` has no rule. Recommended: "spojovací funkce" in prose, with "(link)" at first use. Record the rule in `terminology.md` and rename the glossary entry in a separate `slovnik` change; until then, wrap the slug `link-funkce` with the display text "spojovací funkce". Alternative: "link funkce" throughout.
+2. **(b) Galápagos callback (block 35).** Recommended: a short `##` section in the main text, because it fulfils the L10 promise and shows why the dispersion check matters. The corrected interval goes in a collapsed box. Alternative: the whole block collapsed.
+3. **(c) Captured variability (block 37).** Stage 0 kept deviance out of the core. Recommended: a collapsed Extra with the share of deviance captured (13.9 % and 20.2 %), because the L12 review added R² for mixed models and students will ask for it. Alternative: drop the block and name deviance only in block 21.
+4. **(d) Figure style.** Recommended: follow the L12 review. The first view (block 11) is a violin plot with points rather than a box plot, and figures are built with hidden `ggplot2` with the code in collapsed boxes. Models, predictions and checks stay visible in base R. The binned shares (block 12) appear as large points per DBH class over jittered 0/1 points.
+5. **(e) Images.** Recommended: a licensed photo of *Loranthus europaeus* on oak (Wikimedia Commons, searched in Stage 2A and recorded with its licence), plus generated illustrations only where no photo exists (prompt file `Learning_materials/images/GENERATED_IMAGES.md`, as in L12). Alternative: generated illustrations only.
+6. **(f) Prediction points.** Recommended: 20, 30 and 40 cm. Then 40 cm sits near the edge (17 stems ≥ 40 cm) and makes the extrapolation block concrete. Alternative: 15, 25 and 35 cm, all well inside the data.
+7. **(g) Count response in Part E.** For counts, AIC prefers the interaction (ΔAIC 9.6), but overdispersion makes AIC favour more complex models. Recommended: Part E works with the binary response only, and a collapsed note gives the count result with this caveat. Alternative: both responses in the core, which needs an extra block on interactions in a GLM.
+8. **(h) Distance caveat.** Recommended: state in block 39 that 32 % of infected stems have another infected stem within 1 m, probably often on the same tree, and reuse it in the conclusion and the bridge to L12. Alternative: mention it only in the conclusion.
+9. **(i) Back-transformation in the band recipe.** Recommended: write `exp(x) / (1 + exp(x))` explicitly, because it matches the formula in block 17. Alternative: `plogis()`, which is shorter but is one more new function.
+
+## Stage 2A - Structural draft
+
+- Story map completed and explicitly human-approved before full prose: [x] (Ondřej Mottl, 2026-11-16)
+- Section order complete: [x]
+- First visual/table included: [x]
+- First interpretation prompt included: [x]
+- Misconception checkpoint included: [x] (block 14, "Nepomůže logaritmus jako u ostrovů?")
+- Bridge to next concept included: [x] (block 45)
+
+### Structural draft notes
+
+- **Opening biological question:** the document title and a "Hlavní otázka" box ("Které duby ochmet napadá a na kterých ho roste nejvíc? Záleží na tom, jak tlustý je kmen, a na tom, jak daleko je nejbližší napadený kmen?"). There is no separate heading, following L10 and L12. The prediction prompt (40 cm against 20 cm) is answered in block 18.
+- **First data moment:** the visible inspection (`read.csv()`, `str()`, `summary()`, `colSums(is.na())`) and the two `table()` calls in blocks 6–7.
+- **Where the model-based framing first appears:** block 8 (response types and their distribution around one predicted value), then `lm(napaden ~ dbh_cm)` in block 13.
+- **Photo:** `Learning_materials/images/ochmet_dub_zima.jpg`.
+  - Source: Wikimedia Commons, "Loranthus europaeus + Quercus petraea (s. lat.) sl5.jpg". Author Stefan.lefnaer, CC BY-SA 4.0, taken 22. 1. 2022 near Bergau, Lower Austria.
+  - Downloaded as the 1280 px rendition, 382 kB. Author, licence and link are in the figure caption.
+  - No generated illustrations in the skripta (decision e: they are mainly for the presentation).
+
+### Deviations from the approved story map
+
+- **Block 32 heading:** "Sedí předpovězené podíly napadených kmenů?" became "Sedí očekávané podíly napadených kmenů?" after the independent review, because `terminology.md` lists "předpověď" as a term to avoid. The author may restore the approved wording.
+- **Block 17 worked table:** shows two stems (20 and 30 cm) instead of all three. The 40 cm stem is the student task, and the intercept and slope moved from the table into its caption.
+- **Block 24 Poisson bars:** use the observed mean counts of three diameter classes (20–24, 30–34 and 35–48 cm) rather than the model predictions at 20, 30 and 40 cm. The model is fitted only later (block 27), so this avoids a forward dependency.
+- **Block 22 Extra:** says "logit = logaritmus šance". The term "šance" is introduced only there; the main text uses "pravděpodobnost" throughout.
+- **Additions from the independent review:**
+  - the full equation progression for the Pearson dispersion ratio (block 34): text equation, one stem's numbers, the collapsed ratio, and the symbol $\hat\phi$;
+  - a display equation for the multiplier per doubling of distance (block 41b);
+  - a by-hand Poisson prediction for the 30 cm stem (block 29);
+  - one sentence on why 1.96 (block 18);
+  - one sentence on why no dispersion check for 0/1 data (block 34);
+  - the L08 composed-slope formula next to the centring trick (block 41b).
+- **Block 41a:** reports the interaction coefficient with and without the most influential stem (0.0376 → 0.0442), computed, instead of an unsupported "even stronger".
+- **Data file:** `data/druhy_galapagy.csv` (an unchanged copy from L10) is added to `website-release.yml`, because the visible Galápagos code in block 35 reads it. The data-README extra is relabelled "Původ dat".
+
+## Stage 2B - Development pass
+
+- Major concept blocks have visual anchors: [x]
+- Interpretation prompts expanded: [x]
+- Explanatory payoff text improved: [x]
+- Transitions revised for self-study readability: [x]
+- Glossary markup checked where relevant: [x] (independent glossary-coverage review, 88 first-occurrence wrappers added)
+
+### Development pass notes
+
+- **Which concept block improved most:** block 33, the table of observed and expected numbers of stems with 0, 1, 2 and 3+ mistletoes. It makes overdispersion visible as clumping before the ratio is named.
+- **Which visual or comparison became the main anchor:** the two-scale figures (blocks 15 and 26) and the jittered 0/1 plot with binned shares (blocks 12, 13 and 19).
+- **Where the lesson still feels thin:**
+  - Part F has no figure.
+  - The binary fit check (block 32) is a coarse table comparison without intervals.
+  - The interaction curve for 40 cm stems rests on few stems close to infected ones (stated in the text).
+- **Implementation notes:**
+  - Hidden computations use a separate hidden copy of the data (`data_ochmet_skryte`), loaded at the start of Part A.
+  - Diameter classes are built in Part B, beside their first use.
+  - Every displayed number is inline R. Helpers: `R/Functions/format_cz.R` and `format_cz_math.R` (copied from L12), plus the new `format_cz_text.R`, `format_procenta.R` and `get_distance_slope.R`, one function per file (`quarto.md`).
+  - `vec_dbh_predikce` (20, 30, 40 cm) is the one global teaching input. It is used in the opening, Parts B, C, E and F.
+- **Standing practices:** `R/check_prior_practices.R L11` (run on 2026-11-16) reports all 22 triggered practices as applied in the skripta.
+  - The one `missing` row is `stay_within_observed_range` in the unwritten template `Presentation/presentation.qmd`. That is a false positive for this stage.
+  - `plot_residual_qq` counts as applied only through the text that states the omission. The Q–Q plot is omitted for the GLMs with the reason given in block 31, which is the recorded omission.
+- **Copy audits:**
+  - Heading strip: all 43 headings match the approved map, apart from the block 32 change above.
+  - Sequencing words: none in headings. Two in prose were removed ("nejdřív přímku" and "teprve převede").
+  - No lesson codes in student text.
+  - Numeral audit: the remaining literals are teaching inputs named once (the diameters and distances for predictions, the class boundaries, the thresholds of 35 cm and 2 m, the near-neighbour threshold of 1 m, the schematic values in block 8), plus citation years and ordinary counting language.
+
+### Independent reviews (2026-11-16)
+
+- **Lesson-vision review** (`.ai/agents/vision-corrector.md`). Read-only subagent, model Sonnet: a capable general model is needed for a complete-lesson pedagogical review, but not the premium one.
+  - **Verdict:** close to review-ready after one revision pass, with no HIGH findings.
+  - **Resolved:**
+    - "šance" used as a synonym of probability in block 11;
+    - ordinal part references ("v páté části", "na konci druhé části") replaced by named references;
+    - a false backward reference ("lekce o diagnostice modelu");
+    - the equation stages for the dispersion ratio;
+    - the clumping mechanism, now hedged as a possible explanation;
+    - a comment that variance exceeds the mean in the thickest class;
+    - softened fit-check wording;
+    - the clipped y-axis label of figure 14;
+    - the worked table and rule-box table layout;
+    - object locality (data loading moved to Part A, the class summaries to Part B, the distance inputs to Part E, the diameter grid redefined in Part C);
+    - inline helper functions moved to `R/Functions/`;
+    - "přímo úměrně" corrected to "lineárně";
+    - literal teaching inputs tied to named objects, including the `!expr` caption and alt text in block 8;
+    - an inaccurate alt text ("minus pěti" → "minus šesti");
+    - the 1.96 explanation;
+    - the band-width explanation;
+    - AIC paragraph order, with the Cook refit value computed;
+    - the uncomputed "většinou napadených" (now 81 %, computed);
+    - terminology: "předpověď/předpovídá" replaced by "odhad/odhaduje", fitted values called "odhadnuté", "nevyváženou mincí";
+    - named arguments in visible calls (`fitted(object = …)`, `resid(object = …)`, `nrow(x = …)`, `which.max(x = …)`);
+    - the worked Poisson prediction;
+    - the L08 link;
+    - causal wording in block 41;
+    - the dispersion note for 0/1 data.
+  - **Not adopted:** making the "Extra:" and "Doplňující:" box labels uniform. The distinction is deliberate (Extra = beyond the lesson scope, Doplňující = supporting technical detail), as in L12, and both Extra titles are approved story-map headings.
+- **Glossary-coverage review** (`.ai/agents/glossary-coverage-reviewer.md`). Read-only subagent, model Haiku: an economical model for a bounded mechanical check.
+  - Found no wrapper with a missing slug and none in a heading or code chunk.
+  - Listed missed first occurrences per `##` section. 88 wrappers were added, including `t-rozdeleni`, `nulova-hypoteza`, `smerodatna-odchylka`, `stupne-volnosti`, `pricinnost` and `kvadraticky-clen`.
+  - **Rejected as incorrect:**
+    - "jednotkou pozorování je kmen" is a correct Czech predicate instrumental (L12 uses the same);
+    - "tvoří vějíř (heteroskedasticitu)" is accusative on both sides.
+  - New terms remain plain text with TODO comments: lineární prediktor, binomické and Poissonovo rozdělení, logit, nadměrný rozptyl, šance, poměr šancí, deviance.
+
+### Render
+
+- `R/render_skripta.R`, run with R 4.5.1 (`QUARTO_R` set). The machine default is now R 4.6.2, and under 4.6 `renv::restore()` fails to compile `rlang`.
+  - HTML about 5.6 MB; PDF 55 pages.
+  - No R errors. One harmless warning: `jsonlite` was built under R 4.5.3.
+- Every PDF page was inspected as 60 dpi contact sheets after the first render and again after the revision. Rendered values were checked against the probe numbers, and no `NA`, `NaN` or `Inf` appears in the text.
+- **Unresolved (outside this lesson's source):** a callout header can be stranded at the foot of a PDF page (for example "Odpověď na hlavní otázku"). The Typst callout style belongs to `_brand`, as recorded in L12.
+- **Theme sync:** the render's theme sync updated the presentation-only files `R/Functions/render_presentation_outputs.R`, `theme/brand_manifest.json` and `theme/presentation_components.scss` to the current `_brand`. It also changed line endings in about 20 other template files. This is the designed behaviour of `R/render_skripta.R`; L12 carried the same sync.
+- **Environment:** `renv::snapshot()` added `glossary`, `showtext`, `sysfonts` and `patchwork` with their dependencies, updated `xfun`, and removed the now unused `palmerpenguins` from the lockfile.
+
+## Quality check notes
+
+- **What improved most:** the model-check part (D), which now teaches overdispersion from a visible table and a fully staged statistic.
+- **What remains weak:** the binary fit check has no uncertainty, and the interaction interpretation (block 41b) is a hypothesis that the data cannot test.
+- **What needs reviewer focus:**
+  - the pace of Parts B–C for a 90-minute lecture's preparation (the PDF has 55 pages);
+  - whether the count-model interaction (decision g) is worth its length;
+  - the figure style (decision d) in the rendered HTML and PDF.
+
+## Stage 3 - Human review gate
+
+- Finished headings and transitions compared with the story map: [x]
+- Heading-strip, visible-copy, and first-use audits completed: [x]
+- Lesson-vision review completed: [x]
+- Glossary-coverage review completed: [x]
+- Human review completed: [ ]
+- Credible findings resolved: [x] (independent reviews)
+- HTML/PDF rendered and checked: [x]
+- Reviewer decision:
+
+## Decision
+
+- [x] Written materials are review-ready (awaiting human review)
+- [x] Story-map status is `complete`
+- [x] Human story-map approval is `approved` and recorded (Ondřej Mottl, 2026-11-16)
+- [ ] Diff contains only Stages 2-3 sources, records, and corresponding outputs (the theme-sync and line-ending changes above are also present)
+- [ ] Written-materials PR ready to merge
+- Notes: commits and the PR wait for the author's request.
