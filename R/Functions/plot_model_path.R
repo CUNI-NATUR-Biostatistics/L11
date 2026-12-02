@@ -1,8 +1,20 @@
-# CUNI-NATUR-Biostatistics L11 - worked-example path figure, 2026.
+#----------------------------------------------------------#
+#
+#
+#                 CUNI-NATUR-Biostatistics L11
+#
+#                Worked-example path figure
+#
+#
+#                          O. Mottl
+#                            2026
+#
+#----------------------------------------------------------#
+
 # One panel of the two-step worked example -----
 # Draws the model line or curve and, for each highlighted stem, a dashed path
-#   from the diameter axis up to the model and across to the vertical axis,
-#   with a label (column `popisek`) written next to the axis.
+#    from the diameter axis up to the model and across to the vertical axis,
+#    with a label (column `popisek`) written next to the axis.
 plot_model_path <- function(data_curve,
                             data_points,
                             col_y,
@@ -13,13 +25,14 @@ plot_model_path <- function(data_curve,
                             col_model,
                             col_highlight,
                             col_text) {
-  y_bottom <- min(data_curve[[col_y]])
+  vec_y_bottom <-
+    min(data_curve[[col_y]])
 
   data_paths <-
     data_points |>
     dplyr::mutate(
       y = .data[[col_y]],
-      y_bottom = y_bottom,
+      y_bottom = vec_y_bottom,
       x_start = x_start
     )
 
@@ -28,7 +41,7 @@ plot_model_path <- function(data_curve,
     ggplot2::geom_line(
       data = data_curve,
       mapping = ggplot2::aes(
-        x = .data$dbh_cm,
+        x = .data[["dbh_cm"]],
         y = .data[[col_y]]
       ),
       color = col_model,
@@ -37,10 +50,10 @@ plot_model_path <- function(data_curve,
     ggplot2::geom_segment(
       data = data_paths,
       mapping = ggplot2::aes(
-        x = .data$dbh_cm,
-        xend = .data$dbh_cm,
-        y = .data$y_bottom,
-        yend = .data$y
+        x = .data[["dbh_cm"]],
+        xend = .data[["dbh_cm"]],
+        y = .data[["y_bottom"]],
+        yend = .data[["y"]]
       ),
       linetype = "dashed",
       color = col_highlight,
@@ -49,10 +62,10 @@ plot_model_path <- function(data_curve,
     ggplot2::geom_segment(
       data = data_paths,
       mapping = ggplot2::aes(
-        x = .data$dbh_cm,
-        xend = .data$x_start,
-        y = .data$y,
-        yend = .data$y
+        x = .data[["dbh_cm"]],
+        xend = .data[["x_start"]],
+        y = .data[["y"]],
+        yend = .data[["y"]]
       ),
       linetype = "dashed",
       color = col_highlight,
@@ -61,8 +74,8 @@ plot_model_path <- function(data_curve,
     ggplot2::geom_point(
       data = data_paths,
       mapping = ggplot2::aes(
-        x = .data$dbh_cm,
-        y = .data$y
+        x = .data[["dbh_cm"]],
+        y = .data[["y"]]
       ),
       size = 3.5,
       color = col_highlight
@@ -70,9 +83,9 @@ plot_model_path <- function(data_curve,
     ggplot2::geom_label(
       data = data_paths,
       mapping = ggplot2::aes(
-        x = .data$x_start,
-        y = .data$y,
-        label = .data$popisek
+        x = .data[["x_start"]],
+        y = .data[["y"]],
+        label = .data[["popisek"]]
       ),
       hjust = 0,
       vjust = -0.5,

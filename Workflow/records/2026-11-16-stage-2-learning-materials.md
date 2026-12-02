@@ -322,7 +322,7 @@ Existing slugs to use (checked in `slovnik/pojmy.yaml` on 2026-11-16):
 - Model comparison: `aic`, `delta-aic`, `kandidatni-model`, `nulovy-model`, `aditivni-model`, `interakce-predikatoru`, `korelace`, `korelace-predikatoru`, `konfundovani`.
 - Data, scales and summaries: `logaritmicka-skala`, `transformace`, `geometricky-prumer`, `cetnost`, `relativni-cetnost`, `jednotka-pozorovani`, `prumer`, `median`, `rozptyl`, `variabilita`, `linearni-model`.
 
-Candidates to add through the `slovnik` workflow (separate repository and authorization); until then the prose stays plain with a TODO comment:
+Candidates to add through the `slovnik` workflow (separate repository and authorization); until then the prose stays plain with a TODO comment. Superseded on 2026-11-17: all of these slugs are now on `slovnik` main (commit `1cc309f`), and the skripta wraps them with no TODO comments left (see the 2026-11-17 review notes below).
 
 - **lineární prediktor**;
 - **binomické rozdělení** (with Bernoulliho rozdělení as the single-trial case);
@@ -464,7 +464,7 @@ The existing `link-funkce` slug is used with the display text "link funkce" (dec
   - **Rejected as incorrect:**
     - "jednotkou pozorování je kmen" is a correct Czech predicate instrumental (L12 uses the same);
     - "tvoří vějíř (heteroskedasticitu)" is accusative on both sides.
-  - New terms remain plain text with TODO comments: lineární prediktor, binomické and Poissonovo rozdělení, logit, nadměrný rozptyl, šance, poměr šancí, deviance.
+  - New terms remain plain text with TODO comments: lineární prediktor, binomické and Poissonovo rozdělení, logit, nadměrný rozptyl, šance, poměr šancí, deviance. (Superseded on 2026-11-17: the slugs were added to `slovnik` in commit `1cc309f`, and the terms are now wrapped.)
 
 ### Render
 
@@ -593,12 +593,36 @@ The existing `link-funkce` slug is used with the display text "link funkce" (dec
   - **"Nepomůže logaritmus":** the solution is now a bulleted list matching the question.
   - **Link function:** it is now introduced as the translation step. The estimated coefficients describe the line on the linear-predictor scale, and results have to be converted back to probabilities.
   - **Box colour in the PDF:** `box-extra` (Doplňující) used the purple "note" callout, the same as `box-rule`, while `box-data` Doplňující boxes were grey. The canonical `_brand/lua/semantic-boxes.lua` now maps `box-extra` to the grey "tip" callout for Typst output only, and the render synced it into L11. HTML is unchanged. Other lessons pick this up at their next render.
+- **2026-12-02, independent review of PR #2 (requested by the author):** two read-only reviewers ran on Opus because the PR changes about 9,200 lines. One checked whether the PR does what its description and this record say; the other checked compliance with the user-level and `.ai/` rules. Both read the pushed head `b0a691b`. The purpose reviewer knitted the skripta from that commit (every `stopifnot()` passed) and matched all 177 printed decimals against the committed HTML and PDF. No statistical errors were found. Ondřej Mottl approved fixing every finding as recommended. Resolved:
+  - **Alt text of the variance-against-mean figure:** it said the thickest class lies highest. With equal 7 cm classes the 34–40 cm class has the largest variance (2.33; the 41–48 cm class has 1.52), so the alt text now names the second-thickest class.
+  - **Closing table "Model podle typu odezvy":** the normal-response examples are now temperature and pH, matching the 2026-11-18 decision.
+  - **Biology statements, checked against Matula et al. (2015):**
+    - The paper attributes the multiple stems to the coppice origin of the stand and says the stand "has not been actively coppiced since the end of 19th century", with some singling of coppice stools in the 1980s–90s. The text now gives the coppice origin as the reason and says the stand has not been managed as coppice since the end of the 19th century; it no longer says that no cutting takes place.
+    - The paper describes damage only for whole trees ("severe mistletoe infection may lead to serious damage of infected trees or even tree death"). The unsupported sentence about branch decline was replaced by that statement.
+    - Seed dispersal by the mistle thrush is supported and unchanged.
+  - **Distance-versus-diameter sentence (Part F):** it no longer claims that distance is "about as strongly" related to infection as stem diameter. That comparison depended on the contrasts chosen, and the single-predictor AIC favours diameter. It now says that proximity is clearly related to infection even for stems of the same diameter.
+  - **Hidden chunks:** the 46 hidden chunks that lacked them now have `message: false` and `warning: false`, as `student-facing-r.md` requires.
+  - **Student-visible code:** the three `abline()` calls are vertical, and `exp()` names its argument. `table()` stays as it is, because its arguments are `...`.
+  - **Hidden code:**
+    - the two inline `labels = function(x)` definitions are now purrr-style lambdas;
+    - R lines over 80 characters, including six table captions, are wrapped;
+    - four objects that were overwritten by transformed versions of themselves now have separate names (`data_ochmet_tridy`, `data_mrizka_kombinace`, `data_mrizka_vzdalenost`, `data_mrizka_pocet_vzdalenost`).
+    - Long `fig-cap` and `fig-alt` chunk options stay on one line, because they are prose options, not R code.
+  - **Helper functions in `R/Functions/` (format_cz, format_cz_math, format_cz_text, format_procenta, get_distance_slope, plot_model_path, plot_model_steps):**
+    - they have the framed script header and ASCII-only source; the minus sign and the non-breaking space are written as `−` and ` `;
+    - their layout is vertical, and they no longer prefix functions from preloaded packages (`stats::`, `utils::`);
+    - they use `.data[["..."]]` instead of `.data$`, and object names carry a type prefix.
+    - As Ondřej Mottl decided, the user-level function rules (roxygen, argument checks, tests) do not apply to lesson helpers, following the L08–L10 precedent. Formatting outputs were checked against expected strings in R.
+  - **Record:** the out-of-date TODO statements about glossary terms are marked as superseded.
+  - **Render:** `R/render_skripta.R` with R 4.5.1 on 2026-12-02 gave HTML and a 62-page PDF (previously 60, because the visible code is more vertical), with no R errors and only the `jsonlite` build warning. Its theme sync also brought in the current `_brand` `semantic-boxes.lua`, which adds handling of typographic quotes. A text diff of the old and new PDF shows only the intended changes, and no printed number changed. The figures were not inspected visually again.
+  - **Standing practices:** `R/check_prior_practices.R L11` was rerun on 2026-12-02 on the revised skripta, using the machine-default R because R 4.5.1 outside `renv` lacks `here`. Result: 22 applied, 1 missing; the missing row is the same false positive as before, for the unwritten `Presentation/presentation.qmd`.
+  - **Not changed:** the subject of the earlier commit `1f3a2ee` is 76 characters long (the limit is 72). Correcting it would rewrite pushed history, and a squash merge with a compliant one-line message replaces it on `main` anyway.
 
 ## Decision
 
-- [x] Written materials are review-ready (awaiting human review)
+- [x] Written materials are review-ready (human review approved by Ondřej Mottl, 2026-12-02)
 - [x] Story-map status is `complete`
 - [x] Human story-map approval is `approved` and recorded (Ondřej Mottl, 2026-11-16)
-- [ ] Diff contains only Stages 2-3 sources, records, and corresponding outputs (the theme-sync and line-ending changes above are also present)
-- [ ] Written-materials PR ready to merge
-- Notes: commits and the PR wait for the author's request.
+- [x] Diff contains only Stages 2-3 sources, records, and corresponding outputs, plus the render's theme sync, the R 4.5.1 project pin and the `renv` additions described above
+- [x] Written-materials PR opened: #2, with the independent-review findings resolved on 2026-12-02
+- Notes: merging waits for Ondřej Mottl. Squash-merge with a one-line message that has no PR number.

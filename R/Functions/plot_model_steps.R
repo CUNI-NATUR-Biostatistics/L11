@@ -1,8 +1,20 @@
-# CUNI-NATUR-Biostatistics L11 - equal-steps figure, 2026.
+#----------------------------------------------------------#
+#
+#
+#                 CUNI-NATUR-Biostatistics L11
+#
+#                    Equal-steps figure
+#
+#
+#                          O. Mottl
+#                            2026
+#
+#----------------------------------------------------------#
+
 # One panel of the staircase figure -----
 # Draws the model line or curve with points at `vec_x`; equal steps of the
-#   predictor are horizontal dashes and the resulting change of the model is
-#   a labelled vertical arrow.
+#    predictor are horizontal dashes and the resulting change of the model is
+#    a labelled vertical arrow.
 plot_model_steps <- function(data_curve,
                              col_y,
                              vec_x,
@@ -22,10 +34,10 @@ plot_model_steps <- function(data_curve,
 
   data_steps <-
     tibble::tibble(
-      x_from = utils::head(vec_x, -1),
-      x_to = utils::tail(vec_x, -1),
-      y_from = utils::head(vec_y, -1),
-      y_to = utils::tail(vec_y, -1),
+      x_from = head(x = vec_x, n = -1),
+      x_to = tail(x = vec_x, n = -1),
+      y_from = head(x = vec_y, n = -1),
+      y_to = tail(x = vec_y, n = -1),
       popisek = vec_labels
     )
 
@@ -34,7 +46,7 @@ plot_model_steps <- function(data_curve,
     ggplot2::geom_line(
       data = data_curve,
       mapping = ggplot2::aes(
-        x = .data$dbh_cm,
+        x = .data[["dbh_cm"]],
         y = .data[[col_y]]
       ),
       color = col_model,
@@ -43,10 +55,10 @@ plot_model_steps <- function(data_curve,
     ggplot2::geom_segment(
       data = data_steps,
       mapping = ggplot2::aes(
-        x = .data$x_from,
-        xend = .data$x_to,
-        y = .data$y_from,
-        yend = .data$y_from
+        x = .data[["x_from"]],
+        xend = .data[["x_to"]],
+        y = .data[["y_from"]],
+        yend = .data[["y_from"]]
       ),
       linetype = "dashed",
       color = col_text,
@@ -55,10 +67,10 @@ plot_model_steps <- function(data_curve,
     ggplot2::geom_segment(
       data = data_steps,
       mapping = ggplot2::aes(
-        x = .data$x_to,
-        xend = .data$x_to,
-        y = .data$y_from,
-        yend = .data$y_to
+        x = .data[["x_to"]],
+        xend = .data[["x_to"]],
+        y = .data[["y_from"]],
+        yend = .data[["y_to"]]
       ),
       arrow = ggplot2::arrow(
         length = ggplot2::unit(0.2, "cm")
@@ -69,8 +81,8 @@ plot_model_steps <- function(data_curve,
     ggplot2::geom_point(
       data = data_points,
       mapping = ggplot2::aes(
-        x = .data$dbh_cm,
-        y = .data$y
+        x = .data[["dbh_cm"]],
+        y = .data[["y"]]
       ),
       size = 3.5,
       color = col_highlight
@@ -78,9 +90,9 @@ plot_model_steps <- function(data_curve,
     ggplot2::geom_label(
       data = data_steps,
       mapping = ggplot2::aes(
-        x = .data$x_to + 0.8,
-        y = (.data$y_from + .data$y_to) / 2,
-        label = .data$popisek
+        x = .data[["x_to"]] + 0.8,
+        y = (.data[["y_from"]] + .data[["y_to"]]) / 2,
+        label = .data[["popisek"]]
       ),
       hjust = 0,
       size = 4.2,
