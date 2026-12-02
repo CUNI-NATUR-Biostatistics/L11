@@ -2,7 +2,7 @@
 
 Soubor `ochmet_duby.csv` obsahuje údaje o 1 015 kmenech dubu zimního (*Quercus petraea*) na trvalé ploše Nad Šobesem v Národním parku Podyjí. Jeden řádek představuje jeden kmen. U každého kmene je zaznamenáno, zda na něm roste ochmet evropský (*Loranthus europaeus*), poloparazitický keřík, jehož semena roznášejí ptáci, a kolik keříků ochmetu na kmeni roste.
 
-Plocha má rozlohu 2,37 ha. Autoři na ní zaměřili všechny kmeny s průměrem ve výšce prsou alespoň 7 cm. Kmeny do 12 m od okraje plochy a zlomené stromy z analýzy vyřadili, takže zbylo 1 015 kmenů. Porost je bývalá pařezina, a proto má mnoho dubů více kmenů. Tabulka kmenů ale neuvádí, ke kterému stromu kmen patří.
+Plocha má rozlohu 2,37 ha. Autoři na ní zaměřili všechny kmeny s průměrem ve výšce prsou přibližně od 7 cm (zdrojová data obsahují i dva kmeny o průměru 6 cm). Kmeny do 12 m od okraje plochy a zlomené stromy z analýzy vyřadili, takže zbylo 1 015 kmenů. Porost je bývalá pařezina, a proto má mnoho dubů více kmenů. Tabulka kmenů ale neuvádí, ke kterému stromu kmen patří.
 
 | Proměnná | Význam | Jednotka |
 | --- | --- | --- |
@@ -24,3 +24,13 @@ SHA-256 původního souboru `Data on tree size, competition and mistletoe occure
 SHA-256 souboru `ochmet_duby.csv`: `a930455340957c4d91644df3cf0945a2536374518dc958a22e6e69af997dc7f1`.
 
 Na tato převzatá data se nevztahuje licence původního výukového obsahu v kořenovém `LICENSE.md`. Data jsou volná (CC0); při dalším použití přesto prosím citujte původní článek a datový záznam.
+
+## Ostrovy z předchozí lekce
+
+Soubor `druhy_galapagy.csv` je nezměněná kopie výukové tabulky z lekce L10 (30 ostrovů Galapág; počet druhů rostlin, plocha ostrova a další proměnné). V této lekci slouží jen k porovnání modelu pro počty s mocninným vztahem z předchozí lekce.
+
+Údaje pocházejí z článku M. P. Johnson a P. H. Raven (1973): Species number and endemism: The Galapagos Archipelago revisited. *Science* 179: 893–895. Tabulka je převzata z datasetu `galamiss` v balíčku [`faraway` 1.0.9](https://cran.r-project.org/package=faraway) (J. Faraway), který je šířen pod licencí GPL. Reprodukovatelnou přípravu obsahuje skript `R/prepare_galapagos_data.R` v repozitáři L10.
+
+SHA-256 souboru `druhy_galapagy.csv`: `a60499f4070e59dfe729035bdb2d14fb84ca6c2db5fee3694ceca1ce84c98fb2`.
+
+Na tato převzatá data se nevztahuje licence původního výukového obsahu v kořenovém `LICENSE.md`; při dalším použití uveďte původní zdroj a balíček `faraway`.
