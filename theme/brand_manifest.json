@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "fingerprintAlgorithm": "MD5",
-  "brandFingerprint": "2f2ef99854a3699595dcd0121f21c827",
+  "brandFingerprint": "43cbc2e9791ed3774d5d65a282896160",
   "inputs": {
     "theme/colors.json": "c900347b9664c2d5258a1c3aa02d2c5e",
     "theme/fonts.json": "a7fd2ddc5131dbe43f2772c5a48dbefd",
     "theme/custom_theme.json": "b8a645896eced27629f5ba24d6674fe0",
     "theme/rn-shorthand.lua": "f1dea5bc84fc28e9bf5abff82acd7191",
-    "theme/semantic-boxes.lua": "5aa88a49c737a3ba2a2797d6d3931d69",
+    "theme/semantic-boxes.lua": "10d2b61fd8d416576d248c449f43eff4",
     "theme/course-logo-reversed.svg": "708bc4cd15b26b5282bf9ca4ace36df5",
     "theme/course-logo-horizontal.svg": "fa232437aa3ac5484eb8ca21832b14d8",
     "theme/course-icon.svg": "fc13def0e20bfc1e70e4336cd3877ad9",

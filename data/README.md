@@ -2,7 +2,7 @@
 
 Soubor `ochmet_duby.csv` obsahuje údaje o 1 015 kmenech dubu zimního (*Quercus petraea*) na trvalé ploše Nad Šobesem v Národním parku Podyjí. Jeden řádek představuje jeden kmen. U každého kmene je zaznamenáno, zda na něm roste ochmet evropský (*Loranthus europaeus*), poloparazitický keřík, jehož semena roznášejí ptáci, a kolik keříků ochmetu na kmeni roste.
 
-Plocha má rozlohu 2,37 ha. Autoři na ní zaměřili všechny kmeny s průměrem ve výšce prsou alespoň 7 cm. Kmeny do 12 m od okraje plochy a zlomené stromy z analýzy vyřadili, takže zbylo 1 015 kmenů. Porost je bývalá pařezina, a proto má mnoho dubů více kmenů. Tabulka kmenů ale neuvádí, ke kterému stromu kmen patří.
+Plocha má rozlohu 2,37 ha. Autoři na ní zaměřili všechny kmeny s průměrem ve výšce prsou přibližně od 7 cm (zdrojová data obsahují i dva kmeny o průměru 6 cm). Kmeny do 12 m od okraje plochy a zlomené stromy z analýzy vyřadili, takže zbylo 1 015 kmenů. Porost je bývalá pařezina, a proto má mnoho dubů více kmenů. Tabulka kmenů ale neuvádí, ke kterému stromu kmen patří.
 
 | Proměnná | Význam | Jednotka |
 | --- | --- | --- |

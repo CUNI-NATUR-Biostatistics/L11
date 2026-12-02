@@ -143,7 +143,7 @@ Revision 1 (2026-11-16) applies Ondřej Mottl's decisions on open choices a–i 
 | Order | Internal role | Student-facing heading | Speaker note |
 |---|---|---|---|
 | 1 | Opening biological question (document title, intro and "Hlavní otázka" box; no separate heading, as in L10) | Které duby napadá ochmet a kolik ho na nich roste? | Subtitle "GLM: binární a početní odezva — podkladové čtenářské materiály k přednášce". A CC-licensed photo of *Loranthus europaeus* on oak (decision e). Short story: a hemiparasitic shrub on oaks in Podyjí whose sticky seeds are spread by birds (mainly the mistle thrush). Prediction prompt: how much likelier is a 40 cm stem to carry mistletoe than a 20 cm stem? Students compare their guess in block 18. |
-| 2 | Retrieval of L10 and its promise (H1) | Co nám u počtů druhů nedovolil logaritmus? | Recall: `log(y) ~ log(x)` turned the island power law into a line, and `exp()` turned slopes into multipliers. But `log(0)` is not a finite number, so counts with zeros (empty traps, a species absent) cannot be logged. The L10 closing box promised models that work with counts and yes/no answers directly. The question of what to do with zeros is left open and answered in blocks 14 and 26. |
+| 2 | Prediction prompt in the opening (no own heading) — revised in human review, 2026-11-16 | — | No separate previous-lesson section (author decision: no context jump away from the mistletoe). The opening ends with a box-question "Co by na to řekla přímka?": what would a straight line through infection (0/1) against stem diameter predict for the thinnest stems? Paid off in block 13. The L10 link moved to a collapsed note in block 26: candidate model B, `lm(pocet_druhu ~ log(plocha_km2))`, predicts negative species counts for the 5 smallest islands (Onslow, 0.01 km²: about −73), plus a recall of model C and why its route fails for mistletoe zeros, leading into block 27. Replaces the original "Co nám u počtů druhů nedovolil logaritmus?" (log-of-zero framing). |
 | 3 | Learning outcomes (H1) | Co se v této lekci naučíte | The five outcomes from the approved `osnova_lekci.md` entry, in student language; logistický model, Poissonův model and link funkce appear only as destinations. |
 | 4 | **Part A** divider | Ochmet na dubech v Podyjí | Part heading only. |
 | 5 | Source and sampling | Tisíc kmenů na jedné ploše v Podyjí | Matula et al. (2015): plot Nad Šobesem, 2.37 ha; all stems ≥ 7 cm DBH mapped, stems within 12 m of the edge and broken trees excluded; mistletoes counted with binoculars in winter 2011/12; former coppice, so many oaks have several stems. Collapsed box: provenance, CC0 licence, the preparation script and the 96-versus-131 discrepancy with the paper (from `data/README.md`). |
@@ -196,7 +196,7 @@ Revision 1 (2026-11-16) applies Ondřej Mottl's decisions on open choices a–i 
 
 Read alone, the headings run as follows.
 
-- **Opening:** which oaks are infected and how many mistletoes they carry → what the logarithm did not allow for species counts → outcomes.
+- **Opening:** which oaks are infected and how many mistletoes they carry → outcomes.
 - **Part A:** mistletoe on oaks in Podyjí → a thousand stems on one plot → one row is one stem → infected and how many → measurement, yes/no and count as three response types → which response is it.
 - **Part B:** is the stem infected → are infected stems thicker → how the share changes with thickness → what a line does with 0 and 1 → won't a logarithm help as with islands → a line that bends into a curve between 0 and 1 → the logistic model in R → how a probability comes from the estimates → how likely infection is at 20, 30, 40 cm → the curve with its band → where the curve ends and guesses begin → what the coefficient table shows → Extra on odds.
 - **Part C:** how many mistletoes per stem → most stems have none → what a line does with counts → we log the expected count, not the data → the Poisson model in R → how much more per cm → how many at 20, 30, 40 cm.
@@ -272,7 +272,7 @@ Read each row as the state before and after its matching story-map block. A ques
 | Concept block | May assume before | Introduced or earned here | Must not assume yet | Evidence or experience |
 |---|---|---|---|---|
 | 1 — Question | Parasitic plants, bird seed dispersal (biology). | Lesson question; a guess about probability by thickness. | Any model. | Photo, question. |
-| 2 — Retrieval | L10: `log()`, `exp()`, power law, `log(0)` = −∞, the closing box. | The open question of zeros. | Its answer. | Recalled L10 result. |
+| 2 — Opening prompt | `lm()` from earlier lessons. | What a straight line would predict for the thinnest stems. | Its answer (block 13); the L10 model B parallel in the block 26 note. | Prediction recorded. |
 | 3 — Outcomes | Course workflow. | Destinations named. | Their meaning. | Outcome list. |
 | 5-6 — Data | `read.csv()`, `str()`, `summary()`, missing values, jednotka pozorování (L00–L02). | Source, plot, stem as the unit, ranges. | Tree as a grouping level. | Visible inspection code. |
 | 7 — Two responses | `table()`, `prop.table()` (L02); mean (L01). | Mean of 0/1 = share; the count has many zeros. | Probability as the modelled quantity. | Two tables and one mean. |
@@ -491,10 +491,108 @@ The existing `link-funkce` slug is used with the display text "link funkce" (dec
 - Heading-strip, visible-copy, and first-use audits completed: [x]
 - Lesson-vision review completed: [x]
 - Glossary-coverage review completed: [x]
-- Human review completed: [ ]
+- Human review completed: [x] (Ondřej Mottl, 2026-12-02)
 - Credible findings resolved: [x] (independent reviews)
 - HTML/PDF rendered and checked: [x]
-- Reviewer decision:
+- Reviewer decision: approved by Ondřej Mottl on 2026-12-02, with no further revisions requested. Still open: the biology claims (tree felling, thrush dispersal, branch decline) have not been checked against Matula et al. (2015), and the minor items listed under the 2026-11-17 third review were not requested.
+
+### Human review changes
+
+- **2026-11-16, retrieval callback (block 2):** Ondřej Mottl rejected the log-of-zero framing as a weak catch and chose the "straight-line paradox" option. The section is now "Může na ostrově růst záporný počet druhů?". It shows L10 candidate model B predicting negative species counts for the smallest islands, with a locate-and-interpret question, a collapsed answer, a recall of model C and the L10 promise, and a bridge to mistletoe counts and probabilities. Block 13 ("Co udělá přímka s odezvou 0 a 1?") is kept as the mistletoe payoff, with one sentence linking it back to model B; it was not shortened, because the callback uses island data and does not pre-empt the 0/1 figure. All values are inline R. Re-rendered HTML and PDF (56 pages) and checked pages 3–4 visually.
+- **2026-11-16, retrieval callback revised again:** the author found the jump to the islands at the start of the lesson too abrupt and asked to stay with the mistletoe data and return to the previous lesson later as a note. The previous-lesson H1 is removed. The opening now ends with the prediction prompt "Co by na to řekla přímka?" (paid off in block 13). The model B figure and text moved into a collapsed `box-extra` note, "Doplňující: záporný počet druhů na ostrovech z minulé lekce", in block 26 ("Co udělá přímka s počty?"), where the line also predicts negative mistletoe counts; the note ends with why model C's route fails for zeros, leading into block 27. The Part B link sentence to model B was removed, because model B now appears later. The hidden island chunk moved with the note (its objects are reused in block 35). **Deviation:** `lesson-workflow.md` item 26 expects a previous-lesson retrieval between the hook and the outcomes "when applicable"; the author decided against it for the skripta. The presentation rule ("Co si pamatujete z minulé lekce?" with PollsLive before "Výsledky učení") is separate and still applies in Stage 4. Re-rendered HTML and PDF (56 pages) without errors; pages 3 and 29 checked visually.
+- **2026-11-17, second independent review round (requested by the author):** two separate read-only Sonnet reviewers (a capable general model, as `behaviour.md` recommends for a complete-lesson review) ran on the complete skripta. One used `vision-corrector.md` for story flow and Czech language. The other used `changes-reviewer.md` for compliance with `.ai/` instructions, including box labelling. Resolved:
+  - **Box labels:** no `.ai/` rule defines "Extra:", and `_L-template` uses only "Doplňující:". All optional boxes are now "Doplňující: …", including the unprefixed Galápagos box. The two text references to a "rozšiřující box" now name the box. This supersedes the earlier "Extra = beyond scope" convention recorded under Independent reviews.
+  - **Terminology:** "předpovídat/předpověděla" became "odhadovat/odhadla". "měřítko" became "osa" or "ukazatel". "mez/meze" became "hranice". "rozložení" was reworded. "model čeká" became "model očekává", in the heading of block 33 as well. "nesouměrné" became "pravostranně šikmé".
+  - **Story flow:** the opening box no longer states the Part B result as fact, and its payoff in block 13 is signposted. The heading of block 14 is now "Nepomůže logaritmus jako v minulé lekci?", with the Galápagos data named. One-sentence bridges open Parts C and E. The interaction paragraph in Part E is split in two. The summary gains a biological bullet and an independence caveat. "Odpověď na hlavní otázku" became "Příklad odpovědi", as in L10.
+  - **Language:** ambiguous referents ("porovnáte ho"), "průměr" used for both mean and diameter, the overstated clumping claim, "ochmetu" vs "ochmetů", and several clumsy sentences were fixed.
+  - **Data wording:** "alespoň 7 cm" became "přibližně od 7 cm". The pinned Zenodo source (SHA-256 verified) records DBH in whole centimetres and contains two 6 cm stems, so the preparation script is correct.
+  - **Numbers:** literal values were removed from six alt texts. The caption of the distance-class figure builds its class boundaries from `vec_hranice_trid_vzdalenost`.
+  - **Formatting:** "link funkce" is bold at its introduction, and the bold on "podmíněně" was removed.
+  - **Visible code:** six one-line function-call assignments are split, and `set.seed()` is added to the shown violin-plot code.
+  - **Czech quotes:** nine closing quotes now use “ instead of an ASCII `"`.
+- Not changed, with reasons:
+  - `stats::` and `utils::` in hidden chunks, and about 130 one-line assignments in hidden chunks: the same pattern is in L10 and L12, so this is a cross-lesson decision rather than an L11 fix.
+  - The "podíl pro nadměrný rozptyl" label: the author decides (alternative: "disperzní podíl").
+  - Repeated "Co vidíte?" titles, box class of the class-share code box, and missing `message`/`warning` options in hidden chunks: optional.
+- **Known rendering issue (outside L11):** in the Typst PDF, a closing “ after an opening „ renders as „. Pandoc passes „ to Typst as a literal character and “ as an ASCII `"`, so Typst's smart quotes treat that `"` as an opening quote. This was confirmed with a minimal test document. The HTML is correct. The fix belongs in `_brand` (a Typst-only Lua filter), not in lesson text.
+- Re-rendered HTML and PDF (56 pages) after the fixes: no R errors, only the known `jsonlite` build warning.
+- **2026-11-17, author decisions on the open review points (Ondřej Mottl):**
+  - **D1:** the ratio is now named **disperzní podíl**. It is introduced in bold where the ratio is defined, and used in both equations, the `box-rule` title and the Galápagos comparison.
+  - **D2:** the hidden-code style is fixed in this lesson. All 89 `stats::`/`utils::` prefixes on preloaded packages are removed. 125 single-line function-call assignments are split after `<-`; no multi-line calls or function definitions were affected. L10 and L12 are unchanged.
+  - **D3:** prose quotes are plain ASCII pairs (`"…"`). Pandoc renders them as “…” in HTML, and Typst localises them to correctly paired „…“ in the PDF. This replaces the „…“ characters that broke in Typst. The `_brand` filter is no longer needed for this lesson.
+  - Re-rendered HTML and PDF (56 pages): no R errors, only the `jsonlite` build warning.
+- **2026-11-17, visualisations (requested and approved by Ondřej Mottl):** the author found the text heavy. A read-only survey of figure devices in L05–L10 and L12 (Haiku) and a brainstorm following `inspiration-bringer.md` and the inspiration hub (Sonnet) produced a shortlist. The brainstorm made no web lookups. The author approved ideas 1–5; ideas 6 (interaction curves by distance class, L08 style) and 7 (ΔAIC dot plot) are not built. Added:
+  - **`nakreslit-rucni-vypocet` (block 17):** the two calculation steps for the 20 and 30 cm stems as dashed paths on the line and on the curve. It replaces the two-stem table and acts as the "numbers" stage before the equations.
+  - **`nakreslit-schody-napadeni` (end of block 18):** equal 10 cm steps on the linear-predictor scale and on the probability scale, showing +11 and +33 percentage points. The coefficient-table section refers back to it.
+  - **`nakreslit-rozdeleni-napadeni` (block 15) and `nakreslit-rozdeleni-poctu` (end of block 27):** the response distribution drawn as horizontal bars at 20, 30 and 40 cm beside the logistic curve and the count curve, labelled with probabilities. Block 32 ("Proč nekontrolujeme normalitu residuí?") refers back to both.
+  - **`nakreslit-porovnani-poctu` (block 33):** observed minus expected number of stems with 0, 1, 2 and at least 3 shrubs.
+  - **`nakreslit-rozptyl-a-prumer` (start of block 34):** class variance against class mean, with the line where the variance equals the mean, before the Pearson residual and the disperzní podíl.
+  - **New helper files:** `R/Functions/plot_model_path.R` and `plot_model_steps.R` (one function per file, sourced in setup). The bar-length scale `delka_pruhu_cm` is a global teaching input.
+- **Independent review of the additions:** a read-only Sonnet reviewer with `vision-corrector.md` (figure scope) reviewed the new figures and the prose around them. Resolved:
+  - two overstatements ("téměř nezmění"; "přesně jak Poissonovo rozdělení předpokládá");
+  - a circular class filter, now a diameter teaching input with a `stopifnot()` check;
+  - colour-only and unnamed figure references;
+  - numbers in alt texts;
+  - helpers defined inside chunks;
+  - distribution bars without a readable scale: now purple (model), drawn under the data, with percentages;
+  - an unreadable left panel in the count comparison (removed);
+  - a missing lead-in;
+  - the repeated Poisson-distribution introduction (now acknowledged).
+  
+  Not changed: "p. b." in the staircase labels (defined in the caption), ASCII axis minus signs in the other figures (lesson-wide), and `label.size` (deprecated in ggplot2 4.0 but renders).
+- Re-rendered HTML and PDF (60 pages): no R errors, only the `jsonlite` build warning. All six new figures were checked visually in the PDF; the HTML was not inspected visually.
+- **2026-11-17, third independent review of the complete skripta (requested by the author):** two read-only reviewers ran on the whole file.
+  - **Lesson vision:** `vision-corrector.md` on Sonnet, the capable general tier for a complete-lesson review. It read the full source and this record. It could not open the PDF (no rasteriser), so its figure remarks come from the code only.
+  - **Glossary coverage:** `glossary-coverage-reviewer.md` on Haiku, for a bounded mechanical check.
+
+  No blocking findings. The author approved the recommended fixes on 2026-11-18. Resolved:
+  - **Diameter colours (the two distance figures in Part E):** the two distance figures had colour roles that conflicted (blue for not infected, orange for highlight, purple for model). They now share `barvy_dbh`, tints of the model colour that get darker for thicker stems.
+  - **"Měření, ano/ne a počet":** it no longer claims that every earlier response was a continuous measurement. It now says the earlier responses were treated as continuous, including last lesson's species count.
+  - **Dispersion parameter ("Co ukazuje tabulka koeficientů?"):**
+    - The dispersion-parameter line is now described as the assumed variance rule, not as a measure of fit, with a pointer to the model-fit part.
+    - The overdispersion section ties the disperzní podíl back to the "taken to be 1" line in `summary()`.
+  - **Terminology:** "meze" became "hranice" (lines around the confidence band); "predikovaných" became "odhadnutých" in "Sedí očekávané podíly napadených kmenů?".
+  - **Plot input in setup:** `delka_pruhu_cm` moved from setup into `nakreslit-rozdeleni-napadeni`. The count figure reuses it.
+  - **Glossary:**
+    - The slugs added this week (lineární prediktor, binomické and Poissonovo rozdělení, logit, nadměrný rozptyl, šance, deviance) are now wrapped at the first prose use in each `##` section.
+    - Also wrapped: link funkce (outcomes); relativní četnost ("podíl", twice); šikmost; spojitá proměnná; rozdělení; odhadnutá hodnota; normální rozdělení and t-rozdělení (prediction section); lineární model and rozptyl ("Proč u těchto modelů nekontrolujeme normalitu residuí?"); korelace prediktorů; p-hodnota and AIC (closing comparison).
+    - A script check found no duplicate wraps within a section and no wraps in headings.
+
+  Not changed:
+  - **Glossary scope:**
+    - Recurring model names ("logistický model", "Poissonův model") stay plain beyond their existing wraps.
+    - The Shrnutí bullets stay plain.
+  - **Minor items not requested:**
+    - "čeká" and "očekává" are mixed.
+    - Some sequencing words remain in the prose.
+    - "viz graf v předchozí části" (count-frequency section) is ambiguous.
+    - The phrase "z 15 procent" reads awkwardly.
+    - The longest MCQ option gives away the answer.
+    - The caption of the bar figures could say that only the bar length matters.
+    - Two long sections could be split (this would change the story map).
+    - Visible literals duplicate teaching inputs.
+    - A literal line break sits inside a hidden string.
+  - **Biology claims (lines about tree felling, thrush dispersal and branch decline):** these still need a check against Matula et al. (2015).
+- Re-rendered HTML and PDF on 2026-11-18 (60 pages): no R errors, only the `jsonlite` build warning. Both distance figures were checked visually in the PDF; the HTML was not inspected visually.
+- **2026-11-18, author review comments (Ondřej Mottl), applied:**
+  - **"Měření, ano/ne a počet":**
+    - Length and mass are no longer the examples of a normally distributed response: as positive, right-skewed measurements they are closer to a gamma distribution. The examples are now temperature and pH (figure title, caption and bullet). The bullet adds that length and mass are positive and skewed, that other distributions such as the gamma describe them better, and that the linear model often still works when the residuals look normal.
+    - Quiz items 3 and 6 changed to lizard body temperature and pond-water pH.
+    - Added a callback to the variable types (numerical continuous and discrete, categorical nominal and ordinal). They are taught in L01 ("Typy proměnných: zobecnění na konci"), not in L02, so the text refers to "lekce o popisu jedné proměnné". The binary response is described as a two-level categorical variable and the count as a numerical discrete variable. The quiz solution repeats the L01 rule that the type of a variable does not depend on how its values look.
+  - **Diameter classes:**
+    - Unequal classes (6–14, 15–19, …, 35–48 cm) were replaced by equal 7 cm classes from the thinnest to the thickest stem (6–12, 13–19, …, 41–48 cm), set by `sirka_tridy_dbh` with a guard against the visible `seq(from = 6, to = 48, by = 7)` code.
+    - The class figure now shows the classes as alternately shaded bands with stem counts, and adds a mean ± SD bar per class. A new paragraph notes that every SD bar of a class with infected stems reaches below zero, linking back to the three-response schematic.
+    - Consequences of the equal classes:
+      - The thickest class has only 12 stems, and its share of infected stems (33 %) flattens.
+      - The straight-line text now names the classes it overestimates and underestimates.
+      - The logistic fit check now reports a weak arc: class 27–33 cm has 50 observed against 39.5 expected, and the model slightly overestimates every other class.
+      - The count table text names the class with the highest mean.
+      - Four alt texts were updated.
+      - Every new direction claim is guarded with `stopifnot()`.
+    - The Poisson example panels now use classes 3–5.
+  - **"Nepomůže logaritmus":** the solution is now a bulleted list matching the question.
+  - **Link function:** it is now introduced as the translation step. The estimated coefficients describe the line on the linear-predictor scale, and results have to be converted back to probabilities.
+  - **Box colour in the PDF:** `box-extra` (Doplňující) used the purple "note" callout, the same as `box-rule`, while `box-data` Doplňující boxes were grey. The canonical `_brand/lua/semantic-boxes.lua` now maps `box-extra` to the grey "tip" callout for Typst output only, and the render synced it into L11. HTML is unchanged. Other lessons pick this up at their next render.
 
 ## Decision
 
