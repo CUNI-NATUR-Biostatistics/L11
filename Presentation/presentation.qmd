@@ -92,14 +92,18 @@ theme_l11 <-
 ```{r}
 #| label: dynamic link generation
 #| include: false
-project_name <- basename(here::here())
-display_name <- stringr::str_glue("Biostatistika - {project_name}")
-github_url <- stringr::str_glue(
-  "https://github.com/CUNI-NATUR-Biostatistics/{project_name}"
-)
-slides_url <- stringr::str_glue(
-  "https://CUNI-NATUR-Biostatistics.github.io/{project_name}/"
-)
+project_name <-
+  basename(here::here())
+display_name <-
+  stringr::str_glue("Biostatistika - {project_name}")
+github_url <-
+  stringr::str_glue(
+    "https://github.com/CUNI-NATUR-Biostatistics/{project_name}"
+  )
+slides_url <-
+  stringr::str_glue(
+    "https://CUNI-NATUR-Biostatistics.github.io/{project_name}/"
+  )
 ```
 
 ## Které duby napadá ochmet a kolik ho na nich roste? {.course-title .course-title-illustrated .bg-indigo}
@@ -429,7 +433,8 @@ Rychlá otázka na průměr nul a jedniček: sečtením dostaneme počet jednič
 prumer_spojita <- 25
 sd_spojita <- 3
 pst_binarni <- 0.15
-vec_prumer_pocet_schema <- c(0.5, 2)
+vec_prumer_pocet_schema <-
+  c(0.5, 2)
 vec_pocty_schema <- 0:6
 
 data_spojita <-
@@ -799,8 +804,10 @@ data_tridy_dbh <-
   )
 
 vec_podily_trid <- data_tridy_dbh$podil_napadenych
-pocet_tluste <- dplyr::last(data_tridy_dbh$pocet_kmenu)
-popis_tluste <- dplyr::last(data_tridy_dbh$popis)
+pocet_tluste <-
+  dplyr::last(data_tridy_dbh$pocet_kmenu)
+popis_tluste <-
+  dplyr::last(data_tridy_dbh$popis)
 
 # The fragment says: the share never decreases, it grows slowly among thin
 #   stems and fast among thicker ones, and the thickest class is small
@@ -1290,9 +1297,11 @@ stopifnot(
 
 # Frames: pause, smooth movement, longer pause at the end (graphical choice)
 vec_pohyb <- (1 - cos(seq(from = 0, to = pi, length.out = 26))) / 2
-vec_postup_animace <- c(rep(0, 8), vec_pohyb, rep(1, 18))
+vec_postup_animace <-
+  c(rep(0, 8), vec_pohyb, rep(1, 18))
 
-adresar_snimku_a1 <- file.path(tempdir(), "ochmet_dve_skaly")
+adresar_snimku_a1 <-
+  file.path(tempdir(), "ochmet_dve_skaly")
 dir.create(adresar_snimku_a1, showWarnings = FALSE)
 
 vec_snimky_a1 <-
@@ -1454,7 +1463,8 @@ vec_pocet_zobrazenych <-
     rep(pocet_hodu, times = 16)
   )
 
-adresar_snimku_a2 <- file.path(tempdir(), "ochmet_mince")
+adresar_snimku_a2 <-
+  file.path(tempdir(), "ochmet_mince")
 dir.create(adresar_snimku_a2, showWarnings = FALSE)
 
 vec_snimky_a2 <-
@@ -1697,7 +1707,8 @@ dbh_ukazka <- vec_dbh_predikce[2]
 
 lp_ukazka <-
   intercept_napaden_zobrazeny + sklon_napaden_zobrazeny * dbh_ukazka
-exp_lp_ukazka <- exp(lp_ukazka)
+exp_lp_ukazka <-
+  exp(lp_ukazka)
 pst_ukazka <- exp_lp_ukazka / (1 + exp_lp_ukazka)
 
 # The hand calculation from the displayed coefficients reproduces the model
@@ -1801,7 +1812,8 @@ dbh_cviceni <- vec_dbh_predikce[3]
 
 lp_cviceni <-
   intercept_napaden_zobrazeny + sklon_napaden_zobrazeny * dbh_cviceni
-exp_lp_cviceni <- exp(lp_cviceni)
+exp_lp_cviceni <-
+  exp(lp_cviceni)
 pst_cviceni <- exp_lp_cviceni / (1 + exp_lp_cviceni)
 
 stopifnot(
@@ -1876,7 +1888,8 @@ predikce_napaden <-
 # The visible code uses the teaching diameters
 stopifnot(isTRUE(all.equal(data_nove_kmeny$dbh_cm, vec_dbh_predikce)))
 
-vec_pst_predikce <- unname(predikce_napaden$fit)
+vec_pst_predikce <-
+  unname(predikce_napaden$fit)
 vec_pst_dolni <- vec_pst_predikce - 1.96 * unname(predikce_napaden$se.fit)
 vec_pst_horni <- vec_pst_predikce + 1.96 * unname(predikce_napaden$se.fit)
 pomer_krajnich <- vec_pst_predikce[3] / vec_pst_predikce[1]
@@ -2194,7 +2207,7 @@ Znaménko a p-hodnotu přečteme přímo; [velikost efektu]{.text-hgl-orange} č
 :::
 
 ::: {.notes}
-Nepovinný snímek; při nedostatku času přeskočit. Čteme stejně jako v lekci o testování. Další řádky výstupu (dispersion parameter, deviance, Fisher scoring) jsou popsané ve skriptech. Šance a poměr šancí: jen doplňující box ve skriptech; v přednášce je neprobíráme (rozhodnutí ze Stage 0).
+Nepovinný snímek; při nedostatku času přeskočit. Čteme stejně jako v lekci o testování. Další řádky výstupu (dispersion parameter, deviance, Fisher scoring) jsou popsané ve skriptech. Šance a poměr šancí: jen doplňující box ve skriptech; v přednášce je neprobíráme (rozhodnutí při plánování lekce).
 :::
 
 ## Co už o ochmetu víme?
@@ -2244,7 +2257,8 @@ data_cetnosti_poctu <-
 
 vec_prumer_pocet_trid <- data_tridy_dbh$prumer_pocet
 vec_rozptyl_pocet_trid <- data_tridy_dbh$rozptyl_pocet
-pocet_trid <- nrow(data_tridy_dbh)
+pocet_trid <-
+  nrow(data_tridy_dbh)
 
 # The fragment says: mean and variance grow together up to the
 #   second-thickest class; the small thickest class has both a bit lower
@@ -2423,9 +2437,12 @@ Dá přímka některým kmenům [záporný počet]{.text-hgl-orange} ochmetů?
 #| include: false
 #| warning: false
 #| message: false
-vec_odhad_pocet_primka <- fitted(mod_pocet_primka)
-pocet_zapornych_pocet <- sum(vec_odhad_pocet_primka < 0)
-odhad_pocet_primka_min <- min(vec_odhad_pocet_primka)
+vec_odhad_pocet_primka <-
+  fitted(mod_pocet_primka)
+pocet_zapornych_pocet <-
+  sum(vec_odhad_pocet_primka < 0)
+odhad_pocet_primka_min <-
+  min(vec_odhad_pocet_primka)
 
 data_residua_pocet_primka <-
   tibble::tibble(
@@ -2486,7 +2503,8 @@ data_ostrovy <-
     show_col_types = FALSE
   )
 
-pocet_druhu_min <- min(data_ostrovy$pocet_druhu)
+pocet_druhu_min <-
+  min(data_ostrovy$pocet_druhu)
 
 # The fragment says that no island has zero species
 stopifnot(pocet_druhu_min > 0)
@@ -2639,7 +2657,8 @@ coef(object = mod_pocet)
 #| include: false
 #| warning: false
 #| message: false
-sklon_pocet <- coef(mod_pocet)[["dbh_cm"]]
+sklon_pocet <-
+  coef(mod_pocet)[["dbh_cm"]]
 ```
 :::
 :::
@@ -2663,9 +2682,12 @@ Celý `summary()` je ve skriptech; má stejnou podobu jako u logistického model
 #| message: false
 interval_sklon_pocet <-
   suppressMessages(confint(mod_pocet))["dbh_cm", ]
-nasobek_cm <- exp(sklon_pocet)
-nasobek_cm_dolni <- exp(interval_sklon_pocet[[1]])
-nasobek_cm_horni <- exp(interval_sklon_pocet[[2]])
+nasobek_cm <-
+  exp(sklon_pocet)
+nasobek_cm_dolni <-
+  exp(interval_sklon_pocet[[1]])
+nasobek_cm_horni <-
+  exp(interval_sklon_pocet[[2]])
 ```
 
 ::: columns
@@ -2728,9 +2750,11 @@ Hlasování rukou; správně je C. B je častá chyba: pro malé sklony je `exp(
 #| warning: false
 #| message: false
 # Teaching input: the same 10 cm step as between the teaching diameters
-prirustek_cm <- diff(vec_dbh_predikce)[1]
+prirustek_cm <-
+  diff(vec_dbh_predikce)[1]
 
-procenta_na_cm <- round(100 * (nasobek_cm - 1))
+procenta_na_cm <-
+  round(100 * (nasobek_cm - 1))
 nasobek_prirustek <- nasobek_cm^prirustek_cm
 nasobek_prirustek_scitani <- 1 + prirustek_cm * (nasobek_cm - 1)
 
@@ -2826,7 +2850,8 @@ predikce_pocet <-
     se.fit = TRUE
   )
 
-vec_mu_predikce <- unname(predikce_pocet$fit)
+vec_mu_predikce <-
+  unname(predikce_pocet$fit)
 vec_mu_dolni <- vec_mu_predikce - 1.96 * unname(predikce_pocet$se.fit)
 vec_mu_horni <- vec_mu_predikce + 1.96 * unname(predikce_pocet$se.fit)
 
@@ -3014,11 +3039,29 @@ data_porovnani_napadeni <-
 
 vec_rozdil_napadeni <-
   data_porovnani_napadeni$pozorovano - data_porovnani_napadeni$ocekavano
-i_rozdil_max <- which.max(abs(vec_rozdil_napadeni))
+i_rozdil_max <-
+  which.max(abs(vec_rozdil_napadeni))
 popis_rozdil_max <- data_tridy_dbh$popis[i_rozdil_max]
 pozorovano_rozdil_max <- data_porovnani_napadeni$pozorovano[i_rozdil_max]
 ocekavano_rozdil_max <- data_porovnani_napadeni$ocekavano[i_rozdil_max]
-rozdil_ostatni_max <- max(abs(vec_rozdil_napadeni[-i_rozdil_max]))
+rozdil_ostatni_max <-
+  max(abs(vec_rozdil_napadeni[-i_rozdil_max]))
+
+# On the share scale of the figure the thickest class shows the largest gap
+data_podily_napadeni <-
+  data_ochmet_tridy |>
+  dplyr::group_by(.data$trida_dbh) |>
+  dplyr::summarise(
+    podil_pozorovany = mean(.data$napaden),
+    .groups = "drop"
+  )
+vec_rozdil_podilu <-
+  data_podily_napadeni$podil_pozorovany -
+  data_porovnani_napadeni$podil_ocekavany
+podil_tluste_pozorovany <-
+  dplyr::last(data_podily_napadeni$podil_pozorovany)
+podil_tluste_ocekavany <-
+  dplyr::last(data_porovnani_napadeni$podil_ocekavany)
 
 # The fragment says: the largest difference is an underestimate in a middle
 #   class and the model slightly overestimates every other class
@@ -3026,7 +3069,9 @@ stopifnot(
   vec_rozdil_napadeni[i_rozdil_max] > 0,
   i_rozdil_max > 1,
   i_rozdil_max < length(vec_rozdil_napadeni),
-  all(vec_rozdil_napadeni[-i_rozdil_max] < 0)
+  all(vec_rozdil_napadeni[-i_rozdil_max] < 0),
+  which.max(abs(vec_rozdil_podilu)) == length(vec_rozdil_podilu),
+  dplyr::last(vec_rozdil_podilu) < 0
 )
 ```
 
@@ -3037,7 +3082,7 @@ stopifnot(
 #| echo: false
 #| fig-width: 7
 #| fig-height: 5.4
-#| fig-alt: "Stejný graf kmenů s fialovou logistickou křivkou. V každé třídě leží oranžový bod pozorovaného podílu napadených a fialový kosočtverec podílu, který čeká model; dvojice leží většinou blízko sebe. V jedné ze středních tříd leží pozorovaný podíl zřetelně nad očekávaným, v ostatních mírně pod ním."
+#| fig-alt: "Stejný graf kmenů s fialovou logistickou křivkou. V každé třídě leží oranžový bod pozorovaného podílu napadených a fialový kosočtverec podílu, který čeká model; dvojice leží většinou blízko sebe. V jedné ze středních tříd leží pozorovaný podíl zřetelně nad očekávaným, v nejtlustší třídě zřetelně pod ním a v ostatních mírně pod ním."
 graf_kotva_zaklad +
   ggplot2::geom_line(
     data = data_pas_napaden,
@@ -3063,7 +3108,7 @@ graf_kotva_zaklad +
 :::
 
 ::: {.fragment .text-size-smaller}
-Nejvíc se liší třída `r popis_rozdil_max`: napadeno [`r pozorovano_rozdil_max`]{.text-hgl-orange} kmenů, model čeká [`r format_cz(ocekavano_rozdil_max, 1)`]{.text-hgl-indigo_velvet}. Jinde model mírně přeceňuje, nejvýš o `r format_cz(rozdil_ostatni_max, 1)` kmene.
+Nejvíc se liší třída `r popis_rozdil_max`: napadeno [`r pozorovano_rozdil_max`]{.text-hgl-orange} kmenů, model čeká [`r format_cz(ocekavano_rozdil_max, 1)`]{.text-hgl-indigo_velvet}. Jinde model mírně přeceňuje, nejvýš o `r format_cz(rozdil_ostatni_max, 1)` kmene. Podíly se nejvíc liší v nejtlustší třídě (`r format_cz(podil_tluste_pozorovany, 2)` proti `r format_cz(podil_tluste_ocekavany, 2)`), ta má ale jen `r pocet_tluste` kmenů.
 :::
 
 ::: {.fragment .takeaway-strip .text-size-smaller}
@@ -3085,16 +3130,23 @@ Očekávaný počet napadených ve třídě je součet odhadnutých pravděpodob
 #| include: false
 #| warning: false
 #| message: false
-vec_mu_kmeny <- fitted(mod_pocet)
+vec_mu_kmeny <-
+  fitted(mod_pocet)
 
-ocek_0 <- sum(dpois(x = 0, lambda = vec_mu_kmeny))
-ocek_1 <- sum(dpois(x = 1, lambda = vec_mu_kmeny))
-ocek_2 <- sum(dpois(x = 2, lambda = vec_mu_kmeny))
+ocek_0 <-
+  sum(dpois(x = 0, lambda = vec_mu_kmeny))
+ocek_1 <-
+  sum(dpois(x = 1, lambda = vec_mu_kmeny))
+ocek_2 <-
+  sum(dpois(x = 2, lambda = vec_mu_kmeny))
 ocek_3 <- pocet_kmenu - ocek_0 - ocek_1 - ocek_2
 
-poz_1 <- sum(data_ochmet$pocet_ochmetu == 1)
-poz_2 <- sum(data_ochmet$pocet_ochmetu == 2)
-poz_3 <- sum(data_ochmet$pocet_ochmetu >= 3)
+poz_1 <-
+  sum(data_ochmet$pocet_ochmetu == 1)
+poz_2 <-
+  sum(data_ochmet$pocet_ochmetu == 2)
+poz_3 <-
+  sum(data_ochmet$pocet_ochmetu >= 3)
 
 data_porovnani_poctu <-
   tibble::tibble(
@@ -3212,7 +3264,7 @@ Nejdřív hlasování rukou. Model se nesplete v průměru, ale v tom, jak se po
 #| label: zobrazit-ochmet-drozd
 #| echo: false
 #| out-width: "100%"
-#| fig-alt: !expr 'if (file.exists(here::here(path_materials, "ochmet_drozd_shluky.png"))) "Drozd brávník zobe bílé bobule ochmetu v koruně dubu; na okolních větvičkách ulpívají lepkavá semena a v jedné koruně je několik keřů těsně u sebe, v sousední koruně žádný." else "Oranžové sloupce rozdílu mezi pozorovaným a očekávaným počtem kmenů: víc kmenů bez ochmetu a se třemi a více keři, méně s jedním keřem, než čeká model."'
+#| fig-alt: !expr 'if (file.exists(here::here(path_materials, "ochmet_drozd_shluky.png"))) "Drozd brávník zobe žluté bobule ochmetu v koruně dubu; na okolních větvičkách ulpívají lepkavá semena a v jedné koruně je několik keřů těsně u sebe, v sousední koruně žádný." else "Oranžové sloupce rozdílu mezi pozorovaným a očekávaným počtem kmenů: víc kmenů bez ochmetu a se třemi a více keři, méně s jedním keřem, než čeká model."'
 # G3; until it exists, the clumping evidence of the earlier slide stands in
 include_optional_figure(
   data_source = "ochmet_drozd_shluky.png",
@@ -3231,7 +3283,7 @@ include_optional_figure(
 :::
 
 ::: {.fragment .text-size-smaller}
-Šíří-li se ochmet od napadených stromů, měl by být častější [blízko nich]{.text-hgl-orange}. To prověříme vzdáleností k nejbližšímu napadenému kmeni.
+Šíří-li se ochmet od napadených kmenů, měl by být častější [blízko nich]{.text-hgl-orange}. To prověříme vzdáleností k nejbližšímu napadenému kmeni.
 :::
 :::
 :::
@@ -3247,16 +3299,20 @@ Ilustrace: drozd brávník se krmí na plodícím keři a lepkavá semena zanech
 #| include: false
 #| warning: false
 #| message: false
-vec_cook_pocet <- cooks.distance(mod_pocet)
-radek_cook_max <- which.max(vec_cook_pocet)
+vec_cook_pocet <-
+  cooks.distance(mod_pocet)
+radek_cook_max <-
+  which.max(vec_cook_pocet)
 dbh_cook_max <- data_ochmet$dbh_cm[radek_cook_max]
 pocet_cook_max <- data_ochmet$pocet_ochmetu[radek_cook_max]
 hranice_cook <- 4 / pocet_kmenu
-pocet_nad_hranici <- sum(vec_cook_pocet > hranice_cook)
+pocet_nad_hranici <-
+  sum(vec_cook_pocet > hranice_cook)
 
 mod_pocet_bez <-
   update(mod_pocet, data = data_ochmet[-radek_cook_max, ])
-nasobek_cm_bez <- exp(coef(mod_pocet_bez)[["dbh_cm"]])
+nasobek_cm_bez <-
+  exp(coef(mod_pocet_bez)[["dbh_cm"]])
 
 # The slide says: the largest value belongs to the thickest stem, which
 #   carries no mistletoe
@@ -3321,7 +3377,7 @@ Největší hodnota patří [nejtlustšímu kmeni]{.text-hgl-orange} (`r dbh_coo
 :::
 
 ::: {.notes}
-Nepovinný snímek; při nedostatku času přeskočit. Model u tak tlustého kmene čeká několik keřů, a kmen bez ochmetu proto křivku stahuje dolů. Kmen je skutečný a v datech zůstane; vlivná pozorování nevynecháváme jen proto, že jsou vlivná. Při `r format_cz(pocet_kmenu, 0)` kmenech leží čára 4/n velmi nízko (`r format_cz(hranice_cook, 4)`).
+Nepovinný snímek; při nedostatku času přeskočit. Vzdálenost od napadeného kmene, slíbená na minulém snímku, přijde v další části. Model u tak tlustého kmene čeká několik keřů, a kmen bez ochmetu proto křivku stahuje dolů. Kmen je skutečný a v datech zůstane; vlivná pozorování nevynecháváme jen proto, že jsou vlivná. Při `r format_cz(pocet_kmenu, 0)` kmenech leží čára 4/n velmi nízko (`r format_cz(hranice_cook, 4)`).
 :::
 
 # Záleží i na vzdálenosti od napadeného kmene?
@@ -3336,7 +3392,8 @@ Nepovinný snímek; při nedostatku času přeskočit. Model u tak tlustého kme
 #| warning: false
 #| message: false
 # Teaching input: boundaries of the distance classes (m), as in the skripta
-vec_hranice_trid_vzdalenost <- c(0, 1, 2, 4, 8, 12, 19)
+vec_hranice_trid_vzdalenost <-
+  c(0, 1, 2, 4, 8, 12, 19)
 
 stopifnot(max(data_ochmet$vzdalenost_napadeny_m) < 19)
 
@@ -3357,9 +3414,12 @@ data_tridy_vzdalenost <-
     .groups = "drop"
   )
 
-podil_do_1_m <- dplyr::first(data_tridy_vzdalenost$podil_napadenych)
-podil_dal_min <- min(data_tridy_vzdalenost$podil_napadenych[-1])
-podil_dal_max <- max(data_tridy_vzdalenost$podil_napadenych[-1])
+podil_do_1_m <-
+  dplyr::first(data_tridy_vzdalenost$podil_napadenych)
+podil_dal_min <-
+  min(data_tridy_vzdalenost$podil_napadenych[-1])
+podil_dal_max <-
+  max(data_tridy_vzdalenost$podil_napadenych[-1])
 
 korelace_prediktoru <-
   cor(
@@ -3553,7 +3613,8 @@ Hlasování rukou, pak tabulka. Postup jako v lekci o porovnávání modelů: ka
 #| warning: false
 #| message: false
 # Teaching input: distances (m) read off the curves, as in the skripta
-vec_vzdalenost_predikce <- c(1, 4, 16)
+vec_vzdalenost_predikce <-
+  c(1, 4, 16)
 
 vec_dbh_kombinace <- vec_dbh_predikce[1:2]
 
@@ -3648,7 +3709,7 @@ ggplot2::ggplot(
     ),
     vjust = -0.4,
     size = 5.5,
-    label.size = 0,
+    linewidth = 0,
     fill = biostat_background_color,
     colour = barva_reference,
     inherit.aes = FALSE
@@ -3866,17 +3927,17 @@ include_local_figure("ochmet_pocet_vzdalenost.png")
 ::: {.fragment .text-size-smaller}
 Násobek na každé [zdvojnásobení vzdálenosti]{.text-hgl-indigo_velvet}:
 
-| Průměr | Násobek | 95% interval |
-|---|---|---|
-| `r vec_dbh_predikce[1]` cm | × `r format_cz(data_sklony_vzdalenosti$nasobek[1], 2)` | `r format_cz(data_sklony_vzdalenosti$nasobek_dolni[1], 2)`–`r format_cz(data_sklony_vzdalenosti$nasobek_horni[1], 2)` |
-| `r vec_dbh_predikce[2]` cm | × `r format_cz(data_sklony_vzdalenosti$nasobek[2], 2)` | `r format_cz(data_sklony_vzdalenosti$nasobek_dolni[2], 2)`–`r format_cz(data_sklony_vzdalenosti$nasobek_horni[2], 2)` |
-| `r vec_dbh_predikce[3]` cm | × `r format_cz(data_sklony_vzdalenosti$nasobek[3], 2)` | `r format_cz(data_sklony_vzdalenosti$nasobek_dolni[3], 2)`–`r format_cz(data_sklony_vzdalenosti$nasobek_horni[3], 2)` |
+| Průměr | Násobek |
+|---|---|
+| `r vec_dbh_predikce[1]` cm | × `r format_cz(data_sklony_vzdalenosti$nasobek[1], 2)` |
+| `r vec_dbh_predikce[2]` cm | × `r format_cz(data_sklony_vzdalenosti$nasobek[2], 2)` |
+| `r vec_dbh_predikce[3]` cm | × `r format_cz(data_sklony_vzdalenosti$nasobek[3], 2)` |
 :::
 :::
 :::
 
 ::: {.notes}
-Čteme jako interakci u objemu dřeva v kmenech v lekci o interakcích: sklon vzdálenosti se mění s průměrem kmene. Násobek na zdvojnásobení je 2 na sklon (jako u mocninného vztahu v minulé lekci); násobek blízký jedné znamená, že se počet se vzdáleností skoro nemění. Sklon pro zvolený průměr i s intervalem dává model s posunutým průměrem kmene, `I(dbh_cm - 30)` (kód ve skriptech).
+Čteme jako interakci u objemu dřeva v kmenech v lekci o interakcích: sklon vzdálenosti se mění s průměrem kmene. Násobek na zdvojnásobení je 2 na sklon (jako u mocninného vztahu v minulé lekci); násobek blízký jedné znamená, že se počet se vzdáleností skoro nemění. Sklon pro zvolený průměr dává model s posunutým průměrem kmene, `I(dbh_cm - 30)` (kód ve skriptech).
 :::
 
 ## Proč se počet ochmetů na tlustých kmenech se vzdáleností mění méně?

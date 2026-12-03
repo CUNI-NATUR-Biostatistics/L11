@@ -56,8 +56,8 @@ None of the five slots sits on a prediction or MCQ slide; G2 sits beside the rev
 
 ### G3 — `ochmet_drozd_shluky.png`
 
-- Prompt: Warm storybook natural-history watercolour and gouache illustration, 4:3. Close view of an oak crown in winter. A mistle thrush perches beside a fruiting mistletoe shrub and eats its berries; sticky seeds cling to the nearby twigs of the same crown, and several mistletoe clumps grow close together in this one crown. The crown of the neighbouring oak, a little further away, is bare and has no mistletoe. Gentle academic humour; natural anatomy of bird and plant. Brand accents only as small touches. No text, numbers, letters, arrows, axes, charts, logos or watermarks.
-- Alt text: „Drozd brávník zobe bobule ochmetu v koruně dubu; na okolních větvičkách ulpívají lepkavá semena a v jedné koruně je několik keřů těsně u sebe, v sousední koruně žádný.“
+- Prompt: Warm storybook natural-history watercolour and gouache illustration, 4:3. Close view of an oak crown in winter. A mistle thrush perches beside a fruiting mistletoe shrub and eats its yellow berries; sticky seeds cling to the nearby twigs of the same crown, and several mistletoe clumps grow close together in this one crown. The crown of the neighbouring oak, a little further away, is bare and has no mistletoe. Gentle academic humour; natural anatomy of bird and plant. Brand accents only as small touches. No text, numbers, letters, arrows, axes, charts, logos or watermarks.
+- Alt text: „Drozd brávník zobe žluté bobule ochmetu v koruně dubu; na okolních větvičkách ulpívají lepkavá semena a v jedné koruně je několik keřů těsně u sebe, v sousední koruně žádný.“
 - Alt text of the fallback figure: „Oranžové sloupce rozdílu mezi pozorovaným a očekávaným počtem kmenů: víc kmenů bez ochmetu a se třemi a více keři, méně s jedním keřem, než čeká model.“
 - Acceptance: clumping in one crown versus a bare neighbour is obvious; the scene reads as a possible mechanism, not as proof.
 
@@ -88,4 +88,4 @@ None of the five slots sits on a prediction or MCQ slide; G2 sits beside the rev
 ## Non-generated assets in this folder
 
 - `ochmet_dub_zima.jpg`: unchanged copy of `Learning_materials/images/ochmet_dub_zima.jpg` (Stefan.lefnaer, Wikimedia Commons, CC BY-SA 4.0), used on slide 2 and as the G1 fallback, with the credit in the slide footer.
-- `ochmet_dve_skaly_animace.gif`, `ochmet_dve_skaly.png` (A1), `ochmet_mince_animace.gif`, `ochmet_mince.png` (A2), `ochmet_sestava_rozptylu*.png`, `ochmet_rozptyl_prumer.png` (S1), `ochmet_rozdil_poctu.png` and `ochmet_pocet_vzdalenost.png`: figures and animations drawn from the lesson data and models when the presentation renders; they are not AI-generated.
+- `ochmet_dve_skaly_animace.gif`, `ochmet_dve_skaly.png` (A1), `ochmet_mince_animace.gif`, `ochmet_mince.png` (A2), `ochmet_rozdil_poctu.png` and `ochmet_pocet_vzdalenost.png`: figures and animations drawn from the lesson data and models when the presentation renders; they are not AI-generated.

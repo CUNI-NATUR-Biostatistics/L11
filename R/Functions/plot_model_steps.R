@@ -96,7 +96,7 @@ plot_model_steps <- function(data_curve,
       ),
       hjust = 0,
       size = 4.2,
-      label.size = 0,
+      linewidth = 0,
       fill = "white",
       color = col_text
     ) +

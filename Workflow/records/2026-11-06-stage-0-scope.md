@@ -87,6 +87,8 @@ Výstupy z učení:
 4. Interpretovat koeficient Poissonova modelu jako násobek očekávaného počtu a vysvětlit roli spojovací funkce slovy, bez odvozování.
 5. Posoudit, zda model odpovídá datům (předpovědi proti pozorovaným hodnotám, nadměrný rozptyl u počtů), a formulovat opatrný biologický závěr.
 
+Note of 2026-12-03 (decision by Ondřej Mottl, 2026-12-02): overdispersion is not part of outcome 5 as taught. The presentation does not teach it; the skripta keep their section on it as reading that is not assessed. Outcome 5 is assessed through observed-versus-predicted checks and Cook's distance.
+
 ## What students already know (starting-knowledge summary)
 
 Sources: `_internal/moodle/knowledge/L01.yaml`–`L10.yaml` (all sections, extracted by a read-only subagent on 2026-11-06) and `_internal/R/Functions/Prior_knowledge/standing_practices.csv`. The lesson repositories remain canonical; doubtful items are verified there in Stage 2.

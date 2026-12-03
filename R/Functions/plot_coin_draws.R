@@ -44,7 +44,7 @@ plot_coin_draws <- function(data_draws,
     ) |>
     dplyr::left_join(
       data_model,
-      by = "poradi"
+      by = dplyr::join_by(poradi)
     ) |>
     dplyr::mutate(
       popisek = paste0(

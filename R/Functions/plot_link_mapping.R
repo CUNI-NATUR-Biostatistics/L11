@@ -46,7 +46,8 @@ plot_link_mapping <- function(data_curve,
 
   pad_x <- 1.5
 
-  lp_span <- diff(lp_limits)
+  lp_span <-
+    diff(lp_limits)
 
   # Positions of both panels in the shared coordinate system
   data_panels <-
