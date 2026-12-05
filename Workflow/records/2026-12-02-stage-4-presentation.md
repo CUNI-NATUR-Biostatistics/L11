@@ -546,19 +546,19 @@ Independent review of PR 3 on 2026-12-03 by two fresh reviewers (purpose and ins
 
 ## Stage 5 - Human review gate
 
-- Finished slide headings compared with the story map: [ ]
-- Heading-strip, visible-copy, and first-use audits completed: [ ]
-- Lesson-vision review completed: [ ]
-- Human review completed: [ ]
-- Credible findings resolved: [ ]
-- Presentation rendered and checked: [ ]
-- Reviewer decision:
+- Finished slide headings compared with the story map: [x] (story map renumbered to the 61 slides of revision 2)
+- Heading-strip, visible-copy, and first-use audits completed: [x]
+- Lesson-vision review completed: [x] (independent lesson-vision and changes reviews, then the independent PR review of 2026-12-03)
+- Human review completed: [x] (Ondřej Mottl, 2026-12-05, on phone sheets of the offline render of 2026-12-03 13:36, commit `f70ef35`)
+- Credible findings resolved: [x]
+- Presentation rendered and checked: [x] (offline PollsLive mode; the synchronized render is still pending)
+- Reviewer decision: approved by Ondřej Mottl on 2026-12-05 without requested revisions. The approval covers the slide content; the title image T and the illustrations G1–G5 are not generated yet. `lesson-workflow.md` asks for T before final deck approval, so T stays open and blocks the public release.
 
 ## Decision
 
 - [x] Slides ready for review
 - [x] Story-map status is `complete`
 - [x] Human story-map approval is `approved` and recorded (Ondřej Mottl, 2026-12-02; PollsLive integration map and illustration plan approved the same day)
-- [ ] Diff contains only Stages 4-5 sources, records, and corresponding outputs
+- [x] Diff contains only Stages 4-5 sources, records, and corresponding outputs (checked 2026-12-05 against `origin/main`; also the Stage 0 note on overdispersion and the `linewidth` change in the two shared skripta helpers, both caused by this stage)
 - [ ] Presentation PR ready to merge
-- Notes: presentation PR opened from `lesson/l11-presentation` on 2026-12-03 for Stage 5 human review. Still pending before merge: Stage 5 approval; a synchronized PollsLive render after the lesson-reader App access for L11 (the committed HTML and PDF are offline renders); illustrations G1–G5 and the title image T (T blocks public release, not this PR). Squash-merge with a message without the PR number.
+- Notes: presentation PR opened from `lesson/l11-presentation` on 2026-12-03 for Stage 5 human review. Stage 5 approved by Ondřej Mottl on 2026-12-05. Still pending before merge: a synchronized PollsLive render after the lesson-reader App access for L11 (the committed HTML and PDF are offline renders); illustrations G1–G5 and the title image T (T blocks public release, not this PR). Squash-merge with a message without the PR number.
