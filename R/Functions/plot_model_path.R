@@ -90,7 +90,7 @@ plot_model_path <- function(data_curve,
       hjust = 0,
       vjust = -0.5,
       size = 4.2,
-      label.size = 0,
+      linewidth = 0,
       fill = "white",
       color = col_text
     ) +

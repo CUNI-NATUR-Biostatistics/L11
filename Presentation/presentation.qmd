@@ -1,5 +1,5 @@
 ---
-format: 
+format:
   revealjs:
     slide-number: true
     theme: [default, ../theme/presentation_theme.scss, ../theme/presentation_components.scss]
@@ -17,47 +17,76 @@ filters:
 ```{r}
 #| label: setup
 #| include: false
+#| warning: false
+#| message: false
 options(htmltools.dir.version = FALSE)
 knitr::opts_chunk$set(
-  fig.width = 7,
-  fig.height = 5,
+  fig.width = 10,
+  fig.height = 5.2,
   fig.align = "center",
-  out.width = "100%"
+  out.width = "100%",
+  warning = FALSE,
+  message = FALSE
 )
-
-if (!require("here")) install.packages("here")
-
-library(here)
 
 here::i_am("Presentation/presentation.qmd")
 
-if (!require("tidyverse")) install.packages("tidyverse")
-if (!require("ggbeeswarm")) install.packages("ggbeeswarm")
-if (!require("ggview")) install.packages("ggview")
-if (!require("magick")) install.packages("magick")
-if (!require("cowplot")) install.packages("cowplot")
-if (!require("remotes")) install.packages("remotes")
-if (!require("waffle")) remotes::install_github("hrbrmstr/waffle")
+source(here::here("R", "set_r_theme.R"))
 
-library(tidyverse)
-library(ggbeeswarm)
-library(ggview)
-library(magick)
-library(cowplot)
-library(waffle)
+# Areas that a plot leaves empty take the slide colour instead of white
+knitr::opts_chunk$set(dev.args = list(bg = biostat_background_color))
 
-path_materials <-
-  "Presentation/Materials"
+path_materials <- "Presentation/Materials"
 
 include_local_figure <- function(data_source) {
   knitr::include_graphics(
-    path = here::here(
-      path_materials,
-      data_source
-    ),
+    path = here::here(path_materials, data_source),
     error = TRUE
   )
 }
+
+source(here::here("R", "Functions", "format_cz.R"))
+source(here::here("R", "Functions", "format_cz_math.R"))
+source(here::here("R", "Functions", "format_cz_text.R"))
+source(here::here("R", "Functions", "format_procenta.R"))
+source(here::here("R", "Functions", "get_distance_slope.R"))
+source(here::here("R", "Functions", "plot_model_path.R"))
+source(here::here("R", "Functions", "plot_model_steps.R"))
+source(here::here("R", "Functions", "plot_link_mapping.R"))
+source(here::here("R", "Functions", "plot_coin_draws.R"))
+source(here::here("R", "Functions", "save_local_gif.R"))
+source(here::here("R", "Functions", "include_optional_figure.R"))
+source(here::here("R", "Functions", "ai_disclosure.R"))
+
+showtext::showtext_auto(enable = FALSE)
+
+# Semantic colours: data grey, model purple, current focus orange,
+#   reference lines graphite; simulated values amethyst, never data grey
+barva_data <- biostat_cols[["grey_olive"]]
+barva_model <- biostat_cols[["indigo_velvet"]]
+barva_fokus <- biostat_cols[["orange"]]
+barva_reference <- biostat_cols[["graphite"]]
+barva_simulace <- biostat_cols[["amethyst"]]
+barva_panel <- biostat_cols[["light_gray"]]
+
+# Tints of the model colour for the three teaching diameters, darker for
+#   thicker stems (skripta convention)
+vec_barvy_dbh <-
+  c("#A07CC5", biostat_cols[["indigo_velvet"]], "#2E0F4D")
+
+theme_l11 <-
+  theme_biostat(base_size = 19, base_family = "") +
+  ggplot2::theme(
+    text = ggplot2::element_text(family = ""),
+    plot.title = ggplot2::element_text(family = "", size = 20),
+    axis.title = ggplot2::element_text(family = ""),
+    panel.grid.minor = ggplot2::element_blank(),
+    legend.position = "bottom",
+    plot.caption = ggplot2::element_text(
+      colour = biostat_cols[["grey_olive"]],
+      size = 13
+    )
+  )
 ```
 
 ```{r}
@@ -65,1185 +94,4048 @@ include_local_figure <- function(data_source) {
 #| include: false
 project_name <-
   basename(here::here())
-
 display_name <-
-  paste("Biostatistika", "-", project_name)
-
+  stringr::str_glue("Biostatistika - {project_name}")
 github_url <-
-  paste0(
-    "https://github.com/CUNI-NATUR-Biostatistics/",
-    project_name
+  stringr::str_glue(
+    "https://github.com/CUNI-NATUR-Biostatistics/{project_name}"
   )
-
 slides_url <-
-  paste0(
-    "https://CUNI-NATUR-Biostatistics.github.io/",
-    project_name, "/"
+  stringr::str_glue(
+    "https://CUNI-NATUR-Biostatistics.github.io/{project_name}/"
   )
 ```
 
-## Co nám může říct měření tučňáků? {.course-title .bg-indigo}
+## Které duby napadá ochmet a kolik ho na nich roste? {.course-title .course-title-illustrated .bg-indigo}
 
 ::: {.course-title-mark}
 ![Logo kurzu Biostatistika](../theme/course-logo-reversed.svg) BIOSTATISTIKA
 :::
 
 ::: {.course-title-number}
-LXX
+L11
 :::
 
 ::: {.course-title-formal}
-Vztahy dvou proměnných
+GLM: binární a početní odezva
 :::
 
 ::: {.course-title-link}
 [cuni-natur-biostatistics.github.io/materialy.html](https://cuni-natur-biostatistics.github.io/materialy.html)
 :::
 
-::: {.notes}
-V každé nové lekci nahraďte ukázkovou otázku, název a označení lekce vlastními údaji. Otázka na titulním snímku musí vycházet ze schválené datové linky lekce.
+::: {.course-title-illustration}
+```{r}
+#| label: zobrazit-titulni-ilustraci
+#| echo: false
+#| out-width: "100%"
+#| fig-alt: "Terénní ekolog s dalekohledem a drozd brávník na starém pařezu; nad nimi se zvedají zimní koruny dubů se žlutohnědými shluky ochmetu. Ilustrace vytvořená pomocí AI."
+# Generated title illustration; prompt and provenance in GENERATED_IMAGES.md.
+include_optional_figure(data_source = "ochmet_titulni.png")
+```
 :::
 
-## Co vidíme v měření tučňáků?
-
-TODO: Ukažte jeden konkrétní obrázek, měření nebo jiný háček k úvodní otázce. Nechte studenty nejprve popsat, co vidí.
+::: {.course-title-caption}
+`r ai_disclosure("ochmet_titulni.png")`
+:::
 
 ::: {.notes}
-Tento ukázkový snímek nahraďte prvním datovým nebo biologickým háčkem vlastní lekce; ponechte vazbu na otázku z titulního snímku.
+Titulní otázka nese celou přednášku: jedna otázka, dvě odpovědi (zda je kmen napaden a kolik ochmetů na něm roste). Ilustrace jen představuje ekologa, drozda brávníka a duby s ochmetem; žádný výsledek neukazuje.
 :::
+
+## Kolikrát častěji napadá ochmet tlusté kmeny?
+
+```{r}
+#| label: zvolit-ucebni-prumery
+#| include: false
+#| warning: false
+#| message: false
+# Teaching input: the three stem diameters (cm) used for the opening guess,
+#   both models and the conclusion
+vec_dbh_predikce <-
+  c(20, 30, 40)
+```
+
+:::: {.layout-stack .layout-center-y}
+
+::: columns
+::: {.column width="48%"}
+```{r}
+#| label: zobrazit-ochmet-na-dubu
+#| echo: false
+#| out-width: "100%"
+#| fig-alt: "Osamělý dub bez listí na okraji pole pod modrou oblohou. V horní části koruny jsou mezi holými větvemi vidět husté žlutohnědé shluky keřů ochmetu."
+include_local_figure("ochmet_dub_zima.jpg")
+```
+:::
+::: {.column width="50%"}
+[Ochmet je keř, který roste na větvích dubů a čerpá z nich vodu. Jeho semena roznášejí ptáci.]{.text-size-smaller}
+
+<br>
+
+Kolikrát [pravděpodobněji]{.text-hgl-orange} je napaden kmen o průměru `r vec_dbh_predikce[3]` cm než kmen o průměru `r vec_dbh_predikce[1]` cm?
+
+::: columns
+::: {.column width="48%"}
+::: {.card-question .card-compact}
+**A)** zhruba stejně
+:::
+::: {.card-question .card-compact}
+**C)** asi pětkrát
+:::
+:::
+::: {.column width="48%"}
+::: {.card-question .card-compact}
+**B)** asi dvakrát
+:::
+::: {.card-question .card-compact}
+**D)** víc než desetkrát
+:::
+:::
+:::
+
+:::
+:::
+
+::::
+
+[Foto: Stefan.lefnaer, Wikimedia Commons, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)]{.footer}
+
+::: {.notes}
+Hlasování rukou. Ať si každý svou volbu zapamatuje; odpověď přinesou predikce logistického modelu (snímek „Jak pravděpodobné je napadení kmene o průměru `r vec_dbh_predikce[1]`, `r vec_dbh_predikce[2]` a `r vec_dbh_predikce[3]` cm?“). Nic neprozrazovat. Ochmet evropský (*Loranthus europaeus*) je poloparazit: fotosyntézu provádí sám, z dubu bere vodu a minerální látky. Bobule jí hlavně drozd brávník. Snímek je z Dolního Rakouska, leden 2022.
+:::
+
+{{< include ../pollslive/generated/active.qmd >}}
 
 ## Výsledky učení
 
-Po absolvování této přednášky budete schopni:
+Po lekci dokážete:
 
-- TODO: výsledek učení 1
-- TODO: výsledek učení 2
-- TODO: výsledek učení 3
+::: incremental
+- rozlišit [spojitou, binární a početní odezvu]{.text-hgl-orange} a přiřadit jí vhodné rozdělení a typ modelu;
+- vysvětlit, proč se lineární model nehodí pro data typu 0/1 a pro počty;
+- odhadnout [logistický a Poissonův model]{.text-hgl-indigo_velvet} funkcí `glm()` a číst je pomocí predikovaných pravděpodobností a počtů s jejich nejistotou;
+- číst koeficient Poissonova modelu jako [násobek očekávaného počtu]{.text-hgl-indigo_velvet} a slovy vysvětlit, co dělá [link funkce]{.text-hgl-indigo_velvet};
+- posoudit, zda model odpovídá datům, a formulovat [opatrný biologický závěr]{.text-hgl-orange}.
+:::
 
-# Obsah přednášky
+::: {.notes}
+Most po třetí otázce kvízu (říct dřív, než se ukážou výsledky učení): Minulá lekce nechala u ostrovů dva otevřené body. Zda jsou ostrovy nezávislá pozorování, je téma následující lekce. Druhý bod byl, že počet druhů je počet; o počtech a o odpovědích ano/ne je tato přednáška.
 
-## Snímek 1
+Pojmy logistický model, Poissonův model a link funkce tu zazní jen jako cíle; vysvětlíme je, až je budeme potřebovat.
+:::
 
-TODO: obsah snímku
+# Ochmet na dubech v Podyjí
+
+## Tisíc kmenů na jedné ploše v Podyjí
 
 ```{r}
-#| label: demo-plot
-#| echo: true
-# TODO: ukázka kódu v R
+#| label: nacist-zverejneny-soubor
+#| include: false
+#| warning: false
+#| message: false
+# Published file, read here only for the speaker note on the number of
+#   infected stems; students load the same table on the next slide
+data_ochmet_soubor <-
+  readr::read_csv(
+    file = here::here("data", "ochmet_duby.csv"),
+    show_col_types = FALSE
+  )
+
+pocet_napadenych_soubor <-
+  sum(data_ochmet_soubor$napaden)
 ```
 
-## Shrnutí
-
-- TODO: klíčové body přednášky
-
-# Slide Creator's Guide {.center}
-
-[Slides in this section are intended for lecture authors, not students. Delete this section and the `# Tools Overview` section before using as an actual lecture.]{.text-size-smaller .text-color-grey_olive}
-
-# Golden Rules {.center}
-
-## Rule 1 — Data story first {.bg-parchment}
+:::: {.layout-stack .layout-center-y}
 
 ::: columns
-::: {.column width="48%"}
-::: {.card-warning}
-[Wrong]{.card-title}
-**Pearson correlation**
+::: {.column width="52%"}
+```{r}
+#| label: zobrazit-ochmet-pocitani
+#| echo: false
+#| out-width: "100%"
+#| fig-alt: !expr 'if (file.exists(here::here(path_materials, "ochmet_pocitani_dalekohledem.png"))) "Terénní ekolog v zimním kabátě se na svahu dívá dalekohledem do holých korun dubů; několik kmenů vyrůstá z jednoho starého pařezu a v některých korunách jsou žlutohnědé shluky ochmetu." else "Osamělý dub bez listí pod modrou oblohou; v koruně jsou mezi holými větvemi vidět žlutohnědé shluky keřů ochmetu."'
+# G1; until it exists, the photo of the opening slide stands in
+include_optional_figure(
+  data_source = "ochmet_pocitani_dalekohledem.png",
+  fallback = "ochmet_dub_zima.jpg"
+)
+```
 
-Pearson's correlation coefficient measures the strength of the linear relationship between two variables...
+[`r ai_disclosure("ochmet_pocitani_dalekohledem.png")`]{.text-size-tiny .text-right}
+:::
+::: {.column width="46%"}
+::: {.panel-data}
+[Doubrava Nad Šobesem]{.panel-title}
 
-[formula]
+- Matula a kol. (2015), plocha 2,37 ha
+- zaměřen každý kmen s průměrem ve výšce prsou (DBH) od asi 7 cm
+- keře ochmetu spočítané dalekohledem v zimě 2011/12
+- bývalá pařezina: mnoho dubů má [několik kmenů]{.text-hgl-orange}
 :::
 :::
-::: {.column width="48%"}
-::: {.card-insight}
-[Right]{.card-title}
-**How do we turn the shape of a cloud into a number?**
+:::
 
-[scatter plot the students have seen for several slides already]
+::::
 
-*What properties would such a number need to have?*
+[Data: Matula a kol. (2015), Dryad, CC0`r if (!file.exists(here::here(path_materials, "ochmet_pocitani_dalekohledem.png"))) "; foto: Stefan.lefnaer, CC BY-SA 4.0" else ""`]{.footer}
 
-→ **Correlation coefficient** [the name arrives as the answer]{.text-size-smaller .text-color-grey_olive}
+::: {.notes}
+Plocha leží v Národním parku Podyjí na svahu nad Dyjí; dub zimní. V zimě jsou keře ochmetu v holých korunách dobře vidět. Kmeny blíž než 12 m od okraje plochy a zlomené stromy autoři vyřadili. Pařezina: stromy se dříve kácely a z pařezů znovu obrážely, proto má mnoho dubů několik kmenů. Ilustrace ukazuje, jak data vznikla (jeden kmen po druhém, dalekohledem). Zveřejněný soubor obsahuje `r pocet_napadenych_soubor` napadených kmenů, článek uvádí 131; příčinu rozdílu jsme nezjistili (`data/README.md`). Data používáme tak, jak byla zveřejněna.
+:::
+
+## Jeden řádek tabulky představuje jeden kmen
+
+::: columns
+::: {.column width="52%"}
+```{r}
+#| label: nacist-data-ochmet
+#| echo: true
+#| output: false
+data_ochmet <-
+  read.csv(
+    file = here::here("data", "ochmet_duby.csv")
+  )
+str(object = data_ochmet) # datové typy
+colSums(x = is.na(data_ochmet)) # chybějící hodnoty
+```
+:::
+::: {.column width="46%"}
+```{r}
+#| label: shrnout-rozsahy-ochmet
+#| include: false
+#| warning: false
+#| message: false
+pocet_kmenu <-
+  nrow(data_ochmet)
+pocet_chybejicich <-
+  sum(is.na(data_ochmet))
+dbh_min <-
+  min(data_ochmet$dbh_cm)
+dbh_max <-
+  max(data_ochmet$dbh_cm)
+vzdalenost_min <-
+  min(data_ochmet$vzdalenost_napadeny_m)
+vzdalenost_max <-
+  max(data_ochmet$vzdalenost_napadeny_m)
+
+# The card says "no missing values"
+stopifnot(pocet_chybejicich == 0)
+```
+
+::: {.panel-question .text-size-smaller}
+Co popisuje jeden řádek: [strom, nebo kmen]{.text-hgl-orange}?
+:::
+
+::: {.fragment}
+::: {.panel-data .text-size-smaller}
+- `r format_cz(pocet_kmenu, 0)` řádků, žádné chybějící hodnoty
+- průměr kmene `r dbh_min`–`r dbh_max` cm
+- vzdálenost `r format_cz(vzdalenost_min, 1)`–`r format_cz(vzdalenost_max, 1)` m
 :::
 :::
 :::
-
-[A statistical term never opens a concept as a heading. Data first → observation → question → only then the name.]{.text-size-smaller .text-color-grey_olive}
-
-## Rule 2 — One idea per slide
-
-**Every slide communicates one thing.**
-
-If you need to say two things, use two slides.
-
-If you need to say three things, add an interaction between them.
-
-::: {.takeaway-strip}
-**One message. One slide. Contribute to understanding — not to overload.**
 :::
 
-[Test: cover the heading — is the main idea of the slide still clear from the visual or a single sentence?]{.text-size-smaller .text-color-grey_olive}
+```{r}
+#| label: ukazat-vystup-dat-ochmet
+#| echo: false
+#| class-output: text-size-tiny
+#| R.options: !expr list(width = 90)
+# Output of the same two calls as in the visible chunk of this slide,
+#   printed here at full slide width
+str(object = data_ochmet)
+colSums(x = is.na(data_ochmet))
+```
 
-## Rule 3 — Interaction every 10–15 minutes
-
-::: {.panel-note}
-[Six interaction types]{.panel-title}
-
-| Type | When to use |
-|---|---|
-| Prediction question | Before revealing a result, graph, or test output |
-| Conceptual MCQ | To surface a common misconception; ideally with a polling tool |
-| Think–Pair–Share | After a new concept; 30 s thinking + 1–2 min pair discussion |
-| Silent write | Before discussion or reveal; each student writes one sentence |
-| Interpretation task | After showing a graph, model output, or table |
-| Data exploration | To open a topic — what patterns / hypotheses do you see? |
+::: {.notes}
+Rychlá otázka: jeden řádek je kmen, ne strom. Jednotku pozorování si zapamatujeme; vrátí se v poslední otázce přednášky. `dbh_cm` je průměr kmene ve výšce prsou (1,3 m). `index_konkurence` v této lekci nepoužijeme.
 :::
+
+## Je kmen napaden a kolik ochmetů na něm roste?
+
+::: columns
+::: {.column width="52%"}
+```{r}
+#| label: spocitat-napadene-kmeny
+#| echo: true
+#| class-output: text-size-smaller
+# Kolik kmenů je napadeno (1) a kolik ne (0)
+table(data_ochmet$napaden)
+
+# Kolik kmenů nese 0, 1, 2, ... keřů ochmetu
+table(data_ochmet$pocet_ochmetu)
+```
+
+```{r}
+#| label: spocitat-prumer-nul-a-jednicek
+#| echo: true
+#| output-location: fragment
+#| class-output: text-size-smaller
+# Průměr nul a jedniček
+mean(x = data_ochmet$napaden)
+```
+:::
+::: {.column width="46%"}
+```{r}
+#| label: shrnout-odezvy
+#| include: false
+#| warning: false
+#| message: false
+podil_napadenych <-
+  mean(data_ochmet$napaden)
+pocet_bez_ochmetu <-
+  sum(data_ochmet$pocet_ochmetu == 0)
+pocet_max <-
+  max(data_ochmet$pocet_ochmetu)
+```
+
+<br>
 
 ::: {.panel-question}
-[Example — prediction question]{.panel-title}
-
-*How does the confidence interval change if we double the sample size?*
-
-**A)** Narrows   **B)** Stays the same   **C)** Widens
+Co vyjde jako [průměr nul a jedniček]{.text-hgl-orange}?
 :::
 
-## Rule 4 — Always frame biologically
-
-Every statistical method must be grounded in a concrete biological question.
-
-::: {.blockquote}
-**Four steps of the biological frame:**
-
-1. **Biological question** — "we want to find out whether…"
-2. **Data** — description, type, source
-3. **Statistical method** — what and why
-4. **Interpretation in biological context** — what the result says about the world, not about numbers
+::: {.fragment .text-size-smaller}
+Je to [podíl jedniček]{.text-hgl-orange}: napadeno je `r format_procenta(podil_napadenych)` kmenů.
 :::
 
-[Never start with "today we'll learn the t-test". Always start with "we want to know whether…"]{.text-size-smaller .text-color-grey_olive}
+::: {.fragment}
+::: {.layout-grid-2 .text-size-smaller}
+::: {.card-data .card-compact}
+[Je kmen napaden?]{.card-title}
 
-## Rule 5 — Alternate visual patterns (3-of-5 rule)
+ano, nebo ne
+:::
+::: {.card-data .card-compact}
+[Kolik keřů na něm roste?]{.card-title}
 
-**At most 3 of 5 consecutive slides may use a named component as the primary visual element.**
-
-A plain slide — a bold question on an empty background, a full-width graph, a single prominent number — carries more weight precisely because the surrounding slides are more structured.
-
-::: {.strip-orange}
-**3 of 5 — the law of slide visual contrast** · review the block before finalising
+počet: `r format_cz(pocet_bez_ochmetu, 0)` kmenů bez ochmetu, nejvýš `r pocet_max`
+:::
+:::
+:::
+:::
 :::
 
-[Components: `.card-*`, `.panel-*`, `.blockquote`, `.takeaway-strip`. If you reach 4+ in a row, convert one slide to a plain visual or an unframed question.]{.text-size-smaller .text-color-grey_olive}
+::: {.notes}
+Rychlá otázka na průměr nul a jedniček: sečtením dostaneme počet jedniček, dělením počtem kmenů jejich podíl. Tato vlastnost se bude hodit u přímky. Jedna otázka, dvě odpovědi: ano/ne a kolik.
+:::
 
-# Five Slide Families {.center}
+## Měření, ano/ne a počet: tři druhy odezvy
 
-## Five slide families
+```{r}
+#| label: nakreslit-tri-druhy-odezvy
+#| include: false
+#| warning: false
+#| message: false
+# Teaching inputs for the three schematic panels (as in the skripta; the
+#   count panel shows two means so that the growing spread is visible)
+prumer_spojita <- 25
+sd_spojita <- 3
+pst_binarni <- 0.15
+vec_prumer_pocet_schema <-
+  c(0.5, 2)
+vec_pocty_schema <- 0:6
+
+data_spojita <-
+  tibble::tibble(
+    hodnota = seq(
+      from = prumer_spojita - 4 * sd_spojita,
+      to = prumer_spojita + 4 * sd_spojita,
+      length.out = 200
+    )
+  ) |>
+  dplyr::mutate(
+    hustota = dnorm(
+      x = .data$hodnota,
+      mean = prumer_spojita,
+      sd = sd_spojita
+    )
+  )
+
+data_binarni <-
+  tibble::tibble(
+    hodnota = c(0, 1),
+    pst = c(1 - pst_binarni, pst_binarni)
+  )
+
+data_pocet_schema <-
+  tidyr::crossing(
+    prumer = vec_prumer_pocet_schema,
+    hodnota = vec_pocty_schema
+  ) |>
+  dplyr::mutate(
+    pst = dpois(
+      x = .data$hodnota,
+      lambda = .data$prumer
+    ),
+    popis = factor(
+      x = paste("průměr", format_cz(.data$prumer, 1)),
+      levels = paste("průměr", format_cz(vec_prumer_pocet_schema, 1))
+    )
+  )
+
+graf_schema_spojita <-
+  ggplot2::ggplot(
+    data = data_spojita,
+    mapping = ggplot2::aes(x = .data$hodnota, y = .data$hustota)
+  ) +
+  ggplot2::geom_area(fill = barva_model, alpha = 0.25) +
+  ggplot2::geom_line(colour = barva_model, linewidth = 1.2) +
+  ggplot2::geom_vline(
+    xintercept = prumer_spojita,
+    linetype = "dashed",
+    colour = barva_reference
+  ) +
+  ggplot2::scale_y_continuous(labels = NULL) +
+  ggplot2::labs(
+    title = "Spojitá odezva (měření)",
+    x = "Hodnota odezvy",
+    y = "Hustota"
+  ) +
+  theme_l11
+
+graf_schema_binarni <-
+  ggplot2::ggplot(
+    data = data_binarni,
+    mapping = ggplot2::aes(x = factor(.data$hodnota), y = .data$pst)
+  ) +
+  ggplot2::geom_col(fill = barva_model, alpha = 0.75, width = 0.5) +
+  ggplot2::scale_y_continuous(
+    limits = c(0, 1),
+    breaks = c(0, 0.5, 1),
+    labels = function(x) format_cz(x, 1)
+  ) +
+  ggplot2::labs(
+    title = "Binární odezva (ano/ne)",
+    x = "Hodnota odezvy",
+    y = "Pravděpodobnost"
+  ) +
+  theme_l11
+
+graf_schema_pocet <-
+  ggplot2::ggplot(
+    data = data_pocet_schema,
+    mapping = ggplot2::aes(
+      x = factor(.data$hodnota),
+      y = .data$pst,
+      fill = .data$popis
+    )
+  ) +
+  ggplot2::geom_col(
+    position = ggplot2::position_dodge(width = 0.75),
+    width = 0.7,
+    alpha = 0.85
+  ) +
+  ggplot2::scale_fill_manual(
+    values = c(vec_barvy_dbh[1], barva_model),
+    name = NULL
+  ) +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz(x, 1)) +
+  ggplot2::labs(
+    title = "Početní odezva (0, 1, 2, …)",
+    x = "Hodnota odezvy",
+    y = "Pravděpodobnost"
+  ) +
+  theme_l11 +
+  ggplot2::theme(
+    legend.position = "inside",
+    legend.position.inside = c(0.72, 0.8),
+    legend.text = ggplot2::element_text(size = 15)
+  )
+```
+
+::: columns
+::: {.column width="32%"}
+```{r}
+#| label: zobrazit-odezvu-spojitou
+#| echo: false
+#| fig-width: 4.6
+#| fig-height: 4
+#| fig-alt: !expr 'paste0("Zvonovitá fialová křivka normálního rozdělení kolem čárkované čáry průměru ", prumer_spojita, ".")'
+graf_schema_spojita
+```
+:::
+::: {.column width="32%" .fragment fragment-index=1}
+```{r}
+#| label: zobrazit-odezvu-binarni
+#| echo: false
+#| fig-width: 4.6
+#| fig-height: 4
+#| fig-alt: "Dva fialové sloupce: vysoký u nuly a nízký u jedničky. Jiné hodnoty odezva mít nemůže."
+graf_schema_binarni
+```
+:::
+::: {.column width="32%" .fragment fragment-index=2}
+```{r}
+#| label: zobrazit-odezvu-pocet
+#| echo: false
+#| fig-width: 4.6
+#| fig-height: 4
+#| fig-alt: !expr 'paste0("Sloupce pravděpodobností počtů 0 až ", max(vec_pocty_schema), " pro dva průměry. Při průměru ", format_cz(vec_prumer_pocet_schema[1], 1), " je téměř vše u nuly a jedničky, při průměru ", format_cz(vec_prumer_pocet_schema[2], 1), " jsou sloupce rozložené do více hodnot.")'
+graf_schema_pocet
+```
+:::
+:::
+
+::: {.panel-question .text-size-smaller}
+Spojitá měření se kolem predikce rozptylují jako zvon. Jak se mohou rozptylovat pozorování, když existují [jen hodnoty 0 a 1]{.text-hgl-orange}?
+:::
+
+::: {.fragment fragment-index=3 .takeaway-strip .text-size-smaller}
+[Rozdělení odezvy]{.text-hgl-indigo_velvet} popisuje, jak se pozorování rozptylují kolem predikce. Každý druh odezvy má jiné.
+:::
+
+::: {.notes}
+Otázku položit před druhým panelem a nechat chvíli přemýšlet. Hodnoty v panelech jsou zvolené pro názornost (průměr `r prumer_spojita`, SD `r sd_spojita`; pravděpodobnost jedničky `r format_cz(pst_binarni, 2)`; počty s průměrem `r format_cz(vec_prumer_pocet_schema[1], 1)` a `r format_cz(vec_prumer_pocet_schema[2], 1)`). U počtů si všimnout, že s větším průměrem se počty rozptylují víc. Jména rozdělení zatím neříkat; přijdou u nevyvážené mince (binomické) a u počtů (Poissonovo).
+:::
+
+## Jaká odezva to je?
+
+:::: {.layout-stack .layout-center-y}
+
+::: {.panel-olive}
+**Ve dvojici (1 min):** Je odezva spojitá (měření), binární (ano/ne), nebo početní (0, 1, 2, …)?
+:::
+
+::: columns
+::: {.column width="32%"}
+::: {.card-question}
+Vyklíčilo semeno do deseti dnů?
+
+[binární]{.fragment fragment-index=1 .text-hgl-orange}
+:::
+:::
+::: {.column width="32%"}
+::: {.card-question}
+Kolik vajec snesla samice sýkory koňadry?
+
+[početní]{.fragment fragment-index=1 .text-hgl-orange}
+:::
+:::
+::: {.column width="32%"}
+::: {.card-question}
+Jak dlouhý je list buku?
+
+[spojitá]{.fragment fragment-index=1 .text-hgl-orange}
+:::
+:::
+:::
+
+::: columns
+::: {.column width="32%"}
+::: {.card-question}
+Kolikrát za 10 minut navštívili opylovači květ?
+
+[početní]{.fragment fragment-index=1 .text-hgl-orange}
+:::
+:::
+::: {.column width="32%"}
+::: {.card-question}
+Přežil pulec až do metamorfózy?
+
+[binární]{.fragment fragment-index=1 .text-hgl-orange}
+:::
+:::
+::: {.column width="32%"}
+::: {.card-question}
+Jakou teplotu má tělo vyhřívající se ještěrky?
+
+[spojitá]{.fragment fragment-index=1 .text-hgl-orange}
+:::
+:::
+:::
+
+::::
+
+::: {.notes}
+Dvojice, asi 1 minuta, pak odpovědi jedním kliknutím. Typ proměnné nezávisí na tom, jak hodnoty vypadají, ale co znamenají a jak vznikly (lekce o popisu jedné proměnné): ano/ne bývá v tabulce zapsané jako 0 a 1, a přesto to není měření.
+:::
+
+# Je kmen napaden?
+
+## Jsou napadené kmeny tlustší?
+
+```{r}
+#| label: pripravit-stav-kmenu
+#| include: false
+#| warning: false
+#| message: false
+# Categorical override for this violin plot only (infected / not infected),
+#   the same accessible colours as in the skripta
+barvy_napadeni <-
+  c(
+    "nenapadený" = "#3A7DB8",
+    "napadený" = "#B5651D"
+  )
+
+data_ochmet_stav <-
+  data_ochmet |>
+  dplyr::mutate(
+    stav = factor(
+      dplyr::if_else(
+        condition = .data$napaden == 1,
+        true = "napadený",
+        false = "nenapadený"
+      ),
+      levels = c("nenapadený", "napadený")
+    )
+  )
+
+dbh_median_nenapadene <-
+  median(data_ochmet$dbh_cm[data_ochmet$napaden == 0])
+dbh_median_napadene <-
+  median(data_ochmet$dbh_cm[data_ochmet$napaden == 1])
+```
+
+::: columns
+::: {.column width="58%"}
+```{r}
+#| label: nakreslit-dbh-podle-napadeni
+#| echo: false
+#| fig-width: 6.4
+#| fig-height: 5.2
+#| fig-alt: "Dva houslové grafy průměru kmene, modrý pro nenapadené a hnědý pro napadené kmeny, s úzkými krabicovými grafy a jednotlivými kmeny jako body. Napadené kmeny mají medián průměru zřetelně vyšší, obě skupiny se ale z velké části překrývají."
+set.seed(seed = 900723)
+
+ggplot2::ggplot(
+  data = data_ochmet_stav,
+  mapping = ggplot2::aes(
+    x = .data$stav,
+    y = .data$dbh_cm,
+    fill = .data$stav,
+    colour = .data$stav
+  )
+) +
+  ggplot2::geom_violin(alpha = 0.25, adjust = 1.4, linewidth = 0.6) +
+  ggplot2::geom_jitter(width = 0.15, height = 0.3, alpha = 0.35, size = 1.4) +
+  ggplot2::geom_boxplot(
+    width = 0.12,
+    fill = "white",
+    colour = barva_reference,
+    outlier.shape = NA,
+    alpha = 0.9
+  ) +
+  ggplot2::scale_fill_manual(values = barvy_napadeni, guide = "none") +
+  ggplot2::scale_colour_manual(values = barvy_napadeni, guide = "none") +
+  ggplot2::labs(x = "Kmen", y = "Průměr kmene (cm)") +
+  theme_l11
+```
+:::
+::: {.column width="40%"}
+<br>
+
+::: {.panel-question}
+**Ve dvojici:** Jsou napadené kmeny tlustší než nenapadené?
+:::
+
+::: {.fragment .text-size-smaller}
+Typicky ano: medián `r dbh_median_napadene` cm u napadených, `r dbh_median_nenapadene` cm u nenapadených. Skupiny se ale z velké části překrývají.
+:::
+
+::: {.fragment .takeaway-strip .text-size-smaller}
+Biolog se ptá obráceně: jak pravděpodobné je [napadení kmene dané tloušťky]{.text-hgl-orange}?
+:::
+:::
+:::
+
+::: {.notes}
+Houslový graf a krabicový graf známe z lekcí o skupinách. Graf odpovídá na otázku „jak tlusté jsou napadené kmeny“; my chceme opačný směr: průměr kmene jako prediktor, napadení jako odezva. Proto potřebujeme graf s průměrem kmene na vodorovné ose.
+:::
+
+## Jak se podíl napadených kmenů mění s tloušťkou kmene?
+
+```{r}
+#| label: spocitat-tridy-dbh
+#| include: false
+#| warning: false
+#| message: false
+# Teaching input: width (cm) of the equal diameter classes, from the
+#   thinnest to the thickest stem (as in the skripta)
+sirka_tridy_dbh <- 7
+
+vec_hranice_trid_dbh <-
+  seq(
+    from = min(data_ochmet$dbh_cm),
+    to = max(data_ochmet$dbh_cm),
+    by = sirka_tridy_dbh
+  )
+
+stopifnot(max(vec_hranice_trid_dbh) == max(data_ochmet$dbh_cm))
+
+# Fixed jitter, so that the stems keep their positions every time the
+#   anchor graph returns
+set.seed(seed = 900723)
+
+data_ochmet_tridy <-
+  data_ochmet |>
+  dplyr::mutate(
+    trida_dbh = cut(
+      x = .data$dbh_cm,
+      breaks = vec_hranice_trid_dbh,
+      right = FALSE,
+      include.lowest = TRUE
+    ),
+    dbh_jit = .data$dbh_cm + runif(dplyr::n(), -0.4, 0.4),
+    napaden_jit = .data$napaden + runif(dplyr::n(), -0.04, 0.04),
+    pocet_jit = .data$pocet_ochmetu + runif(dplyr::n(), -0.1, 0.1)
+  )
+
+data_tridy_dbh <-
+  data_ochmet_tridy |>
+  dplyr::group_by(.data$trida_dbh) |>
+  dplyr::summarise(
+    pocet_kmenu = dplyr::n(),
+    pocet_napadenych = sum(.data$napaden),
+    podil_napadenych = mean(.data$napaden),
+    prumer_pocet = mean(.data$pocet_ochmetu),
+    rozptyl_pocet = var(.data$pocet_ochmetu),
+    dbh_stred = mean(.data$dbh_cm),
+    .groups = "drop"
+  ) |>
+  dplyr::mutate(
+    hranice_dolni = head(vec_hranice_trid_dbh, -1),
+    hranice_horni = tail(vec_hranice_trid_dbh, -1),
+    horni = c(
+      head(.data$hranice_horni, -1) - 1,
+      max(vec_hranice_trid_dbh)
+    ),
+    popis = paste0(.data$hranice_dolni, "–", .data$horni, " cm")
+  )
+
+vec_podily_trid <- data_tridy_dbh$podil_napadenych
+pocet_tluste <-
+  dplyr::last(data_tridy_dbh$pocet_kmenu)
+popis_tluste <-
+  dplyr::last(data_tridy_dbh$popis)
+
+# The fragment says: the share never decreases, it grows slowly among thin
+#   stems and fast among thicker ones, and the thickest class is small
+stopifnot(
+  !is.unsorted(vec_podily_trid),
+  diff(vec_podily_trid)[1] < max(diff(vec_podily_trid)),
+  pocet_tluste < 20
+)
+
+# Anchor graph: stems in grey, equal classes as light bands; the orange
+#   class shares and the class sizes are added as the top layers
+graf_kotva_zaklad <-
+  ggplot2::ggplot() +
+  ggplot2::geom_rect(
+    data = dplyr::filter(data_tridy_dbh, dplyr::row_number() %% 2 == 1),
+    mapping = ggplot2::aes(
+      xmin = .data$hranice_dolni,
+      xmax = .data$hranice_horni,
+      ymin = -Inf,
+      ymax = Inf
+    ),
+    fill = barva_panel
+  ) +
+  ggplot2::geom_point(
+    data = data_ochmet_tridy,
+    mapping = ggplot2::aes(x = .data$dbh_jit, y = .data$napaden_jit),
+    colour = barva_data,
+    alpha = 0.3,
+    size = 1.3
+  ) +
+  ggplot2::scale_x_continuous(
+    breaks = vec_hranice_trid_dbh,
+    expand = ggplot2::expansion(mult = 0.01)
+  ) +
+  ggplot2::scale_y_continuous(
+    breaks = seq(from = 0, to = 1, by = 0.25),
+    labels = function(x) format_cz(x, 2)
+  ) +
+  ggplot2::coord_cartesian(ylim = c(-0.2, 1.2)) +
+  ggplot2::labs(
+    x = "Průměr kmene (cm)",
+    y = "Napadení / podíl napadených"
+  ) +
+  theme_l11 +
+  ggplot2::theme(
+    panel.grid.major.x = ggplot2::element_blank(),
+    panel.grid.minor = ggplot2::element_blank()
+  )
+
+list_vrstvy_podilu <-
+  list(
+    ggplot2::geom_point(
+      data = data_tridy_dbh,
+      mapping = ggplot2::aes(x = .data$dbh_stred, y = .data$podil_napadenych),
+      colour = barva_fokus,
+      size = 4.5
+    ),
+    ggplot2::geom_text(
+      data = data_tridy_dbh,
+      mapping = ggplot2::aes(
+        x = (.data$hranice_dolni + .data$hranice_horni) / 2,
+        y = 1.15,
+        label = paste0("n = ", .data$pocet_kmenu)
+      ),
+      size = 5,
+      colour = barva_reference
+    )
+  )
+```
 
 ::: columns
 ::: {.column width="62%"}
-
-| Family | Goal | Typical component |
-|---|---|---|
-| **Interaction** | Prediction / MCQ / TPS | bold question, `.panel-question` |
-| **Data reveal** | New data or output | full-width graph, plain slide |
-| **Interpretation** | Read the result | `.panel-result`, `.takeaway-strip` |
-| **Rule / warning** | Heuristic, error | `.card-warning`, `.panel-warning` |
-| **Transition / summary** | Reset, conclusion | `.blockquote` in two columns |
-
+```{r}
+#| label: nakreslit-podil-napadenych
+#| echo: false
+#| fig-width: 7
+#| fig-height: 5.4
+#| fig-alt: !expr 'paste0("Šedé body kmenů tvoří dva vodorovné pásy u nuly a u jedničky; horní pás je řídký a začíná až u středně tlustých kmenů. Pozadí dělí stejně široké třídy po ", sirka_tridy_dbh, " cm. Oranžové body podílů napadených kmenů leží u tenkých tříd u nuly a ve středních a tlustých třídách stoupají stále rychleji.")'
+graf_kotva_zaklad + list_vrstvy_podilu
+```
 :::
-::: {.column width="35%"}
-::: {.card-olive}
-[Variety of families]{.card-title}
-In one lecture, cycle through all five families.
+::: {.column width="36%"}
+[[Oranžový bod]{.text-hgl-orange}: podíl napadených kmenů v jedné třídě průměru; n = počet kmenů ve třídě.]{.text-size-smaller}
 
-No block of 5+ slides should belong to only one family.
-:::
-:::
+::: {.panel-olive .text-size-smaller}
+**30 s sami, pak ve dvojici:** Roste podíl napadených kmenů rovnoměrně? Jakých hodnot podíl nikdy nedosáhne?
 :::
 
-[Students should be able to recognise the role of a slide before reading the text — from the colour key, layout, or position in the structure.]{.text-size-smaller .text-color-grey_olive}
+::: {.fragment .text-size-smaller}
+U tenkých kmenů roste [pomalu]{.text-hgl-orange}, u tlustších [rychle]{.text-hgl-orange}. Podíl leží vždy [mezi 0 a 1]{.text-hgl-orange}.
+:::
 
-# Model output for authors {.center}
+::: {.fragment .text-size-smaller}
+V nejtlustší třídě (`r popis_tluste`) je jen `r pocet_tluste` kmenů: její podíl je hrubý odhad.
+:::
+:::
+:::
 
-## Build model tables from the fit
+::: {.notes}
+Oranžový bod je podíl napadených kmenů ve třídě, stejně jako průměr nul a jedniček. Třídy mají stejnou šířku `r sirka_tridy_dbh` cm, podobně jako koše histogramu. Body kmenů jsou mírně náhodně posunuté, aby se nepřekrývaly. Tento graf se bude vracet.
+:::
 
-Use this pattern only after a lesson has introduced the model and its base-R output. Keep the model fit and preparation in hidden chunks near the first table; show only the selected Czech-labelled table. Adjust terms, quantities, rounding, and units to the actual teaching question.
+## Co udělá přímka s odezvou 0 a 1?
 
-```r
-# Hidden authoring code after fitting mod_priklad locally:
-koeficienty <-
-  broom::tidy(mod_priklad, conf.int = TRUE)
+:::: {.layout-stack .layout-center-y}
 
-tabulka <-
-  data.frame(
-    Parametr = koeficienty$term,
-    Odhad = koeficienty$estimate,
-    `Standardní chyba` = koeficienty$std.error,
-    check.names = FALSE
+::: columns
+::: {.column width="44%"}
+<br>
+
+```{r}
+#| label: ukazat-primku-napadeni
+#| echo: true
+#| eval: false
+# Přímka pro napadení (0/1)
+#   podle průměru kmene
+mod_napaden_primka <-
+  lm(
+    formula = napaden ~ dbh_cm,
+    data = data_ochmet
+  )
+```
+:::
+::: {.column width="54%"}
+<br>
+
+Jakou [pravděpodobnost napadení]{.text-hgl-orange} dá přímka nejtenčím kmenům?
+
+::: columns
+::: {.column width="48%"}
+::: {.card-question .card-compact}
+**A)** malou kladnou
+:::
+::: {.card-question .card-compact}
+**C)** zápornou
+:::
+:::
+::: {.column width="48%"}
+::: {.card-question .card-compact}
+**B)** přesně nulu
+:::
+::: {.card-question .card-compact}
+**D)** přímka pravděpodobnost neodhaduje
+:::
+:::
+:::
+:::
+:::
+
+::::
+
+::: {.notes}
+Hlasování rukou, odpověď na dalším snímku. Pomůže připomenout předchozí graf: tenké kmeny jsou téměř všechny nenapadené.
+:::
+
+## Stejná data, ale s přímkou
+
+```{r}
+#| label: odhadnout-primku-napadeni
+#| include: false
+#| warning: false
+#| message: false
+# The same line as the code on the previous slide
+mod_napaden_primka <-
+  lm(
+    formula = napaden ~ dbh_cm,
+    data = data_ochmet
   )
 
-tinytable::tt(tabulka, digits = 2)
+sklon_napaden_primka <-
+  coef(mod_napaden_primka)[["dbh_cm"]]
+intercept_napaden_primka <-
+  coef(mod_napaden_primka)[["(Intercept)"]]
+dbh_primka_nula <-
+  -intercept_napaden_primka / sklon_napaden_primka
+pocet_zapornych_napaden <-
+  sum(fitted(mod_napaden_primka) < 0)
+
+vec_dbh_rada_primka <-
+  seq(
+    from = min(data_ochmet$dbh_cm),
+    to = max(data_ochmet$dbh_cm),
+    length.out = 100
+  )
+
+data_pas_primka <-
+  predict(
+    object = mod_napaden_primka,
+    newdata = data.frame(dbh_cm = vec_dbh_rada_primka),
+    interval = "confidence"
+  ) |>
+  tibble::as_tibble() |>
+  dplyr::mutate(dbh_cm = vec_dbh_rada_primka)
+
+# The line underestimates the two thick classes with the steepest rise
+vec_primka_tridy <-
+  intercept_napaden_primka + sklon_napaden_primka * data_tridy_dbh$dbh_stred
+stopifnot(all((vec_primka_tridy - vec_podily_trid)[4:5] < 0))
 ```
 
-Do not copy coefficient values into a hand-written table. Compare the generated values with `coef(mod_priklad)` and `summary(mod_priklad)` and inspect the rendered HTML and PDF before reusing this example.
-
-# Tools Overview {.center}
-
-## `.box-*` aliases — when to use what
-
-| Alias | Maps to | Weight | Colour | When to use |
-|-------|-----------|------|-------|------------|
-| `.box-question` | `.panel-question` | panel (lighter) | orange left border | MCQ, reflection question |
-| `.box-result` | `.panel-result` | panel (lighter) | indigo left border | main conclusion, analysis result |
-| `.box-data` | `.panel-data` | panel (lighter) | olive left border | dataset description, data context |
-| `.box-rule` | `.card-rule` | card (heavier) | amethyst top strip + shadow | rule, heuristic |
-| `.box-warning` | `.card-warning` | card (heavier) | red top strip + shadow | methodological warning |
-
-[Panel aliases (lighter): coloured left border, no shadow. Card aliases (heavier): coloured top strip + shadow. Inner heading: `[text]{.panel-title}` for panels · `[text]{.card-title}` for cards.]{.text-size-smaller .text-color-grey_olive}
-
-## `.box-question` — interaction, MCQ
-
 ::: columns
-::: {.column width="55%"}
+::: {.column width="62%"}
+```{r}
+#| label: nakreslit-primku-napadeni
+#| echo: false
+#| fig-width: 7
+#| fig-height: 5.4
+#| fig-alt: "Stejný graf kmenů a oranžových podílů napadených, doplněný tmavě šedou přímkou s úzkým pásem spolehlivosti. Vlevo přímka klesá pod nulu do světle oranžově podbarveného pásu záporných hodnot; u středně tlustých a tlustých tříd leží pod oranžovými podíly."
+graf_kotva_zaklad +
+  ggplot2::annotate(
+    geom = "rect",
+    xmin = -Inf,
+    xmax = Inf,
+    ymin = -Inf,
+    ymax = 0,
+    fill = barva_fokus,
+    alpha = 0.15
+  ) +
+  ggplot2::geom_ribbon(
+    data = data_pas_primka,
+    mapping = ggplot2::aes(
+      x = .data$dbh_cm,
+      ymin = .data$lwr,
+      ymax = .data$upr
+    ),
+    fill = barva_reference,
+    alpha = 0.2
+  ) +
+  ggplot2::geom_line(
+    data = data_pas_primka,
+    mapping = ggplot2::aes(x = .data$dbh_cm, y = .data$fit),
+    colour = barva_reference,
+    linewidth = 1.3
+  ) +
+  list_vrstvy_podilu
+```
+:::
+::: {.column width="36%"}
+<br>
+
+::: {.fragment .text-size-smaller}
+Průměr nul a jedniček je podíl, a tak přímka odhaduje [pravděpodobnost napadení]{.text-hgl-orange}: s každým centimetrem asi o `r format_cz(100 * sklon_napaden_primka, 1)` procentního bodu víc.
+:::
+
+<br>
+
+::: {.fragment .text-size-smaller}
+Pod průměrem [`r format_cz(dbh_primka_nula, 1)` cm]{.rn-circle-orange} dává přímka [zápornou pravděpodobnost]{.text-hgl-orange}, a to `r pocet_zapornych_napaden` kmenům. U tlustých kmenů strmý nárůst podceňuje.
+:::
+:::
+:::
+
+::: {.notes}
+Odpověď na hlasování: C. Přímka nehlídá hranice 0 a 1; kdybychom ji prodloužili k tlustším kmenům, dříve či později by překročila jedničku. Pás kolem přímky je pás spolehlivosti z lekce o nejistotě.
+:::
+
+## Co prozradí residua přímky?
+
+```{r}
+#| label: nakreslit-residua-primky-napadeni
+#| include: false
+#| warning: false
+#| message: false
+data_residua_primka <-
+  tibble::tibble(
+    odhad = fitted(mod_napaden_primka),
+    residuum = residuals(mod_napaden_primka)
+  )
+
+graf_residua_primka <-
+  ggplot2::ggplot(
+    data = data_residua_primka,
+    mapping = ggplot2::aes(x = .data$odhad, y = .data$residuum)
+  ) +
+  ggplot2::geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    colour = barva_reference
+  ) +
+  ggplot2::geom_point(colour = barva_data, alpha = 0.4, size = 1.6) +
+  ggplot2::scale_x_continuous(labels = function(x) format_cz_text(x, 1)) +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz_text(x, 1)) +
+  ggplot2::labs(
+    x = "Odhadnutá pravděpodobnost",
+    y = "Residuum"
+  ) +
+  theme_l11
+
+graf_histogram_residui_primka <-
+  ggplot2::ggplot(
+    data = data_residua_primka,
+    mapping = ggplot2::aes(x = .data$residuum)
+  ) +
+  ggplot2::geom_histogram(bins = 40, fill = barva_data, colour = "white") +
+  ggplot2::scale_x_continuous(labels = function(x) format_cz_text(x, 1)) +
+  ggplot2::labs(x = "Residuum", y = "Počet kmenů") +
+  theme_l11
+```
+
+```{r}
+#| label: zobrazit-residua-primky-napadeni
+#| echo: false
+#| fig-height: 4
+#| fig-alt: "Vlevo graf residuí proti odhadnutým hodnotám: residua leží ve dvou rovnoběžných šikmých pásech, mezi nimi nic. Vpravo histogram residuí se dvěma oddělenými vrcholy."
+cowplot::plot_grid(
+  graf_residua_primka,
+  graf_histogram_residui_primka,
+  nrow = 1
+)
+```
+
+::: {.panel-olive .text-size-smaller}
+**Ve dvojici:** Kterou ze známých kontrol residuí přímka nesplní?
+:::
+
+::: {.fragment .takeaway-strip .text-size-smaller}
+Každý kmen je buď 0, nebo 1: residua tvoří dva pásy a [nikdy nebudou mít normální rozdělení]{.text-hgl-orange}, ať přidáme jakýkoli prediktor.
+:::
+
+::: {.notes}
+Nepovinný snímek; při nedostatku času přeskočit. Horní pás patří napadeným kmenům (residuum = 1 − odhad), dolní nenapadeným (0 − odhad). Kontroly známe z minulé lekce: graf residuí, histogram, Q–Q graf.
+:::
+
+##
+
+:::: {.layout-stack .layout-center-y}
+
 ::: {.box-question}
-[Question for reflection]{.panel-title}
-
-What percentage of penguin body-mass variability is explained by bill length?
-
-**A)** less than 30 % &nbsp;&nbsp; **B)** 30–60 % &nbsp;&nbsp; **C)** more than 60 %
-:::
-:::
-::: {.column width="42%"}
-```markdown
-::: {.box-question}
-[Question for reflection]{.panel-title}
-
-Question text + choices A / B / C.
-:::
-```
-
-[= `.panel-question` · orange left border · heading `{.panel-title}`]{.text-size-smaller .text-color-grey_olive}
-:::
+[Jak přímku pro napadení opravit?]{.text-size-heading .text-bold}
 :::
 
-## `.box-result` — main result
-
-::: columns
-::: {.column width="55%"}
-::: {.box-result}
-[What we see]{.panel-title}
-
-Each millimetre of bill length corresponds on average to **+8.7 g** body mass
-(95% CI: 6.2–11.2 g). The model explains 45 % of body-mass variability.
+::: {.layout-grid-2}
+::: {.card-question}
+**A)** logaritmovat odezvu, jako jsme logaritmovali počet druhů na ostrovech
 :::
+::: {.card-question}
+**B)** záporné odhady nahradit nulou
 :::
-::: {.column width="42%"}
-```markdown
-::: {.box-result}
-[What we see]{.panel-title}
-
-Main conclusion or analysis result.
+::: {.card-question}
+**C)** přidat kvadratický člen, aby se přímka ohnula
 :::
-```
-
-[= `.panel-result` · indigo left border · heading `{.panel-title}` or `{.panel-lead}`]{.text-size-smaller .text-color-grey_olive}
+::: {.card-question}
+**D)** [data neměnit, ale změnit to, co přímka odhaduje]{.rn-circle-orange}
 :::
 :::
 
-## `.box-data` — dataset description
-
-::: columns
-::: {.column width="55%"}
-::: {.box-data}
-[Palmer Penguins]{.panel-title}
-
-344 penguins from three islands · 3 species *(Adelie, Chinstrap, Gentoo)*
-
-Variables: bill length and depth (mm), flipper length (mm), body mass (g), sex, year
+::: {.panel-olive}
+Přesvědčte souseda, proč jste vybrali svoji možnost.
 :::
-:::
-::: {.column width="42%"}
-```markdown
-::: {.box-data}
-[Dataset name]{.panel-title}
-
-Brief description: number of
-observations, variables, source.
-:::
-```
-
-[= `.panel-data` · olive left border · heading `{.panel-title}`]{.text-size-smaller .text-color-grey_olive}
-:::
-:::
-
-## `.box-warning` — methodological warning
-
-::: columns
-::: {.column width="55%"}
-::: {.box-warning}
-[Caution — correlation ≠ causation]{.card-title}
-
-A longer bill does not imply that *the bill causes* greater body mass — both traits
-may reflect overall body size.
-:::
-:::
-::: {.column width="42%"}
-```markdown
-::: {.box-warning}
-[Warning heading]{.card-title}
-
-Methodological error, misinterpretation,
-data limitation.
-:::
-```
-
-[= `.card-warning` · **card** · red top strip + shadow · heading `{.card-title}`]{.text-size-smaller .text-color-grey_olive}
-:::
-:::
-
-## `.box-rule` — rule, heuristic
-
-::: columns
-::: {.column width="55%"}
-::: {.box-rule}
-[Mean or median?]{.card-title}
-
-If the data are symmetric → mean.
-
-If the data are skewed or contain outliers → median.
-:::
-:::
-::: {.column width="42%"}
-```markdown
-::: {.box-rule}
-[Rule heading]{.card-title}
-
-Condition → recommendation.
-Or a verbal heuristic.
-:::
-```
-
-[= `.card-rule` · **card** · amethyst top strip + shadow · heading `{.card-title}`]{.text-size-smaller .text-color-grey_olive}
-:::
-:::
-
-## Combination: `.box-question` + `.takeaway-strip`
-
-::: columns
-::: {.column width="55%"}
-::: {.box-question}
-[Question for reflection]{.panel-title}
-
-Why does bill length differ between penguin species and within a single species?
-:::
-
-::: {.takeaway-strip}
-**Morphology as adaptation.** Bill length reflects life strategy — Gentoo penguins forage differently from Adelie.
-:::
-:::
-::: {.column width="42%"}
-```markdown
-::: {.box-question}
-[Question]{.panel-title}
-Question...
-:::
-
-::: {.takeaway-strip}
-**Conclusion.** Closing the conclusion.
-:::
-```
-
-[`.takeaway-strip` after `.box-question` closes a slide sequence. One slide = one question + one conclusion.]{.text-size-smaller .text-color-grey_olive}
-:::
-:::
-
-## Fragment: incremental reveal of `.box-result`
-
-::: columns
-::: {.column width="55%"}
-Let's look at the linear model output.
 
 ::: {.fragment}
-::: {.box-result}
-[Result]{.panel-title}
-
-Bill length coefficient: **+8.7 g/mm** (95% CI: 6.2–11.2 g).
-The effect is statistically and biologically significant.
+Správně je [D]{.text-hgl-indigo_velvet}: data zůstanou nulami a jedničkami a [změní se model]{.text-hgl-orange}.
 :::
+
+::::
+
+::: {.notes}
+Nejdřív dvojice, pak zakroužkovat D. Proč ne ostatní: A, logaritmus nuly není konečné číslo a odezva by dál měla jen dvě hodnoty. B, nula přímku neohne a u tlustých kmenů by přímka časem překročila jedničku; tvar podílů ve třídách nesleduje. C, parabola přímku ohne, ale nic jí nebrání vyjet pod nulu nebo nad jedničku; residua by měla dál dva pásy.
+:::
+
+## Přímka, která se ohne do křivky mezi 0 a 1
+
+```{r}
+#| label: odhadnout-logisticky-model-skryty
+#| include: false
+#| warning: false
+#| message: false
+# Hidden fit used for the two-scale figures before the model is shown in R
+mod_napaden_skryty <-
+  glm(
+    formula = napaden ~ dbh_cm,
+    family = binomial,
+    data = data_ochmet
+  )
+
+data_dve_skaly <-
+  tibble::tibble(
+    dbh_cm = seq(
+      from = min(data_ochmet$dbh_cm),
+      to = max(data_ochmet$dbh_cm),
+      length.out = 200
+    )
+  ) |>
+  dplyr::mutate(
+    linearni_prediktor = predict(
+      object = mod_napaden_skryty,
+      newdata = data.frame(dbh_cm = .data$dbh_cm),
+      type = "link"
+    ),
+    pravdepodobnost = exp(.data$linearni_prediktor) /
+      (1 + exp(.data$linearni_prediktor))
+  )
+
+# Axis range of the linear-predictor panel: whole numbers around the line
+vec_meze_prediktoru <-
+  c(
+    floor(min(data_dve_skaly$linearni_prediktor)),
+    ceiling(max(data_dve_skaly$linearni_prediktor))
+  )
+
+vec_nazvy_skal_napadeni <-
+  c("Škála lineárního prediktoru", "Škála pravděpodobnosti")
+vec_osy_skal_napadeni <-
+  c("lineární prediktor", "pravděpodobnost napadení")
+```
+
+::: columns
+::: {.column width="47%"}
+```{r}
+#| label: nakreslit-skalu-prediktoru
+#| echo: false
+#| fig-width: 4.65
+#| fig-height: 3.8
+#| fig-alt: !expr 'paste0("Fialová přímka stoupá od hodnoty ", format_cz_text(min(data_dve_skaly$linearni_prediktor), 1), " u nejtenčího kmene k hodnotě ", format_cz_text(max(data_dve_skaly$linearni_prediktor), 1), " u nejtlustšího; čárkovaná čára značí nulu. Svislá osa je lineární prediktor.")'
+plot_link_mapping(
+  data_curve = data_dve_skaly,
+  data_stems = dplyr::slice(data_dve_skaly, 0),
+  progress = 0,
+  lp_limits = vec_meze_prediktoru,
+  titles = vec_nazvy_skal_napadeni,
+  lab_y = vec_osy_skal_napadeni,
+  lab_x = "průměr kmene (cm)",
+  col_model = barva_model,
+  col_connector = barva_data,
+  col_focus = barva_fokus,
+  col_text = barva_reference,
+  col_panel = barva_panel,
+  col_background = biostat_background_color,
+  show_right = FALSE
+)
+```
+:::
+::: {.column width="50%"}
+<br>
+
+[Lineární prediktor]{.text-hgl-indigo_velvet} = intercept + sklon × průměr kmene
+
+<br>
+
+[Přímka zůstane přímkou, ale už neodhaduje přímo pravděpodobnost. Smí proto nabývat [jakékoli hodnoty]{.text-hgl-indigo_velvet}, i hluboko pod nulou.]{.text-size-smaller}
+
+<br>
+
+::: {.box-question}
+Jak převést libovolné číslo na hodnotu [mezi 0 a 1]{.text-hgl-orange}?
+:::
+:::
+:::
+
+::: {.notes}
+Přímka je pořád známá přímka; v nové roli se jí říká lineární prediktor. Nechat studenty navrhnout, jakou vlastnost musí převod mít (velmi záporná čísla blízko 0, velká kladná blízko 1, pořadí zachované).
+:::
+
+## Přímka, která se ohne do křivky mezi 0 a 1
+
+```{r}
+#| label: animovat-prevod-na-pravdepodobnost
+#| include: false
+#| warning: false
+#| message: false
+# Teaching input: stems at every third centimetre from the thinnest to the
+#   thickest observed stem (A1)
+vec_dbh_animace <-
+  seq(
+    from = min(data_ochmet$dbh_cm),
+    to = max(data_ochmet$dbh_cm),
+    by = 3
+  )
+
+data_kmeny_animace <-
+  tibble::tibble(dbh_cm = vec_dbh_animace) |>
+  dplyr::mutate(
+    linearni_prediktor = predict(
+      object = mod_napaden_skryty,
+      newdata = data.frame(dbh_cm = .data$dbh_cm),
+      type = "link"
+    ),
+    pravdepodobnost = exp(.data$linearni_prediktor) /
+      (1 + exp(.data$linearni_prediktor))
+  )
+
+# The order of the stems is the same on both scales
+stopifnot(
+  !is.unsorted(data_kmeny_animace$linearni_prediktor),
+  !is.unsorted(data_kmeny_animace$pravdepodobnost)
+)
+
+# Frames: pause, smooth movement, longer pause at the end (graphical choice)
+vec_pohyb <- (1 - cos(seq(from = 0, to = pi, length.out = 26))) / 2
+vec_postup_animace <-
+  c(rep(0, 8), vec_pohyb, rep(1, 18))
+
+adresar_snimku_a1 <-
+  file.path(tempdir(), "ochmet_dve_skaly")
+dir.create(adresar_snimku_a1, showWarnings = FALSE)
+
+vec_snimky_a1 <-
+  purrr::imap_chr(
+    .x = vec_postup_animace,
+    .f = function(postup, poradi) {
+      soubor <-
+        file.path(adresar_snimku_a1, sprintf("snimek_%03d.png", poradi))
+      ggplot2::ggsave(
+        filename = soubor,
+        plot = plot_link_mapping(
+          data_curve = data_dve_skaly,
+          data_stems = data_kmeny_animace,
+          progress = postup,
+          lp_limits = vec_meze_prediktoru,
+          titles = vec_nazvy_skal_napadeni,
+          lab_y = vec_osy_skal_napadeni,
+          lab_x = "průměr kmene (cm)",
+          col_model = barva_model,
+          col_connector = barva_data,
+          col_focus = barva_fokus,
+          col_text = barva_reference,
+          col_panel = barva_panel,
+          col_background = biostat_background_color
+        ),
+        width = 10,
+        height = 3.6,
+        dpi = 100,
+        bg = biostat_background_color
+      )
+      soubor
+    }
+  )
+
+save_local_gif(
+  frame_files = vec_snimky_a1,
+  filename = "ochmet_dve_skaly_animace.gif",
+  delay = 8
+)
+
+# Static final state for the PDF and the last click: the same figure with
+#   the observed class shares in orange
+ggplot2::ggsave(
+  filename = here::here(path_materials, "ochmet_dve_skaly.png"),
+  plot = plot_link_mapping(
+    data_curve = data_dve_skaly,
+    data_stems = data_kmeny_animace,
+    progress = 1,
+    lp_limits = vec_meze_prediktoru,
+    titles = vec_nazvy_skal_napadeni,
+    lab_y = vec_osy_skal_napadeni,
+    lab_x = "průměr kmene (cm)",
+    col_model = barva_model,
+    col_connector = barva_data,
+    col_focus = barva_fokus,
+    col_text = barva_reference,
+    col_panel = barva_panel,
+    col_background = biostat_background_color,
+    data_shares = data_tridy_dbh
+  ),
+  width = 10,
+  height = 3.6,
+  dpi = 100,
+  bg = biostat_background_color
+)
+```
+
+::: {.r-stack}
+```{r}
+#| label: zobrazit-animaci-dve-skaly
+#| echo: false
+#| fig-alt: !expr 'paste0("Animace: vlevo fialová přímka lineárního prediktoru s ", length(vec_dbh_animace), " body kmenů, vpravo fialová esovitá křivka pravděpodobnosti. Body se po šedých spojnicích přesouvají z přímky na křivku; kmeny s velmi záporným lineárním prediktorem se nahustí těsně nad nulou a pořadí kmenů se nemění.")'
+include_local_figure("ochmet_dve_skaly_animace.gif")
+```
+
+::: {.fragment fragment-index=1}
+```{r}
+#| label: zobrazit-dve-skaly-staticky
+#| echo: false
+#| fig-alt: "Vlevo fialová přímka lineárního prediktoru s body kmenů, vpravo esovitá křivka pravděpodobnosti s týmiž kmeny, spojené šedými spojnicemi. Oranžové body vpravo jsou podíly napadených kmenů ve třídách průměru a leží blízko křivky."
+include_local_figure("ochmet_dve_skaly.png")
+```
+:::
+:::
+
+::: columns
+::: {.column width="48%" .text-size-smaller}
+Kam se dostanou kmeny s nejnižším lineárním prediktorem? Změní se jejich [pořadí]{.text-hgl-orange}?
+:::
+::: {.column width="50%" .fragment fragment-index=1 .text-size-smaller}
+Stejná přímka, dvě škály: čím je lineární prediktor extrémnější, tím víc se pravděpodobnost přimyká k 0 nebo 1.
+:::
+:::
+
+::: {.fragment fragment-index=2 .takeaway-strip .text-size-smaller}
+Převod mezi škálami je [link funkce]{.text-hgl-indigo_velvet}, pro pravděpodobnosti [logit]{.text-hgl-indigo_velvet}; esovitá křivka je [logistická křivka]{.text-hgl-indigo_velvet}.
+:::
+
+::: {.notes}
+Animaci nechat jednou proběhnout (asi 4 s, pak se opakuje). Kmeny se po spojnicích přesunou z přímky na křivku; tenké kmeny s velmi záporným lineárním prediktorem se nahustí těsně nad nulou, pořadí se nemění. V našich datech vidíme jen dolní část písmene S; u ještě tlustších kmenů by se křivka stejně přimykala k jedničce. Prvním kliknutím přijde statický obrázek s oranžovými podíly tříd (ten je i v PDF). Logit převádí pravděpodobnost na škálu lineárního prediktoru; opačný převod je exp(lineární prediktor) / (1 + exp(lineární prediktor)). Šance (odds) neříkat; jsou jen v doplňujícím boxu skript.
+:::
+
+## Každý kmen jako nevyvážená mince
+
+```{r}
+#| label: simulovat-hody-minci
+#| include: false
+#| warning: false
+#| message: false
+# Model probabilities for the three teaching stems (hidden fit)
+vec_pst_mince <-
+  predict(
+    object = mod_napaden_skryty,
+    newdata = data.frame(dbh_cm = vec_dbh_predikce),
+    type = "response"
+  ) |>
+  unname()
+
+# Teaching inputs: draws per stem and draws added per frame (A2)
+pocet_hodu <- 200
+hodu_na_snimek <- 5
+
+set.seed(seed = 900723)
+
+data_hody <-
+  tibble::tibble(
+    poradi = rep(seq_along(vec_dbh_predikce), each = pocet_hodu),
+    hod = rep(seq_len(pocet_hodu), times = length(vec_dbh_predikce))
+  ) |>
+  dplyr::mutate(
+    vysledek = rbinom(
+      n = dplyr::n(),
+      size = 1,
+      prob = vec_pst_mince[.data$poradi]
+    ),
+    x_jit = runif(dplyr::n(), -0.16, 0.16),
+    y_jit = runif(dplyr::n(), -0.07, 0.07)
+  )
+
+data_model_mince <-
+  tibble::tibble(
+    poradi = seq_along(vec_dbh_predikce),
+    popis = paste(vec_dbh_predikce, "cm"),
+    pst = vec_pst_mince,
+    barva = vec_barvy_dbh
+  )
+
+# Realised shares after all draws, reported in the speaker note
+vec_podil_simulace <-
+  tapply(
+    X = data_hody$vysledek,
+    INDEX = data_hody$poradi,
+    FUN = mean
+  )
+
+vec_pocet_zobrazenych <-
+  c(
+    seq(from = hodu_na_snimek, to = pocet_hodu, by = hodu_na_snimek),
+    rep(pocet_hodu, times = 16)
+  )
+
+adresar_snimku_a2 <-
+  file.path(tempdir(), "ochmet_mince")
+dir.create(adresar_snimku_a2, showWarnings = FALSE)
+
+vec_snimky_a2 <-
+  purrr::imap_chr(
+    .x = vec_pocet_zobrazenych,
+    .f = function(pocet_zobrazenych, poradi) {
+      soubor <-
+        file.path(adresar_snimku_a2, sprintf("snimek_%03d.png", poradi))
+      ggplot2::ggsave(
+        filename = soubor,
+        plot = plot_coin_draws(
+          data_draws = data_hody,
+          data_model = data_model_mince,
+          n_shown = pocet_zobrazenych,
+          title = "Simulace z modelu",
+          subtitle = paste0(
+            pocet_zobrazenych,
+            " z ",
+            pocet_hodu,
+            " hodů pro každý kmen"
+          ),
+          prefix_model = "model: ",
+          prefix_share = "simulace: ",
+          lab_y = "Napaden?",
+          labels_y = c("0 = ne", "1 = ano"),
+          col_simulation = barva_simulace,
+          col_text = barva_reference,
+          theme_plot = theme_l11
+        ),
+        width = 6.4,
+        height = 4.8,
+        dpi = 100,
+        bg = biostat_background_color
+      )
+      soubor
+    }
+  )
+
+save_local_gif(
+  frame_files = vec_snimky_a2,
+  filename = "ochmet_mince_animace.gif",
+  delay = 8
+)
+
+# Static final state: the skripta figure of the response distribution
+# Teaching input: length on the diameter axis (cm) that stands for
+#   probability 1
+delka_pruhu_cm <- 7
+
+data_pruhy_napadeni <-
+  tibble::tibble(
+    dbh_cm = rep(vec_dbh_predikce, times = 2),
+    hodnota = rep(c(0, 1), each = length(vec_dbh_predikce)),
+    pst = c(1 - vec_pst_mince, vec_pst_mince),
+    barva = rep(vec_barvy_dbh, times = 2)
+  ) |>
+  dplyr::mutate(
+    konec_pruhu = .data$dbh_cm + delka_pruhu_cm * .data$pst,
+    popisek = format_procenta(.data$pst, 0)
+  )
+
+graf_rozdeleni_napadeni <-
+  ggplot2::ggplot() +
+  ggplot2::geom_point(
+    data = data_ochmet_tridy,
+    mapping = ggplot2::aes(x = .data$dbh_jit, y = .data$napaden_jit),
+    colour = barva_data,
+    alpha = 0.2,
+    size = 1.1
+  ) +
+  ggplot2::geom_rect(
+    data = data_pruhy_napadeni,
+    mapping = ggplot2::aes(
+      xmin = .data$dbh_cm,
+      xmax = .data$konec_pruhu,
+      ymin = .data$hodnota - 0.06,
+      ymax = .data$hodnota + 0.06,
+      fill = .data$barva
+    ),
+    alpha = 0.75
+  ) +
+  ggplot2::geom_line(
+    data = data_dve_skaly,
+    mapping = ggplot2::aes(x = .data$dbh_cm, y = .data$pravdepodobnost),
+    colour = barva_model,
+    linewidth = 1.3
+  ) +
+  ggplot2::geom_vline(
+    xintercept = vec_dbh_predikce,
+    linetype = "dotted",
+    colour = barva_reference
+  ) +
+  ggplot2::geom_text(
+    data = data_pruhy_napadeni,
+    mapping = ggplot2::aes(
+      x = .data$konec_pruhu + 0.4,
+      y = .data$hodnota + dplyr::if_else(.data$hodnota == 0, -0.13, 0.13),
+      label = .data$popisek
+    ),
+    hjust = 0,
+    size = 5,
+    colour = barva_reference
+  ) +
+  ggplot2::scale_fill_identity() +
+  ggplot2::scale_y_continuous(
+    breaks = c(0, 1),
+    labels = c("0 = ne", "1 = ano")
+  ) +
+  ggplot2::coord_cartesian(ylim = c(-0.2, 1.2)) +
+  ggplot2::labs(
+    title = "Rozdělení odezvy podle modelu",
+    x = "Průměr kmene (cm)",
+    y = "Napaden?"
+  ) +
+  theme_l11
+
+ggplot2::ggsave(
+  filename = here::here(path_materials, "ochmet_mince.png"),
+  plot = graf_rozdeleni_napadeni,
+  width = 6.4,
+  height = 4.8,
+  dpi = 100,
+  bg = biostat_background_color
+)
+```
+
+::: columns
+::: {.column width="38%"}
+```{r}
+#| label: zobrazit-ochmet-mince
+#| echo: false
+#| out-width: "100%"
+#| fig-alt: "Nad tenkým a tlustým kmenem dubu visí dvě velké mince, každá nakloněná jinak: jedna k holé straně, druhá ke straně se snítkou ochmetu; z větve to pozoruje drozd brávník."
+include_optional_figure(data_source = "ochmet_nevyvazene_mince.png")
+```
+
+[`r ai_disclosure("ochmet_nevyvazene_mince.png")`]{.text-size-tiny .text-right}
+
+[Každý kmen je jeden [hod mincí]{.text-hgl-orange}: padne „napaden“ s pravděpodobností, kterou určuje jeho průměr.]{.text-size-smaller}
+
+::: {.fragment fragment-index=2 .text-size-smaller}
+Takové rozdělení odezvy je [binomické (Bernoulliho) rozdělení]{.text-hgl-indigo_velvet}: prostřední panel tří druhů odezvy.
+:::
+:::
+::: {.column width="60%"}
+::: {.r-stack}
+```{r}
+#| label: zobrazit-animaci-mince
+#| echo: false
+#| fig-alt: !expr 'paste0("Animace, simulace z modelu: pro kmeny o průměru ", paste(vec_dbh_predikce, collapse = ", "), " cm přibývají světlé prázdné kroužky hodů v řadách 0 a 1, až ", pocet_hodu, " na kmen. Kosočtverec podílu jedniček se ustálí blízko krátké čárky pravděpodobnosti podle modelu.")'
+include_local_figure("ochmet_mince_animace.gif")
+```
+
+::: {.fragment fragment-index=1}
+```{r}
+#| label: zobrazit-rozdeleni-napadeni
+#| echo: false
+#| fig-alt: !expr 'paste0("Šedé body kmenů ve dvou řadách u nuly a u jedničky, fialová esovitá křivka a u průměrů ", paste(vec_dbh_predikce, collapse = ", "), " cm dva fialové pruhy s procenty: pruh u jedničky je pravděpodobnost napadení podle modelu (", paste(format_procenta(vec_pst_mince, 0), collapse = ", "), "), pruh u nuly zbytek do 100 %.")'
+include_local_figure("ochmet_mince.png")
+```
+:::
+:::
+:::
+:::
+
+::: {.notes}
+Metafora: každý kmen je nevyvážená mince; tlustý kmen má minci nakloněnou víc k „napaden“. Animace je simulace z modelu (`set.seed(900723)`), ne data: `r pocet_hodu` hodů pro každý kmen. Po všech hodech vyšly podíly `r paste(format_procenta(vec_podil_simulace, 0), collapse = ", ")` proti pravděpodobnostem modelu `r paste(format_procenta(vec_pst_mince, 0), collapse = ", ")`. Prvním kliknutím přijde graf rozdělení odezvy (je i v PDF): pruh u jedničky je pravděpodobnost napadení, pruh u nuly zbytek. Druhým kliknutím jméno: binomické rozdělení (pro jeden kmen Bernoulliho). Odkaz na prostřední panel snímku o třech druzích odezvy.
+:::
+
+## Logistický model v R
+
+::: columns
+::: {.column width="52%"}
+```{r}
+#| label: odhadnout-logisticky-model
+#| echo: true
+# Logistický model: napadení (0/1)
+#   podle průměru kmene
+mod_napaden <-
+  glm(
+    formula = napaden ~ dbh_cm,
+    family = binomial,
+    data = data_ochmet
+  )
+```
+:::
+::: {.column width="46%"}
+```{r}
+#| label: ukazat-koeficienty-logisticky
+#| echo: true
+# Intercept a sklon
+coef(object = mod_napaden)
+```
+:::
+:::
+
+```{r}
+#| label: ulozit-koeficienty-logisticky
+#| include: false
+#| warning: false
+#| message: false
+intercept_napaden <-
+  coef(mod_napaden)[["(Intercept)"]]
+sklon_napaden <-
+  coef(mod_napaden)[["dbh_cm"]]
+
+# Coefficients as displayed on this and the next two slides: enough digits
+#   for a hand calculation to reproduce the model values to three decimals
+pocet_mist_intercept <- 4
+pocet_mist_sklon <- 5
+intercept_napaden_zobrazeny <-
+  round(intercept_napaden, pocet_mist_intercept)
+sklon_napaden_zobrazeny <-
+  round(sklon_napaden, pocet_mist_sklon)
+```
+
+::: incremental
+- `glm()` odhaduje [zobecněný lineární model (GLM)]{.text-hgl-indigo_velvet}.
+- `family` volí rozdělení odezvy a link funkce přijde s ním: `binomial` → logit.
+- `lm()` je jeho zvláštní případ: `family = gaussian`, tedy normální rozdělení.
+:::
+
+::: {.fragment .takeaway-strip .text-size-smaller}
+Intercept `r format_cz_text(intercept_napaden_zobrazeny, pocet_mist_intercept)` a sklon `r format_cz(sklon_napaden_zobrazeny, pocet_mist_sklon)` leží [na škále lineárního prediktoru]{.text-hgl-indigo_velvet}: nejsou to pravděpodobnosti.
+:::
+
+::: {.notes}
+Zápis je téměř stejný jako u `lm()`; navíc je jen `family`. Pro `family = binomial` se link funkce (logit) zvolí sama. `glm()` s `family = gaussian` dá přesně stejné koeficienty jako `lm()` (ukázka je ve skriptech). Logistický model se v literatuře často jmenuje logistická regrese.
+:::
+
+## Jak z odhadů vznikne pravděpodobnost napadení?
+
+```{r}
+#| label: spocitat-rucne-pravdepodobnost
+#| include: false
+#| warning: false
+#| message: false
+# Worked example: the middle teaching diameter
+dbh_ukazka <- vec_dbh_predikce[2]
+
+lp_ukazka <-
+  intercept_napaden_zobrazeny + sklon_napaden_zobrazeny * dbh_ukazka
+exp_lp_ukazka <-
+  exp(lp_ukazka)
+pst_ukazka <- exp_lp_ukazka / (1 + exp_lp_ukazka)
+
+# The hand calculation from the displayed coefficients reproduces the model
+#   to the three decimals shown
+stopifnot(
+  round(lp_ukazka, 3) ==
+    round(intercept_napaden + sklon_napaden * dbh_ukazka, 3),
+  round(pst_ukazka, 3) ==
+    round(predict(mod_napaden, data.frame(dbh_cm = dbh_ukazka), "response"), 3)
+)
+
+data_cesta_ukazka <-
+  tibble::tibble(
+    dbh_cm = dbh_ukazka,
+    linearni_prediktor = lp_ukazka,
+    pravdepodobnost = pst_ukazka
+  )
+
+graf_cesta_prediktor <-
+  plot_model_path(
+    data_curve = data_dve_skaly,
+    data_points = dplyr::mutate(
+      data_cesta_ukazka,
+      popisek = paste0(dbh_ukazka, " cm: ", format_cz_text(lp_ukazka, 3))
+    ),
+    col_y = "linearni_prediktor",
+    x_start = min(data_ochmet$dbh_cm),
+    title = "Škála lineárního prediktoru",
+    lab_y = "Lineární prediktor",
+    lab_x = "Průměr kmene (cm)",
+    col_model = barva_model,
+    col_highlight = barva_fokus,
+    col_text = barva_reference
+  ) +
+  theme_l11 +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz_text(x, 0))
+
+graf_cesta_pravdepodobnost <-
+  plot_model_path(
+    data_curve = data_dve_skaly,
+    data_points = dplyr::mutate(
+      data_cesta_ukazka,
+      popisek = paste0(dbh_ukazka, " cm: ", format_cz(pst_ukazka, 3))
+    ),
+    col_y = "pravdepodobnost",
+    x_start = min(data_ochmet$dbh_cm),
+    title = "Škála pravděpodobnosti",
+    lab_y = "Pravděpodobnost",
+    lab_x = "Průměr kmene (cm)",
+    col_model = barva_model,
+    col_highlight = barva_fokus,
+    col_text = barva_reference
+  ) +
+  theme_l11 +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz(x, 1))
+```
+
+```{r}
+#| label: nakreslit-rucni-vypocet
+#| echo: false
+#| fig-height: 2.8
+#| fig-alt: !expr 'paste0("Dva grafy vedle sebe. Vlevo fialová přímka lineárního prediktoru; od průměru ", dbh_ukazka, " cm vede oranžová čárkovaná čára nahoru k přímce a vodorovně k ose s hodnotou ", format_cz_text(lp_ukazka, 3), ". Vpravo esovitá křivka se stejnou cestou k hodnotě ", format_cz(pst_ukazka, 3), ".")'
+cowplot::plot_grid(
+  graf_cesta_prediktor,
+  graf_cesta_pravdepodobnost,
+  nrow = 1
+)
+```
+
+::: columns
+::: {.column width="56%" .fragment .text-size-smaller}
+[lineární prediktor]{.text-hgl-indigo_velvet} = intercept + sklon × průměr kmene
+
+$= `r format_cz_math(intercept_napaden_zobrazeny, pocet_mist_intercept)` + `r format_cz_math(sklon_napaden_zobrazeny, pocet_mist_sklon)` \times `r dbh_ukazka` = `r format_cz_math(lp_ukazka, 3)`$
+
+[pravděpodobnost]{.text-hgl-indigo_velvet} = exp(lineární prediktor) / (1 + exp(lineární prediktor))
+
+$= \dfrac{\exp(`r format_cz_math(lp_ukazka, 3)`)}{1 + \exp(`r format_cz_math(lp_ukazka, 3)`)} = `r format_cz_math(pst_ukazka, 3)`$
+:::
+::: {.column width="42%" .fragment .text-size-smaller}
+$\operatorname{logit}(p_i) = \beta_0 + \beta_1 x_i$
+
+$p_i = \dfrac{\exp(\beta_0 + \beta_1 x_i)}{1 + \exp(\beta_0 + \beta_1 x_i)}$
+
+$p_i$ pravděpodobnost napadení kmene $i$, $x_i$ jeho průměr, $\beta_0$ intercept a $\beta_1$ sklon, oba na škále lineárního prediktoru.
+:::
+:::
+
+::: {.notes}
+Dva kroky: nahoru k přímce a odečíst lineární prediktor, pak nahoru ke křivce a odečíst pravděpodobnost. Kmen o průměru `r dbh_ukazka` cm je napaden s pravděpodobností asi `r format_procenta(pst_ukazka, 0)`. Symboly až nakonec; každý říct slovy. Logit je logaritmus šance; šance jsou jen ve skriptech.
+:::
+
+## Spočítejte pravděpodobnost pro kmen o průměru `r vec_dbh_predikce[3]` cm
+
+```{r}
+#| label: spocitat-cviceni-pravdepodobnost
+#| include: false
+#| warning: false
+#| message: false
+dbh_cviceni <- vec_dbh_predikce[3]
+
+lp_cviceni <-
+  intercept_napaden_zobrazeny + sklon_napaden_zobrazeny * dbh_cviceni
+exp_lp_cviceni <-
+  exp(lp_cviceni)
+pst_cviceni <- exp_lp_cviceni / (1 + exp_lp_cviceni)
+
+stopifnot(
+  round(lp_cviceni, 3) ==
+    round(intercept_napaden + sklon_napaden * dbh_cviceni, 3),
+  round(pst_cviceni, 3) ==
+    round(predict(mod_napaden, data.frame(dbh_cm = dbh_cviceni), "response"), 3)
+)
+```
+
+::: columns
+::: {.column width="56%"}
+::: {.panel-data .text-size-smaller}
+[Logistický model napadení]{.panel-title}
+
+- intercept [`r format_cz_text(intercept_napaden_zobrazeny, pocet_mist_intercept)`]{.text-hgl-indigo_velvet}, sklon [`r format_cz(sklon_napaden_zobrazeny, pocet_mist_sklon)`]{.text-hgl-indigo_velvet}
+- lineární prediktor = intercept + sklon × průměr kmene
+- pravděpodobnost = exp(lineární prediktor) / (1 + exp(lineární prediktor))
+
+Vzor pro `r dbh_ukazka` cm: `r format_cz_text(intercept_napaden_zobrazeny, pocet_mist_intercept)` + `r format_cz(sklon_napaden_zobrazeny, pocet_mist_sklon)` × `r dbh_ukazka` = `r format_cz_text(lp_ukazka, 3)`; exp(`r format_cz_text(lp_ukazka, 3)`) / (1 + exp(`r format_cz_text(lp_ukazka, 3)`)) = `r format_cz(pst_ukazka, 3)`
 :::
 :::
 ::: {.column width="42%"}
-```markdown
-Sentence before the pause.
-
-::: {.fragment}
-::: {.box-result}
-[Result]{.panel-title}
-Text that is revealed.
-:::
-:::
-```
-
-[`::: {.fragment}` wraps any `.box-*` block. Students see the sentence → click → result.]{.text-size-smaller .text-color-grey_olive}
-:::
+::: {.panel-olive}
+**Ve dvojici s kalkulačkou (2 min):** Jaká je pravděpodobnost napadení kmene o průměru `r dbh_cviceni` cm?
 :::
 
-## Tool: plain question without a frame {.center}
+::: {.fragment .text-size-smaller}
+`r format_cz_text(intercept_napaden_zobrazeny, pocet_mist_intercept)` + `r format_cz(sklon_napaden_zobrazeny, pocet_mist_sklon)` × `r dbh_cviceni` = `r format_cz_text(lp_cviceni, 3)`
 
-<br>
+exp(`r format_cz_text(lp_cviceni, 3)`) = `r format_cz(exp_lp_cviceni, 3)`
 
-::: {.text-center .text-size-large .text-bold}
-How does the confidence interval change if we double the sample size?
+`r format_cz(exp_lp_cviceni, 3)` / `r format_cz(1 + exp_lp_cviceni, 3)` = [`r format_cz(pst_cviceni, 3)`]{.text-hgl-indigo_velvet}, tedy asi `r format_procenta(pst_cviceni, 0)`
+:::
+:::
 :::
 
-<br>
-
-::: {.text-center}
-**A)** Narrows &nbsp;&nbsp;&nbsp; **B)** Stays the same &nbsp;&nbsp;&nbsp; **C)** Widens
+::: {.notes}
+Kalkulačka v mobilu stačí (funkce e^x). Kdo nemá kalkulačku, odhadne alespoň znaménko lineárního prediktoru: blízko nuly, tedy pravděpodobnost blízko poloviny.
 :::
 
-<br>
-
-[Plain slide: bold question + choices without a frame. Maximum visual contrast against slides with `.box-*` components.]{.text-size-smaller .text-color-grey_olive}
-
-## Roughnotation — use sparingly
-
-Each millimetre of penguin bill length corresponds on average to
-[+8.7 g body mass]{.rn-underline-indigo} — the effect is
-[biologically significant]{.rn-box-orange}.
-
-<br>
+## Jak pravděpodobné je napadení kmene o průměru `r vec_dbh_predikce[1]`, `r vec_dbh_predikce[2]` a `r vec_dbh_predikce[3]` cm?
 
 ::: columns
-::: {.column width="48%"}
-```markdown
-[text]{.rn-underline-indigo}
-[text]{.rn-box-orange}
-[text]{.rn-circle-amethyst}
-[text]{.rn-bracket-indigo}
+::: {.column width="44%"}
+```{r}
+#| label: predikovat-pravdepodobnost
+#| echo: true
+# Tři kmeny, pro které chceme predikci
+data_nove_kmeny <-
+  data.frame(dbh_cm = c(20, 30, 40))
+
+# Pravděpodobnost napadení
+#   se standardní chybou
+predikce_napaden <-
+  predict(
+    object = mod_napaden,
+    newdata = data_nove_kmeny,
+    type = "response",
+    se.fit = TRUE
+  )
+```
+
+[95% interval: `fit` ± 1,96 × `se.fit`, jako v lekci o nejistotě]{.text-size-smaller}
+:::
+::: {.column width="54%"}
+```{r}
+#| label: shrnout-predikce-napadeni
+#| include: false
+#| warning: false
+#| message: false
+# The visible code uses the teaching diameters
+stopifnot(isTRUE(all.equal(data_nove_kmeny$dbh_cm, vec_dbh_predikce)))
+
+vec_pst_predikce <-
+  unname(predikce_napaden$fit)
+vec_pst_dolni <- vec_pst_predikce - 1.96 * unname(predikce_napaden$se.fit)
+vec_pst_horni <- vec_pst_predikce + 1.96 * unname(predikce_napaden$se.fit)
+pomer_krajnich <- vec_pst_predikce[3] / vec_pst_predikce[1]
+```
+
+<br>
+
+::: {.text-size-smaller}
+| Průměr | Pravděpodobnost | 95% interval |
+|---|---|---|
+| `r vec_dbh_predikce[1]` cm | `r format_procenta(vec_pst_predikce[1])` | `r format_cz(100 * vec_pst_dolni[1], 1)`–`r format_procenta(vec_pst_horni[1])` |
+| `r vec_dbh_predikce[2]` cm | `r format_procenta(vec_pst_predikce[2])` | `r format_cz(100 * vec_pst_dolni[2], 1)`–`r format_procenta(vec_pst_horni[2])` |
+| `r vec_dbh_predikce[3]` cm | `r format_procenta(vec_pst_predikce[3])` | `r format_cz(100 * vec_pst_dolni[3], 1)`–`r format_procenta(vec_pst_horni[3])` |
+:::
+
+::: {.fragment .text-size-smaller}
+Kmen o průměru `r vec_dbh_predikce[3]` cm je podle modelu napaden asi [`r format_cz(pomer_krajnich, 0)`krát pravděpodobněji]{.text-hgl-indigo_velvet} než kmen o průměru `r vec_dbh_predikce[1]` cm. Porovnejte se [svým odhadem]{.text-hgl-orange} ze začátku přednášky.
+:::
+:::
+:::
+
+::: {.notes}
+`type = "response"` vrací pravděpodobnost (škálu odezvy), `se.fit = TRUE` standardní chybu. Interval jako v lekci o nejistotě: odhad ± 1,96 standardní chyby. Odpověď na úvodní hlasování: poměr asi `r format_cz(pomer_krajnich, 0)`, tedy volba „víc než desetkrát“.
+:::
+
+## Stejných `r vec_dbh_predikce[2] - vec_dbh_predikce[1]` cm, jiný přírůstek pravděpodobnosti
+
+```{r}
+#| label: nakreslit-schody-napadeni
+#| echo: false
+#| fig-height: 4
+#| fig-alt: !expr 'paste0("Dva grafy, v obou tři oranžové body pro průměry ", paste(vec_dbh_predikce, collapse = ", "), " cm spojené schody. Vlevo na přímce lineárního prediktoru jsou oba svislé schody stejně vysoké (+", format_cz(diff(intercept_napaden + sklon_napaden * vec_dbh_predikce)[1], 2), "). Vpravo na esovité křivce je první schod nízký (+", format_cz(100 * diff(vec_pst_predikce)[1], 0), " p. b.) a druhý výrazně vyšší (+", format_cz(100 * diff(vec_pst_predikce)[2], 0), " p. b.).")'
+vec_lp_predikce <- intercept_napaden + sklon_napaden * vec_dbh_predikce
+
+graf_schody_prediktor <-
+  plot_model_steps(
+    data_curve = data_dve_skaly,
+    col_y = "linearni_prediktor",
+    vec_x = vec_dbh_predikce,
+    vec_y = vec_lp_predikce,
+    vec_labels = paste0("+", format_cz(diff(vec_lp_predikce), 2)),
+    title = "Škála lineárního prediktoru",
+    lab_y = "Lineární prediktor",
+    lab_x = "Průměr kmene (cm)",
+    col_model = barva_model,
+    col_highlight = barva_fokus,
+    col_text = barva_reference
+  ) +
+  theme_l11 +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz_text(x, 0))
+
+graf_schody_pravdepodobnost <-
+  plot_model_steps(
+    data_curve = data_dve_skaly,
+    col_y = "pravdepodobnost",
+    vec_x = vec_dbh_predikce,
+    vec_y = vec_pst_predikce,
+    vec_labels = paste0(
+      "+", format_cz(100 * diff(vec_pst_predikce), 0), " p. b."
+    ),
+    title = "Škála pravděpodobnosti",
+    lab_y = "Pravděpodobnost napadení",
+    lab_x = "Průměr kmene (cm)",
+    col_model = barva_model,
+    col_highlight = barva_fokus,
+    col_text = barva_reference
+  ) +
+  theme_l11 +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz(x, 1))
+
+cowplot::plot_grid(
+  graf_schody_prediktor,
+  graf_schody_pravdepodobnost,
+  nrow = 1
+)
+```
+
+[p. b. = procentní body]{.text-size-tiny}
+
+::: {.takeaway-strip .text-size-smaller}
+Na škále pravděpodobnosti nemá efekt jednoho centimetru [jedno číslo]{.text-hgl-orange}: záleží, kde na křivce jsme. Proto čteme [predikce pro zvolené průměry]{.text-hgl-indigo_velvet}.
+:::
+
+::: {.notes}
+Tier 2 – přeskočit při zpoždění. Vlevo je každý krok stejně vysoký: `r vec_dbh_predikce[2] - vec_dbh_predikce[1]` cm krát sklon. Vpravo je křivka u tenkých kmenů plochá a u tlustších se zvedá, takže stejný krok přidá jednou `r format_cz(100 * diff(vec_pst_predikce)[1], 0)` a podruhé `r format_cz(100 * diff(vec_pst_predikce)[2], 0)` procentních bodů (p. b.).
+:::
+
+## Křivka s pásem spolehlivosti
+
+```{r}
+#| label: spocitat-pas-napadeni
+#| include: false
+#| warning: false
+#| message: false
+predikce_rada_napaden <-
+  predict(
+    object = mod_napaden,
+    newdata = data.frame(dbh_cm = data_dve_skaly$dbh_cm),
+    type = "response",
+    se.fit = TRUE
+  )
+
+data_pas_napaden <-
+  tibble::tibble(
+    dbh_cm = data_dve_skaly$dbh_cm,
+    pst = unname(predikce_rada_napaden$fit),
+    dolni = pst - 1.96 * unname(predikce_rada_napaden$se.fit),
+    horni = pst + 1.96 * unname(predikce_rada_napaden$se.fit)
+  )
+```
+
+::: columns
+::: {.column width="62%"}
+```{r}
+#| label: nakreslit-krivku-napadeni
+#| echo: false
+#| fig-width: 7
+#| fig-height: 5.4
+#| fig-alt: "Stejný graf kmenů a oranžových podílů napadených s fialovou esovitou křivkou a fialovým pásem spolehlivosti. Pás je u tenkých kmenů úzký a u nejtlustších kmenů se rozšiřuje."
+graf_kotva_zaklad +
+  ggplot2::geom_ribbon(
+    data = data_pas_napaden,
+    mapping = ggplot2::aes(
+      x = .data$dbh_cm,
+      ymin = .data$dolni,
+      ymax = .data$horni
+    ),
+    fill = barva_model,
+    alpha = 0.22
+  ) +
+  ggplot2::geom_line(
+    data = data_pas_napaden,
+    mapping = ggplot2::aes(x = .data$dbh_cm, y = .data$pst),
+    colour = barva_model,
+    linewidth = 1.3
+  ) +
+  list_vrstvy_podilu
 ```
 :::
-::: {.column width="48%"}
-```markdown
-[text]{.rn-highlight-orange}
-[text]{.rn-cross-graphite}
+::: {.column width="36%"}
+<br>
+
+::: {.panel-data .text-size-smaller}
+[Pás spolehlivosti]{.panel-title}
+
+odhad ± 1,96 × standardní chyba ze `se.fit = TRUE`, jako u přímky v lekci o nejistotě; argument `interval` u `glm()` nefunguje.
+:::
+
+::: {.fragment .text-size-smaller}
+Pás je [úzký]{.text-hgl-indigo_velvet} u mnoha tenkých kmenů a [široký]{.text-hgl-orange} u několika málo tlustých.
+:::
+:::
+:::
+
+::: {.notes}
+Stejný postup jako pro tři kmeny, jen pro celou řadu průměrů. U tenkých kmenů je pás úzký také proto, že pravděpodobnost je blízko nuly a nemá kam kolísat. Pás je souměrný kolem křivky; v našich datech z intervalu 0 až 1 nevybočí (dolní hranice nejméně `r format_cz(min(data_pas_napaden$dolni), 4)`).
+:::
+
+## Kde křivka končí a kde začínají domněnky?
+
+```{r}
+#| label: spocitat-extrapolaci-napadeni
+#| include: false
+#| warning: false
+#| message: false
+# Teaching inputs: how far the dashed curve continues and the stem asked
+#   about in the question
+dbh_extrapolace_max <- 70
+dbh_otazka_extrapolace <- 60
+
+pocet_kmenu_nad_prahem <-
+  sum(data_ochmet$dbh_cm >= vec_dbh_predikce[3])
+pocet_napadenych_nad_prahem <-
+  sum(data_ochmet$napaden[data_ochmet$dbh_cm >= vec_dbh_predikce[3]])
+pst_otazka_extrapolace <-
+  predict(
+    object = mod_napaden,
+    newdata = data.frame(dbh_cm = dbh_otazka_extrapolace),
+    type = "response"
+  ) |>
+  unname()
+
+vec_dbh_extrapolace <-
+  seq(
+    from = min(data_ochmet$dbh_cm),
+    to = dbh_extrapolace_max,
+    length.out = 300
+  )
+
+data_extrapolace <-
+  tibble::tibble(
+    dbh_cm = vec_dbh_extrapolace,
+    pst = predict(
+      object = mod_napaden,
+      newdata = data.frame(dbh_cm = vec_dbh_extrapolace),
+      type = "response"
+    ),
+    usek = factor(
+      dplyr::if_else(
+        condition = vec_dbh_extrapolace <= max(data_ochmet$dbh_cm),
+        true = "v rozsahu dat",
+        false = "mimo rozsah dat"
+      ),
+      levels = c("v rozsahu dat", "mimo rozsah dat")
+    )
+  )
 ```
-
-Colours: `indigo`, `orange`, `amethyst`,
-`olive`, `graphite`, `red`
-:::
-:::
-
-[**Sparingly:** max 1–2 effects per slide, 3–5 per lecture. Types: `underline`, `box`, `circle`, `bracket`, `highlight`, `cross`. Not as decoration — only for one key moment in a concept.]{.text-size-smaller .text-color-grey_olive}
-
-# Reference Slides: SCSS Components {.center}
-
-# Cards {.center}
-
-## Card: basic structure
-
-::: {.card-indigo}
-[Card heading]{.card-title}
-
-Card body — one or two short paragraphs. The font is intentionally smaller than the base
-slide size (0.82 em) to fit more content.
-
-- Cards can also contain a list
-- Each item on its own line
-:::
-
-[Syntax: `::: {.card-indigo}` + `[text]{.card-title}` for the coloured top strip — without the old `.slide-card` + variant combination.]{.text-size-smaller .text-color-grey_olive}
-
-## Card: .card-title
 
 ::: columns
 ::: {.column width="60%"}
-::: {.card-insight}
-[This is .card-title]{.card-title}
-
-`[text]{.card-title}` must be the **first thing** inside the card — it creates the coloured top strip.
+```{r}
+#| label: nakreslit-extrapolaci-napadeni
+#| echo: false
+#| fig-width: 7
+#| fig-height: 5.2
+#| fig-alt: !expr 'paste0("Fialová esovitá křivka: plná část končí u nejtlustšího pozorovaného kmene (", max(data_ochmet$dbh_cm), " cm), čárkované pokračování stoupá až k ", dbh_extrapolace_max, " cm a blíží se jedné. Šedé čárky dole ukazují průměry kmenů; u nejtlustších kmenů téměř chybějí.")'
+ggplot2::ggplot() +
+  ggplot2::geom_rug(
+    data = data_ochmet,
+    mapping = ggplot2::aes(x = .data$dbh_cm),
+    sides = "b",
+    alpha = 0.3,
+    colour = barva_data
+  ) +
+  ggplot2::geom_vline(
+    xintercept = dbh_otazka_extrapolace,
+    linetype = "dotted",
+    colour = barva_fokus,
+    linewidth = 1
+  ) +
+  ggplot2::geom_line(
+    data = data_extrapolace,
+    mapping = ggplot2::aes(
+      x = .data$dbh_cm,
+      y = .data$pst,
+      linetype = .data$usek
+    ),
+    colour = barva_model,
+    linewidth = 1.3
+  ) +
+  ggplot2::scale_linetype_manual(
+    values = c("v rozsahu dat" = "solid", "mimo rozsah dat" = "dashed"),
+    name = NULL
+  ) +
+  ggplot2::scale_y_continuous(
+    limits = c(0, 1),
+    labels = function(x) format_cz(x, 2)
+  ) +
+  ggplot2::labs(x = "Průměr kmene (cm)", y = "Pravděpodobnost napadení") +
+  theme_l11
+```
 :::
-:::
-
 ::: {.column width="38%"}
-```markdown
-::: {.card-insight}
-[Section name]{.card-title}
-
-Card body.
-:::
-```
-:::
-:::
-
-## Card: compact variant
-
-::: columns
-::: {.column width="48%"}
-::: {.card-orange}
-[Standard]{.card-title}
-
-`.card-orange` — padding `0.7rem 1rem`. Suitable for longer content.
-:::
-:::
-
-::: {.column width="48%"}
-::: {.card-orange .card-compact}
-[Compact]{.card-title}
-
-`.card-orange .card-compact` — reduced padding (`0.45rem 0.75rem`). For denser layouts.
-:::
-:::
-:::
-
-## Card: overview of variants
-
-::: columns
-::: {.column width="18%"}
-::: {.card-indigo}
-[indigo]{.card-title}
-`.card-indigo`
-:::
-:::
-::: {.column width="18%"}
-::: {.card-orange}
-[orange]{.card-title}
-`.card-orange`
-:::
-:::
-::: {.column width="18%"}
-::: {.card-amethyst}
-[amethyst]{.card-title}
-`.card-amethyst`
-:::
-:::
-::: {.column width="18%"}
-::: {.card-olive}
-[olive]{.card-title}
-`.card-olive`
-:::
-:::
-::: {.column width="18%"}
-::: {.card-red}
-[red]{.card-title}
-`.card-red`
-:::
-:::
-:::
-
-::: columns
-::: {.column width="16%"}
-::: {.card-question}
-[question]{.card-title}
-`.card-question`
-:::
-:::
-::: {.column width="16%"}
-::: {.card-insight}
-[insight]{.card-title}
-`.card-insight`
-:::
-:::
-::: {.column width="16%"}
-::: {.card-warning}
-[warning]{.card-title}
-`.card-warning`
-:::
-:::
-::: {.column width="16%"}
-::: {.card-data}
-[data]{.card-title}
-`.card-data`
-:::
-:::
-::: {.column width="16%"}
-::: {.card-result}
-[result]{.card-title}
-`.card-result`
-:::
-:::
-::: {.column width="16%"}
-::: {.card-rule}
-[rule]{.card-title}
-`.card-rule`
-:::
-:::
-:::
-
-[Semantic variants are aliases: `.card-question` = orange, `.card-insight` = `.card-result` = indigo, `.card-warning` = red, `.card-data` = olive, `.card-rule` = amethyst. Shorthand: `.box-question`, `.box-result`, `.box-data`, `.box-warning`, `.box-rule`.]{.text-size-smaller .text-color-grey_olive}
-
-# Panels {.center}
-
-## Panel: `.panel-result`
-
-::: columns
-::: {.column width="55%"}
-::: {.panel-result}
-[Key insight]{.panel-title}
-
-Purple left border. For the main message of a block — conclusion, analysis result, or key number.
-:::
-:::
-::: {.column width="42%"}
-```markdown
-::: {.panel-result}
-[Heading]{.panel-title}
-Panel text.
-:::
-```
-
-[`.panel-title` is `display: block`; gives the heading h3 appearance without `###`.]{.text-size-smaller .text-color-grey_olive}
-:::
-:::
-
-## Panel: `.panel-question`
-
-::: columns
-::: {.column width="55%"}
-::: {.panel-question}
-[Conclusion or option]{.panel-title}
-
-Orange left border. For conclusions, comparison results, or offering multiple answer choices.
-:::
-:::
-::: {.column width="42%"}
-```markdown
-::: {.panel-question}
-[Conclusion or option]{.panel-title}
-Panel text.
-:::
-```
-:::
-:::
-
-## Panel: `.panel-question` + `.panel-lead`
-
-::: columns
-::: {.column width="55%"}
-::: {.panel-question}
-[Computation result]{.panel-lead}
-
-Large highlighted result — replaces the old `.answer-title`. Use at most once per slide.
-:::
-:::
-::: {.column width="42%"}
-```markdown
-::: {.panel-question}
-[Computation result]{.panel-lead}
-
-Text below the result.
-:::
-```
-
-[`.panel-lead` is large and bold. Suitable for a key number or conclusion.]{.text-size-smaller .text-color-grey_olive}
-:::
-:::
-
-## Panel: `.panel-note` and `.panel-warning`
-
-::: columns
-::: {.column width="48%"}
-::: {.panel-note}
-[Instructions or output]{.panel-title}
-
-Neutral olive border. For instructions, workflow steps, or model output.
-:::
-:::
-::: {.column width="48%"}
-::: {.panel-warning}
-[Caution!]{.panel-title}
-
-Red left border. For warnings, common errors, or deliberate alerts.
-:::
-:::
-:::
-
-## Panel: overview of colour variants
-
-::: columns
-::: {.column width="18%"}
-::: {.panel-indigo}
-[indigo]{.panel-title}
-`.panel-indigo`
-:::
-:::
-::: {.column width="18%"}
-::: {.panel-orange}
-[orange]{.panel-title}
-`.panel-orange`
-:::
-:::
-::: {.column width="18%"}
-::: {.panel-amethyst}
-[amethyst]{.panel-title}
-`.panel-amethyst`
-:::
-:::
-::: {.column width="18%"}
-::: {.panel-olive}
-[olive]{.panel-title}
-`.panel-olive`
-:::
-:::
-::: {.column width="18%"}
-::: {.panel-red}
-[red]{.panel-title}
-`.panel-red`
-:::
-:::
-:::
-
-[Semantic variants are aliases: `.panel-result` = indigo, `.panel-question` = orange, `.panel-warning` = red, `.panel-note` = amethyst, `.panel-data` = olive. Shorthand (`.box-*`) wraps the matching panel.]{.text-size-smaller .text-color-grey_olive}
-
-# Takeaway strip {.center}
-
-## Takeaway strip: standard
-
-Sentence that leads into the conclusion — contextual paragraph above the strip.
-
-::: {.takeaway-strip}
-**Main slide conclusion.** `.takeaway-strip` — indigo-to-orange gradient background,
-indigo left border. One per slide, placed at the bottom.
-:::
-
-[`::: {.takeaway-strip}` — the gradient is built in, no extra class needed.]{.text-size-smaller .text-color-grey_olive}
-
-## Takeaway strip: compact variant
-
-Sentence above the strip as usual.
-
-::: {.takeaway-strip}
-Main conclusion — standard strip.
-:::
-
-::: {.takeaway-strip .strip-compact}
-Supplementary conclusion — `.strip-compact` reduces `margin-top`. Useful for two conclusions together.
-:::
-
-## Strip: colour variants
-
-::: columns
-::: {.column width="18%"}
-::: {.strip-indigo}
-`.strip-indigo`
-:::
-:::
-::: {.column width="18%"}
-::: {.strip-orange}
-`.strip-orange`
-:::
-:::
-::: {.column width="18%"}
-::: {.strip-amethyst}
-`.strip-amethyst`
-:::
-:::
-::: {.column width="18%"}
-::: {.strip-olive}
-`.strip-olive`
-:::
-:::
-::: {.column width="18%"}
-::: {.strip-red}
-`.strip-red`
-:::
-:::
-:::
-
-# Blockquote {.center}
-
-## Blockquote div: `.blockquote`
-
-::: {.blockquote}
-**Definition or quotation.** `.blockquote` — light purple background, indigo left border (6px),
-rounded corners. Font 0.82 em.
-
-- Can contain a list
-- Each item on its own line
-:::
-
-[Use `::: {.blockquote}`, not Markdown `>`. The div variant gets correct styling;
-Markdown blockquote gets different styles from `presentation_theme.scss`.]{.text-size-smaller .text-color-grey_olive}
-
-# Slide backgrounds {.center}
-
-## Backgrounds: dark variants {.bg-indigo}
-
-This slide has the class `{.bg-indigo}`. Text and headings are automatically white.
-
-::: columns
-::: {.column width="48%"}
-Syntax — add the class to the slide heading:
-
-```markdown
-## Slide title {.bg-indigo}
-```
-:::
-::: {.column width="48%"}
-Available dark variants:
-
-- `{.bg-indigo}` — primary indigo
-- `{.bg-amethyst}` — lighter purple
-- `{.bg-olive}` — grey-green
-- `{.bg-red}` — red
-- `{.bg-graphite}` — dark grey
-:::
-:::
-
-## Backgrounds: light variants {.bg-parchment}
-
-This slide has the class `{.bg-parchment}`. Text is automatically graphite.
-
-::: columns
-::: {.column width="48%"}
-Available light variants:
-
-- `{.bg-orange}` — orange
-- `{.bg-parchment}` — cream
-- `{.bg-white}` — pure white
-:::
-::: {.column width="48%"}
-Text and heading colour adapts automatically — no need to add `.text-color-*`.
-:::
-:::
-
-# Inline highlights {.center}
-
-## Inline highlight: `.text-hgl-{color}`
-
-The model intercept is −153.4 and the length coefficient is
-[4.05 g/mm]{.text-hgl-indigo_velvet} — each millimetre of length corresponds on average
-to four grams of body mass.
-
-Caution — this procedure works [only when the normality assumption is met]{.text-hgl-orange}.
-
-[Syntax: `[text]{.text-hgl-indigo_velvet}` — coloured chip with contrasting text. Available colours: `indigo_velvet`, `orange`, `amethyst`, `grey_olive`, `graphite`, `white`, `light_gray`, `parchment`.]{.text-size-smaller .text-color-grey_olive}
-
-## Inline highlight: `.text-bg-{color}` and `.text-color-{color}`
-
-::: columns
-::: {.column width="48%"}
-[`.text-hgl-indigo_velvet`]{.text-hgl-indigo_velvet} — chip with contrasting text
-
-[`.text-bg-indigo_velvet`]{.text-bg-indigo_velvet} — chip without text colour change
-
-[`.text-color-indigo_velvet`]{.text-color-indigo_velvet} — text colour only
-
-[`.text-color-indigo_velvet .text-bold`]{.text-color-indigo_velvet .text-bold} — colour + bold
-:::
-::: {.column width="48%"}
-```markdown
-[text]{.text-hgl-indigo_velvet}
-[text]{.text-bg-indigo_velvet}
-[text]{.text-color-indigo_velvet}
-[text]{.text-color-indigo_velvet .text-bold}
-```
-:::
-:::
-
-# Roughnotation {.center}
-
-## Roughnotation: shorthand syntax
-
-Shorthand `{.rn-{type}-{colour}}` expands via `rn-shorthand.lua`:
-
-::: columns
-::: {.column width="48%"}
-**Short form (new):**
-
-Each millimetre of length corresponds to approximately
-[four grams of body mass]{.rn-underline-indigo}.
-
-```markdown
-[text]{.rn-underline-indigo}
-```
-:::
-::: {.column width="48%"}
-**Long form (still functional):**
-
-```markdown
-[text]{.rn-fragment rn-type=underline
-  rn-color="#5D2890"}
-```
-:::
-:::
-
-[Available types: `underline`, `box`, `circle`, `highlight`, `cross`, `bracket`. Colours: `indigo`, `orange`, `amethyst`, `olive`, `graphite`, `red`.]{.text-size-smaller .text-color-grey_olive}
-
-## Roughnotation: `box`, `circle`, `bracket`
-
-::: columns
-::: {.column width="32%"}
-**box**
-
-**R² = [0.76]{.rn-box-indigo}**
-
-```markdown
-[0.76]{.rn-box-indigo}
-```
-:::
-::: {.column width="32%"}
-**circle**
-
-The relationship is [strong]{.rn-circle-orange}.
-
-```markdown
-[strong]{.rn-circle-orange}
-```
-:::
-::: {.column width="32%"}
-**bracket**
-
-**ŷ = β₀ + [β₁x]{.rn-bracket-indigo}**
-
-```markdown
-[β₁x]{.rn-bracket-indigo}
-```
-:::
-:::
-
-[Animation fires on fragment arrival. Do not use both colours on the same slide.]{.text-size-smaller .text-color-grey_olive}
-
-# Fragments and progressive disclosure {.center}
-
-## Fragment: `.fragment` block
-
-A sentence that is on the slide from the start.
-
-::: {.fragment}
-::: {.panel-result}
-[Conclusion arrives after pause]{.panel-title}
-
-This entire block appears as a single fragment — the student sees the sentence above
-and only after clicking does the panel with the conclusion reveal itself.
-:::
-:::
-
-[Syntax: `::: {.fragment}` wraps any block. Works with panels, blockquotes, strips, and cards.]{.text-size-smaller .text-color-grey_olive}
-
-## Fragment: `.incremental` list
-
-Which properties must a good correlation coefficient satisfy?
-
-::: {.incremental}
-- It must be symmetric: correlation of X with Y = correlation of Y with X.
-- It must be dimensionless: independent of the scale of variables.
-- It must be in the interval −1 to +1.
-- +1 = perfect positive dependence, −1 = perfect negative dependence.
-:::
-
-[Each item appears on click.]{.text-size-smaller .text-color-grey_olive}
-
-# Typography {.center}
-
-## Typography: sizes
-
-::: columns
-::: {.column width="55%"}
-[`.text-size-heading` — 140 % of base]{.text-size-heading}
-
-[`.text-size-large` — 130 % of base]{.text-size-large}
-
-Normal text (100 %, base 30 px)
-
-[`.text-size-smaller` — 82 % of base]{.text-size-smaller}
-
-[`.text-size-tiny` — 65 % of base]{.text-size-tiny}
-:::
-::: {.column width="42%"}
-```markdown
-[text]{.text-size-heading}
-[text]{.text-size-large}
-[text]{.text-size-smaller}
-[text]{.text-size-tiny}
-```
-
-[`.text-size-body` = 100 % (explicit reset). Old `.text-larger`/`.text-smaller`/`.text-tiny` are removed.]{.text-size-smaller .text-color-grey_olive}
-:::
-:::
-
-## Typography: weight, alignment, font
-
-::: {.text-center}
-`.text-center` — horizontal centre
-:::
-
-::: {.text-right}
-`.text-right` — right alignment
-:::
-
 <br>
 
-[`.text-font-heading` — Source Sans 3, heading weight]{.text-font-heading}
-
-[`.text-font-monospace` — JetBrains Mono]{.text-font-monospace}
-
-[`.text-bold` — bold]{.text-bold}
-
-# Colour utilities {.center}
-
-## Colours: indigo_velvet and amethyst
-
-::: columns
-::: {.column width="48%"}
-::: {.bg-indigo_velvet style="padding:0.55rem 0.8rem;border-radius:10px;margin-bottom:0.5rem;"}
-[`.bg-indigo_velvet` — primary indigo]{.text-color-white}
-:::
-[`.text-color-indigo_velvet`]{.text-color-indigo_velvet}
-
-[`.text-hgl-indigo_velvet`]{.text-hgl-indigo_velvet}
-:::
-::: {.column width="48%"}
-::: {.bg-amethyst style="padding:0.55rem 0.8rem;border-radius:10px;margin-bottom:0.5rem;"}
-[`.bg-amethyst` — lighter purple]{.text-color-white}
-:::
-[`.text-color-amethyst`]{.text-color-amethyst}
-
-[`.text-hgl-amethyst`]{.text-hgl-amethyst}
-:::
-:::
-
-## Colours: orange and graphite
-
-::: columns
-::: {.column width="48%"}
-::: {.bg-orange style="padding:0.55rem 0.8rem;border-radius:10px;margin-bottom:0.5rem;"}
-[`.bg-orange` — vivid orange]{.text-color-graphite}
-:::
-[`.text-color-orange`]{.text-color-orange}
-
-[`.text-hgl-orange`]{.text-hgl-orange}
-:::
-::: {.column width="48%"}
-::: {.bg-graphite style="padding:0.55rem 0.8rem;border-radius:10px;margin-bottom:0.5rem;"}
-[`.bg-graphite` — dark base]{.text-color-white}
-:::
-[`.text-color-graphite`]{.text-color-graphite}
-
-[`.text-hgl-graphite`]{.text-hgl-graphite}
-:::
-:::
-
-## Colours: neutral palette tones
-
-::: columns
-::: {.column width="23%"}
-::: {.bg-parchment style="padding:0.5rem 0.7rem;border-radius:10px;border:1px solid #ccc;"}
-[`.bg-parchment`]{.text-color-graphite .text-size-smaller}
-:::
-[`.text-color-parchment`]{.text-color-parchment .text-size-smaller .bg-graphite style="padding:1px 4px;border-radius:3px;"}
-
-[`.text-hgl-parchment`]{.text-hgl-parchment .text-size-smaller}
-:::
-::: {.column width="23%"}
-::: {.bg-grey_olive style="padding:0.5rem 0.7rem;border-radius:10px;"}
-[`.bg-grey_olive`]{.text-color-white .text-size-smaller}
-:::
-[`.text-color-grey_olive`]{.text-color-grey_olive .text-size-smaller}
-
-[`.text-hgl-grey_olive`]{.text-hgl-grey_olive .text-size-smaller}
-:::
-::: {.column width="23%"}
-::: {.bg-light_gray style="padding:0.5rem 0.7rem;border-radius:10px;border:1px solid #ccc;"}
-[`.bg-light_gray`]{.text-color-graphite .text-size-smaller}
-:::
-[`.text-color-light_gray`]{.text-color-light_gray .text-size-smaller .bg-graphite style="padding:1px 4px;border-radius:3px;"}
-
-[`.text-hgl-light_gray`]{.text-hgl-light_gray .text-size-smaller}
-:::
-::: {.column width="23%"}
-::: {.bg-white style="padding:0.5rem 0.7rem;border-radius:10px;border:1px solid #ccc;"}
-[`.bg-white`]{.text-color-graphite .text-size-smaller}
-:::
-[`.text-color-white`]{.text-color-white .text-size-smaller .bg-graphite style="padding:1px 4px;border-radius:3px;"}
-
-[`.text-hgl-white`]{.text-hgl-white .text-size-smaller}
-:::
-:::
-
-# Layout utilities {.center}
-
-## Layout: `.columns.align-top`
-
-::: {.columns .align-top}
-::: {.column width="48%"}
-**Left column** starts at the top — without `.align-top` the content would be vertically centred.
-
-::: {.card-indigo}
-Card in the left column.
-
-Second paragraph inside the card — the left column is taller.
-:::
-:::
-::: {.column width="48%"}
-**Right column** is shorter.
-
-Without `.align-top` the right text would shift down to the centre of the column pair.
-:::
-:::
-
-[Syntax: `::: {.columns .align-top}` — add the class `.align-top` to `.columns`.]{.text-size-smaller .text-color-grey_olive}
-
-## Layout: vertical offsets
-
-::: {.card-question}
-[Example: `.slide-margin-top-15`]{.kicker}
-
-This card would have `margin-top: 15%` if it had the class `.slide-margin-top-15`.
-Useful for vertically centring an isolated element on a slide.
-:::
-
-::: {.takeaway-strip .strip-compact}
-`.slide-margin-top-15` → `margin-top: 15%` · `.slide-margin-top-25` → `margin-top: 25%` · `.center-vertical` → absolute centre
-:::
-
-[For a group of related elements, prefer the normal-flow `.layout-stack.layout-center-y` utility shown below.]{.text-size-smaller .text-color-grey_olive}
-
-## Layout: `.layout-grid-2`
-
-:::: {.layout-grid-2}
-::: {.panel-result}
-[Left result]{.panel-title}
-
-Two equal-width elements form one comparison.
-:::
-
 ::: {.panel-question}
-[Right question]{.panel-title}
-
-The shared gap keeps the pair readable.
-:::
-::::
-
-::: {.takeaway-strip}
-Use `::: {.layout-grid-2}` for a comparison or prompt pair—not merely to decorate an ordinary list.
+Jakou pravděpodobnost by model dal kmeni o průměru [`r dbh_otazka_extrapolace` cm]{.text-hgl-orange}? A víme to?
 :::
 
-## Layout: vertical stack
-
-:::: {.layout-stack}
-::: {.box-question}
-First related teaching element.
+::: {.fragment .text-size-smaller}
+Kmenů o průměru `r vec_dbh_predikce[3]` cm a víc je v datech jen [`r pocet_kmenu_nad_prahem`]{.text-hgl-orange} (napadených `r pocet_napadenych_nad_prahem`).
 :::
 
-::: {.box-result}
-Second element with consistent breathing room.
+::: {.fragment .takeaway-strip .text-size-smaller}
+Horní polovina písmene S je [tvar modelu, ne pozorování]{.text-hgl-orange}.
+:::
+:::
 :::
 
-::: {.takeaway-strip}
-The default gap is `1.4rem`; override `--layout-gap` on the wrapper only when the rendered composition needs it.
+::: {.notes}
+Rychlá otázka. Model by pro kmen o průměru `r dbh_otazka_extrapolace` cm dal asi `r format_procenta(pst_otazka_extrapolace, 0)`, ale data to nemohou potvrdit ani vyvrátit; napadení se u velmi tlustých kmenů mohlo zastavit mnohem níž. Predikce počítáme jen v rozsahu dat (`r min(data_ochmet$dbh_cm)`–`r max(data_ochmet$dbh_cm)` cm), jako u extrapolace v lekci o nejistotě.
 :::
-::::
 
-## Layout: centred stack
+## Co ukazuje tabulka koeficientů?
+
+::: columns
+::: {.column width="60%"}
+```{r}
+#| label: ukazat-souhrn-logisticky
+#| echo: true
+#| eval: false
+# Souhrn logistického modelu
+summary(object = mod_napaden)
+```
+
+```{r}
+#| label: vypsat-koeficienty-logisticky
+#| echo: false
+#| class-output: text-size-tiny
+# Excerpt of the summary: only the coefficient block
+printCoefmat(
+  x = coef(summary(mod_napaden)),
+  signif.stars = FALSE
+)
+```
+
+[Výňatek z výstupu: blok `Coefficients`]{.text-size-tiny}
+:::
+::: {.column width="38%" .text-size-smaller}
+::: incremental
+- `Estimate`: odhad na [škále lineárního prediktoru]{.text-hgl-indigo_velvet}
+- `Std. Error`: standardní chyba
+- `z value`: odhad / standardní chyba
+- `Pr(>|z|)`: p-hodnota testu, že sklon je nulový
+:::
+
+::: {.fragment .text-size-smaller}
+[z místo t]{.text-hgl-orange}: binomický model nemá zvláštní residuální směrodatnou odchylku, rozptyl určuje sama pravděpodobnost.
+:::
+
+::: {.fragment .takeaway-strip .text-size-smaller}
+Znaménko a p-hodnotu přečteme přímo; [velikost efektu]{.text-hgl-orange} čteme z predikcí.
+:::
+:::
+:::
+
+::: {.notes}
+Nepovinný snímek; při nedostatku času přeskočit. Čteme stejně jako v lekci o testování. Další řádky výstupu (dispersion parameter, deviance, Fisher scoring) jsou popsané ve skriptech. Šance a poměr šancí: jen doplňující box ve skriptech; v přednášce je neprobíráme (rozhodnutí při plánování lekce).
+:::
+
+## Co už o ochmetu víme?
 
 :::: {.layout-stack .layout-center-y}
-::: {.box-question .text-center}
-Which observation would change your conclusion?
+
+::: {.box-question}
+Které duby napadá ochmet a kolik ho na nich roste?
 :::
 
-::: {.takeaway-strip .text-center}
-`.layout-center-y` centres the short stack in normal flow without transforming its children.
+::: columns
+::: {.column width="48%"}
+::: {.panel-result}
+[Co už víme]{.panel-title}
+
+Pravděpodobnost napadení [strmě roste]{.text-hgl-indigo_velvet} s průměrem kmene: asi `r format_procenta(vec_pst_predikce[1])` u kmene o průměru `r vec_dbh_predikce[1]` cm (`r format_procenta(vec_pst_dolni[1])` až `r format_procenta(vec_pst_horni[1])`), asi `r format_procenta(vec_pst_predikce[3], 0)` u kmene o průměru `r vec_dbh_predikce[3]` cm (`r format_procenta(vec_pst_dolni[3], 0)` až `r format_procenta(vec_pst_horni[3], 0)`).
 :::
+:::
+::: {.column width="48%" .fragment}
+::: {.panel-question}
+[Co ještě nevíme]{.panel-title}
+
+- Kolik keřů ochmetu roste na napadeném kmeni?
+- Záleží i na tom, jak blízko stojí jiný napadený kmen?
+:::
+:::
+:::
+
 ::::
 
+::: {.notes}
+Návrat k hlavní otázce. Logistický model odpověděl na první polovinu (zda je kmen napaden). Druhá polovina je počet keřů a okolí kmene.
+:::
+
+# Kolik ochmetů roste na kmeni?
+
+## Na většině kmenů neroste žádný ochmet
+
+```{r}
+#| label: spocitat-cetnosti-poctu
+#| include: false
+#| warning: false
+#| message: false
+data_cetnosti_poctu <-
+  data_ochmet |>
+  dplyr::count(.data$pocet_ochmetu, name = "pocet_kmenu")
+
+vec_prumer_pocet_trid <- data_tridy_dbh$prumer_pocet
+vec_rozptyl_pocet_trid <- data_tridy_dbh$rozptyl_pocet
+pocet_trid <-
+  nrow(data_tridy_dbh)
+
+# The fragment says: mean and variance grow together up to the
+#   second-thickest class; the small thickest class has both a bit lower
+stopifnot(
+  !is.unsorted(vec_prumer_pocet_trid[seq_len(pocet_trid - 1)]),
+  !is.unsorted(vec_rozptyl_pocet_trid[seq_len(pocet_trid - 1)]),
+  which.max(vec_prumer_pocet_trid) == pocet_trid - 1
+)
+```
+
+::: columns
+::: {.column width="50%"}
+```{r}
+#| label: nakreslit-pocty-ochmetu
+#| echo: false
+#| fig-width: 5.6
+#| fig-height: 5
+#| fig-alt: !expr 'paste0("Sloupcový graf počtu kmenů podle počtu keřů ochmetu od 0 do ", max(data_ochmet$pocet_ochmetu), ". Sloupec u nuly je obrovský (", format_cz(pocet_bez_ochmetu, 0), " kmenů), ostatní jsou malé a s rostoucím počtem keřů klesají.")'
+ggplot2::ggplot(
+  data = data_cetnosti_poctu,
+  mapping = ggplot2::aes(x = factor(.data$pocet_ochmetu), y = .data$pocet_kmenu)
+) +
+  ggplot2::geom_col(fill = barva_data, width = 0.7) +
+  ggplot2::geom_text(
+    mapping = ggplot2::aes(label = format_cz(.data$pocet_kmenu, 0)),
+    vjust = -0.4,
+    size = 5.5,
+    colour = barva_reference
+  ) +
+  ggplot2::scale_y_continuous(
+    expand = ggplot2::expansion(mult = c(0, 0.1)),
+    labels = function(x) format_cz(x, 0)
+  ) +
+  ggplot2::labs(
+    x = "Počet keřů ochmetu na kmeni",
+    y = "Počet kmenů"
+  ) +
+  theme_l11
+```
+:::
+::: {.column width="48%"}
+::: {.panel-question .text-size-smaller}
+Co se děje s [rozptylem]{.text-hgl-orange} počtů, když roste jejich průměr?
+:::
+
+::: {.fragment .text-size-tiny}
+```{r}
+#| label: tabulka-prumeru-a-rozptylu
+#| echo: false
+data_tridy_dbh |>
+  dplyr::transmute(
+    `Průměr kmene` = .data$popis,
+    `Kmenů` = .data$pocet_kmenu,
+    `Průměr počtu` = format_cz(.data$prumer_pocet, 2),
+    `Rozptyl počtu` = format_cz(.data$rozptyl_pocet, 2)
+  ) |>
+  knitr::kable(align = "lrrr")
+```
+
+S průměrem kmene roste průměrný počet ochmetů [a s ním i rozptyl]{.text-hgl-orange}.
+:::
+:::
+:::
+
+::: {.notes}
+Sloupcový graf tabulky četností. Nula převažuje, vyšší počty jsou stále vzácnější. Ve třídách: kde je průměr těsně nad nulou, jsou skoro všechny hodnoty nulové a rozptyl je malý; kde je průměr vyšší, objevují se nuly i větší počty. V nejtlustší třídě (`r pocet_tluste` kmenů) jsou oba údaje o něco nižší.
+:::
+
+## Jak se rozptylují počty kolem očekávaného počtu?
+
+```{r}
+#| label: nakreslit-poissonova-rozdeleni
+#| include: false
+#| warning: false
+#| message: false
+# The three diameter classes that contain the teaching diameters; their
+#   mean counts serve as the expected counts of the example (as in the
+#   skripta, before any model is fitted)
+vec_tridy_ukazka <-
+  as.integer(
+    cut(
+      x = vec_dbh_predikce,
+      breaks = vec_hranice_trid_dbh,
+      right = FALSE,
+      include.lowest = TRUE
+    )
+  )
+
+vec_pocty_ukazka <- 0:4
+
+data_poisson_ukazka <-
+  data_tridy_dbh |>
+  dplyr::slice(vec_tridy_ukazka) |>
+  dplyr::select("popis", "prumer_pocet") |>
+  tidyr::crossing(pocet = vec_pocty_ukazka) |>
+  dplyr::mutate(
+    pst = dpois(x = .data$pocet, lambda = .data$prumer_pocet),
+    panel = factor(
+      paste0(.data$popis, ": μ = ", format_cz(.data$prumer_pocet, 2)),
+      levels = unique(
+        paste0(.data$popis, ": μ = ", format_cz(.data$prumer_pocet, 2))
+      )
+    )
+  )
+
+vec_mu_ukazka <- data_tridy_dbh$prumer_pocet[vec_tridy_ukazka]
+```
+
+```{r}
+#| label: zobrazit-poissonova-rozdeleni
+#| echo: false
+#| fig-height: 3.3
+#| fig-alt: !expr 'paste0("Tři sloupcové grafy Poissonova rozdělení pro třídy ", paste(data_tridy_dbh$popis[vec_tridy_ukazka], collapse = ", "), " s očekávaným počtem ", paste(format_cz(vec_mu_ukazka, 2), collapse = ", "), ". Při nejmenším očekávaném počtu je téměř celá pravděpodobnost u nuly, při největším jsou vidět sloupce u nuly, jedničky, dvojky i trojky.")'
+ggplot2::ggplot(
+  data = data_poisson_ukazka,
+  mapping = ggplot2::aes(x = factor(.data$pocet), y = .data$pst)
+) +
+  ggplot2::geom_col(fill = barva_model, alpha = 0.8, width = 0.6) +
+  ggplot2::facet_wrap(facets = ggplot2::vars(.data$panel), nrow = 1) +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz(x, 2)) +
+  ggplot2::labs(x = "Počet keřů ochmetu", y = "Pravděpodobnost") +
+  theme_l11
+```
+
+::: columns
+::: {.column width="58%" .text-size-smaller}
+Počty se rozptylují kolem [očekávaného počtu]{.text-hgl-indigo_velvet} μ, tedy průměrného počtu na kmenech dané tloušťky. Popisuje to [Poissonovo rozdělení]{.text-hgl-indigo_velvet}.
+:::
+::: {.column width="40%"}
+::: {.fragment .box-rule .text-size-smaller}
+Rozptyl Poissonova rozdělení [se rovná μ]{.text-hgl-orange}: čím vyšší očekávaný počet, tím víc se počty rozptylují.
+:::
+:::
+:::
+
+::: {.notes}
+Očekávané počty v panelech jsou průměrné počty ve třech třídách průměru kmene, které obsahují `r paste(vec_dbh_predikce, collapse = ", ")` cm (tabulka z minulého snímku). Výška sloupce je pravděpodobnost počtu. Pokud někdo v minulé lekci řešil úlohu navíc s brouky v zemních pastech, už Poissonovo rozdělení potkal: `rpois()` generovala náhodné počty kolem zadaného očekávaného počtu. Odkaz zpět: pravý panel snímku o třech druzích odezvy.
+:::
+
+## Co udělá přímka s počty?
+
+:::: {.layout-stack .layout-center-y}
+
+::: columns
+::: {.column width="46%"}
+```{r}
+#| label: odhadnout-primku-poctu
+#| echo: true
+# Přímka pro počet ochmetů
+#   podle průměru kmene
+mod_pocet_primka <-
+  lm(
+    formula = pocet_ochmetu ~ dbh_cm,
+    data = data_ochmet
+  )
+```
+
+Dá přímka některým kmenům [záporný počet]{.text-hgl-orange} ochmetů?
+
+::: columns
+::: {.column width="48%"}
+::: {.card-question .card-compact}
+**A)** ano
+:::
+:::
+::: {.column width="48%"}
+::: {.card-question .card-compact}
+**B)** ne
+:::
+:::
+:::
+:::
+::: {.column width="52%"}
+```{r}
+#| label: shrnout-primku-poctu
+#| include: false
+#| warning: false
+#| message: false
+vec_odhad_pocet_primka <-
+  fitted(mod_pocet_primka)
+pocet_zapornych_pocet <-
+  sum(vec_odhad_pocet_primka < 0)
+odhad_pocet_primka_min <-
+  min(vec_odhad_pocet_primka)
+
+data_residua_pocet_primka <-
+  tibble::tibble(
+    odhad = vec_odhad_pocet_primka,
+    residuum = residuals(mod_pocet_primka)
+  )
+```
+
+::: {.fragment .text-size-smaller}
+Ano: [`r pocet_zapornych_pocet` kmenům]{.text-hgl-orange}, nejméně `r format_cz_text(odhad_pocet_primka_min, 2)` keře.
+:::
+
+::: {.fragment}
+```{r}
+#| label: nakreslit-residua-primky-poctu
+#| echo: false
+#| fig-width: 5.4
+#| fig-height: 3.6
+#| fig-alt: "Graf residuí přímky pro počty proti odhadnutým hodnotám: residua tvoří šikmé řady podle celých počtů a jejich rozptyl roste zleva doprava do tvaru vějíře."
+ggplot2::ggplot(
+  data = data_residua_pocet_primka,
+  mapping = ggplot2::aes(x = .data$odhad, y = .data$residuum)
+) +
+  ggplot2::geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    colour = barva_reference
+  ) +
+  ggplot2::geom_point(colour = barva_data, alpha = 0.4, size = 1.6) +
+  ggplot2::scale_x_continuous(labels = function(x) format_cz_text(x, 1)) +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz_text(x, 0)) +
+  ggplot2::labs(x = "Odhadnutý počet ochmetů", y = "Residuum") +
+  theme_l11
+```
+
+[Residua tvoří [vějíř]{.text-hgl-orange} (heteroskedasticita). Stejné selhání jako u napadení.]{.text-size-smaller}
+:::
+:::
+:::
+
+::::
+
+::: {.notes}
+Rychlé hlasování rukou. U počtů vějíř není vada dat: přesně tuto vlastnost popisuje Poissonovo rozdělení (rozptyl roste s průměrem). Šikmé řady vznikají, protože počty jsou celá čísla.
+:::
+
+## Pomůže logaritmus počtů jako u ostrovů?
+
+```{r}
+#| label: nacist-ostrovy
+#| include: false
+#| warning: false
+#| message: false
+# Island table of the previous lesson (unchanged copy in data/)
+data_ostrovy <-
+  readr::read_csv(
+    file = here::here("data", "druhy_galapagy.csv"),
+    show_col_types = FALSE
+  )
+
+pocet_druhu_min <-
+  min(data_ostrovy$pocet_druhu)
+
+# The fragment says that no island has zero species
+stopifnot(pocet_druhu_min > 0)
+```
+
+:::: {.layout-stack .layout-center-y}
+
+[V minulé lekci jsme počty druhů na ostrovech logaritmovali. Proč ne počty ochmetů?]{.text-size-heading .text-bold}
+
+::: {.fragment}
+::: columns
+::: {.column width="38%"}
+```{r}
+#| label: ukazat-logaritmus-nuly
+#| echo: true
+log(x = 0)
+```
+:::
+::: {.column width="60%"}
+[`r format_cz(pocet_bez_ochmetu, 0)` kmenů]{.text-hgl-orange} má nulu a logaritmus nuly [není konečné číslo]{.text-hgl-orange}. Ostrovy nulu neměly: nejmenší počet druhů na ostrově byl `r pocet_druhu_min`.
+:::
+:::
+:::
+
+::::
+
+::: {.notes}
+Tier 2 – přeskočit při zpoždění. Krátká otázka, nechat odpovědět z pléna. Úpravou dat (například přičíst 1) to neřešíme; příští snímek ukáže, co se logaritmuje místo dat.
+:::
+
+## Logaritmujeme očekávaný počet, ne data
+
+```{r}
+#| label: odhadnout-poissonuv-model-skryty
+#| include: false
+#| warning: false
+#| message: false
+# Hidden fit used for the two-scale figure before the model is shown in R
+mod_pocet_skryty <-
+  glm(
+    formula = pocet_ochmetu ~ dbh_cm,
+    family = poisson,
+    data = data_ochmet
+  )
+
+data_dve_skaly_pocet <-
+  tibble::tibble(dbh_cm = data_dve_skaly$dbh_cm) |>
+  dplyr::mutate(
+    linearni_prediktor = predict(
+      object = mod_pocet_skryty,
+      newdata = data.frame(dbh_cm = .data$dbh_cm),
+      type = "link"
+    ),
+    ocekavany_pocet = exp(.data$linearni_prediktor)
+  )
+
+graf_skala_logaritmu <-
+  ggplot2::ggplot(
+    data = data_dve_skaly_pocet,
+    mapping = ggplot2::aes(x = .data$dbh_cm, y = .data$linearni_prediktor)
+  ) +
+  ggplot2::geom_line(colour = barva_model, linewidth = 1.3) +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz_text(x, 0)) +
+  ggplot2::labs(
+    title = "Škála lineárního prediktoru",
+    subtitle = " ",
+    x = "Průměr kmene (cm)",
+    y = "log(očekávaný počet)"
+  ) +
+  theme_l11 +
+  ggplot2::theme(plot.subtitle = ggplot2::element_text(size = 15))
+
+graf_skala_poctu <-
+  ggplot2::ggplot() +
+  ggplot2::geom_line(
+    data = data_dve_skaly_pocet,
+    mapping = ggplot2::aes(x = .data$dbh_cm, y = .data$ocekavany_pocet),
+    colour = barva_model,
+    linewidth = 1.3
+  ) +
+  ggplot2::geom_point(
+    data = data_tridy_dbh,
+    mapping = ggplot2::aes(x = .data$dbh_stred, y = .data$prumer_pocet),
+    colour = barva_fokus,
+    size = 4
+  ) +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz(x, 1)) +
+  ggplot2::labs(
+    title = "Škála počtu",
+    subtitle = "oranžově: průměrný počet ve třídě",
+    x = "Průměr kmene (cm)",
+    y = "Očekávaný počet ochmetů"
+  ) +
+  theme_l11 +
+  ggplot2::theme(
+    plot.subtitle = ggplot2::element_text(colour = barva_fokus, size = 15)
+  )
+```
+
+```{r}
+#| label: nakreslit-dve-skaly-poisson
+#| echo: false
+#| fig-height: 3.7
+#| fig-alt: "Dva grafy. Vlevo stoupající fialová přímka logaritmu očekávaného počtu. Vpravo stejná přímka převedená na očekávaný počet: fialová křivka těsně nad nulou u tenkých kmenů, u tlustých stoupá stále strměji; oranžové body průměrných počtů ve třídách leží blízko ní, jen bod nejtlustší třídy pod ní."
+cowplot::plot_grid(graf_skala_logaritmu, graf_skala_poctu, nrow = 1)
+```
+
+::: columns
+::: {.column width="52%" .text-size-smaller}
+Data zůstanou, jak jsou. Logaritmujeme [očekávaný počet]{.text-hgl-indigo_velvet}, který je vždy kladný. Logaritmus jako link funkce a Poissonovo rozdělení dávají [Poissonův model]{.text-hgl-indigo_velvet}.
+:::
+::: {.column width="46%"}
+::: {.box-warning .text-size-smaller}
+Minulá lekce: [logaritmus dat]{.text-hgl-orange}. Poissonův model: [logaritmus očekávaného počtu]{.text-hgl-indigo_velvet}.
+:::
+:::
+:::
+
+::: {.notes}
+Očekávaný počet je průměrný počet ochmetů na kmenech daného průměru; i u nejtenčích kmenů je kladný, jen malý. Model `log(y) ~ x` z minulé lekce popisoval průměr logaritmů dat (po převodu typickou hodnotu blízkou geometrickému průměru), Poissonův model popisuje logaritmus průměru a `exp()` z něj vrátí přímo očekávaný počet. Model s Poissonovým rozdělením a logaritmem jako link funkcí je Poissonův model (Poissonova regrese).
+:::
+
+## Poissonův model v R
+
+::: columns
+::: {.column width="52%"}
+```{r}
+#| label: odhadnout-poissonuv-model
+#| echo: true
+# Poissonův model: počet ochmetů
+#   podle průměru kmene
+mod_pocet <-
+  glm(
+    formula = pocet_ochmetu ~ dbh_cm,
+    family = poisson,
+    data = data_ochmet
+  )
+```
+:::
+::: {.column width="46%"}
+```{r}
+#| label: ukazat-koeficienty-poisson
+#| echo: true
+# Intercept a sklon
+coef(object = mod_pocet)
+```
+
+```{r}
+#| label: ulozit-koeficienty-poisson
+#| include: false
+#| warning: false
+#| message: false
+sklon_pocet <-
+  coef(mod_pocet)[["dbh_cm"]]
+```
+:::
+:::
+
+::: {.takeaway-strip .text-size-smaller}
+Stejné volání jako u logistického modelu, mění se jen `family`. Link funkce (logaritmus) se zvolí sama a sklon [`r format_cz(sklon_pocet, 3)`]{.text-hgl-indigo_velvet} leží na škále logaritmu očekávaného počtu.
+:::
+
+::: {.notes}
+Celý `summary()` je ve skriptech; má stejnou podobu jako u logistického modelu (`z value`). Kladné znaménko sklonu říká, že očekávaný počet s průměrem kmene roste. Jak rychle, ukáže převod zpět na počty.
+:::
+
+## O kolik procent víc ochmetů čekáme na kmeni tlustším o 1 cm?
+
+:::: {.layout-stack .layout-center-y}
+
+```{r}
+#| label: spocitat-nasobek-poisson
+#| include: false
+#| warning: false
+#| message: false
+interval_sklon_pocet <-
+  suppressMessages(confint(mod_pocet))["dbh_cm", ]
+nasobek_cm <-
+  exp(sklon_pocet)
+nasobek_cm_dolni <-
+  exp(interval_sklon_pocet[[1]])
+nasobek_cm_horni <-
+  exp(interval_sklon_pocet[[2]])
+```
+
+::: columns
+::: {.column width="48%"}
+::: {.panel-data .text-size-smaller}
+Sklon Poissonova modelu: [`r format_cz(sklon_pocet, 3)`]{.text-hgl-indigo_velvet} na škále log(očekávaný počet)
+:::
+
+::: columns
+::: {.column width="48%"}
+::: {.card-question .card-compact .text-size-smaller}
+**A)** o `r format_cz(sklon_pocet, 3)` ochmetu víc
+:::
+::: {.card-question .card-compact .text-size-smaller}
+**C)** asi o `r format_cz(100 * (nasobek_cm - 1), 0)` % víc
+:::
+:::
+::: {.column width="48%"}
+::: {.card-question .card-compact .text-size-smaller}
+**B)** o `r format_cz(100 * sklon_pocet, 1)` % víc
+:::
+::: {.card-question .card-compact .text-size-smaller}
+**D)** `r format_cz(sklon_pocet, 3)`krát víc
+:::
+:::
+:::
+:::
+::: {.column width="50%" .fragment}
+```{r}
+#| label: interval-nasobku-poisson
+#| echo: true
+#| message: false
+#| class-output: text-size-tiny
+# Násobek očekávaného počtu na 1 cm
+exp(x = coef(object = mod_pocet))
+
+# A jeho 95% interval spolehlivosti
+exp(x = confint(object = mod_pocet))
+```
+
+[exp(`r format_cz(sklon_pocet, 3)`) = [`r format_cz(nasobek_cm, 3)`]{.text-hgl-indigo_velvet}: asi o `r format_cz(100 * (nasobek_cm - 1), 0)` % víc na každý centimetr (95% interval `r format_cz(100 * (nasobek_cm_dolni - 1), 0)` až `r format_cz(100 * (nasobek_cm_horni - 1), 0)` %).]{.text-size-smaller}
+:::
+:::
+
+::: {.fragment .takeaway-strip .text-size-smaller}
+Stejné pravidlo jako u ostrovů: na logaritmické škále se ze sklonu stane [násobek]{.text-hgl-indigo_velvet}.
+:::
+
+::::
+
+::: {.notes}
+Hlasování rukou; správně je C. B je častá chyba: pro malé sklony je `exp(b)` − 1 přibližně b, ale ne přesně. Odkaz na první otázku kvízu (ostrov stokrát větší). Řádek `(Intercept)` čteme opatrně: `exp()` interceptu je očekávaný počet pro kmen o průměru 0 cm, který neexistuje.
+:::
+
+## Kolikrát víc ochmetů čekáme na kmeni tlustším o `r diff(vec_dbh_predikce)[1]` cm?
+
+```{r}
+#| label: spocitat-nasobek-deset-cm
+#| include: false
+#| warning: false
+#| message: false
+# Teaching input: the same 10 cm step as between the teaching diameters
+prirustek_cm <-
+  diff(vec_dbh_predikce)[1]
+
+procenta_na_cm <-
+  round(100 * (nasobek_cm - 1))
+nasobek_prirustek <- nasobek_cm^prirustek_cm
+nasobek_prirustek_scitani <- 1 + prirustek_cm * (nasobek_cm - 1)
+
+data_schody_nasobku <-
+  tidyr::crossing(
+    krok = 0:prirustek_cm,
+    zpusob = factor(
+      c("násobení", "sčítání"),
+      levels = c("násobení", "sčítání")
+    )
+  ) |>
+  dplyr::mutate(
+    nasobek = dplyr::if_else(
+      condition = .data$zpusob == "násobení",
+      true = nasobek_cm^.data$krok,
+      false = 1 + .data$krok * (nasobek_cm - 1)
+    )
+  )
+```
+
+::: {.layout-grid-2}
+::: {.card-question .card-compact}
+**A)** o `r prirustek_cm * procenta_na_cm` % víc (`r prirustek_cm` × `r procenta_na_cm` %)
+:::
+::: {.card-question .card-compact}
+**B)** [asi `r format_cz(nasobek_prirustek, 1)`krát víc]{.rn-circle-orange}
+:::
+::: {.card-question .card-compact}
+**C)** o `r format_cz(prirustek_cm * sklon_pocet, 1)` ochmetu víc
+:::
+::: {.card-question .card-compact}
+**D)** asi `r format_cz(nasobek_cm, 2)`krát víc
+:::
+:::
+
+::: {.panel-olive .text-size-smaller}
+Přesvědčte souseda, proč jste vybrali svoji možnost.
+:::
+
+::: {.fragment}
+```{r}
+#| label: nakreslit-schody-nasobku
+#| echo: false
+#| fig-width: 10
+#| fig-height: 2.6
+#| fig-alt: !expr 'paste0("Dvě řady sloupců pro ", prirustek_cm, " kroků po 1 cm. Fialové sloupce se v každém kroku násobí ", format_cz(nasobek_cm, 3), " a dorostou na ", format_cz(nasobek_prirustek, 2), ". Šedé sloupce v každém kroku přičtou stejný kus a dorostou jen na ", format_cz(nasobek_prirustek_scitani, 2), ".")'
+ggplot2::ggplot(
+  data = data_schody_nasobku,
+  mapping = ggplot2::aes(x = .data$krok, y = .data$nasobek, fill = .data$zpusob)
+) +
+  ggplot2::geom_col(
+    position = ggplot2::position_dodge(width = 0.8),
+    width = 0.75
+  ) +
+  ggplot2::scale_fill_manual(
+    values = c("násobení" = barva_model, "sčítání" = barva_data),
+    labels = c(
+      paste0("× ", format_cz(nasobek_cm, 3), " za každý cm"),
+      paste0("+ ", procenta_na_cm, " % za každý cm")
+    ),
+    name = NULL
+  ) +
+  ggplot2::scale_x_continuous(breaks = 0:prirustek_cm) +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz(x, 0)) +
+  ggplot2::labs(x = "Přírůstek průměru (cm)", y = "Násobek") +
+  theme_l11 +
+  ggplot2::theme(
+    legend.position = "inside",
+    legend.position.inside = c(0.2, 0.75),
+    legend.text = ggplot2::element_text(size = 14)
+  )
+```
+
+[`r format_cz(nasobek_cm, 3)`^`r prirustek_cm`^ = [`r format_cz(nasobek_prirustek, 2)`]{.text-hgl-indigo_velvet}: násobky za každý centimetr se [násobí]{.text-hgl-indigo_velvet}, nesčítají.]{.text-size-smaller}
+:::
+
+::: {.notes}
+Dvojice, pak zakroužkovat B. A sčítá procenta (dalo by `r format_cz(nasobek_prirustek_scitani, 1)`krát); C čte sklon jako přírůstek počtu; D je násobek jen pro 1 cm. Stejný výsledek dá exp(`r prirustek_cm` × `r format_cz(sklon_pocet, 3)`).
+:::
+
+## Kolik ochmetů čekáme na kmeni o průměru `r vec_dbh_predikce[1]`, `r vec_dbh_predikce[2]` a `r vec_dbh_predikce[3]` cm?
+
+```{r}
+#| label: predikovat-pocet
+#| include: false
+#| warning: false
+#| message: false
+predikce_pocet <-
+  predict(
+    object = mod_pocet,
+    newdata = data.frame(dbh_cm = vec_dbh_predikce),
+    type = "response",
+    se.fit = TRUE
+  )
+
+vec_mu_predikce <-
+  unname(predikce_pocet$fit)
+vec_mu_dolni <- vec_mu_predikce - 1.96 * unname(predikce_pocet$se.fit)
+vec_mu_horni <- vec_mu_predikce + 1.96 * unname(predikce_pocet$se.fit)
+
+predikce_pocet_rada <-
+  predict(
+    object = mod_pocet,
+    newdata = data.frame(dbh_cm = data_dve_skaly$dbh_cm),
+    type = "response",
+    se.fit = TRUE
+  )
+
+data_krivka_pocet <-
+  tibble::tibble(
+    dbh_cm = data_dve_skaly$dbh_cm,
+    mu = unname(predikce_pocet_rada$fit),
+    dolni = mu - 1.96 * unname(predikce_pocet_rada$se.fit),
+    horni = mu + 1.96 * unname(predikce_pocet_rada$se.fit)
+  )
+
+data_ucebni_kmeny_pocet <-
+  tibble::tibble(
+    dbh_cm = vec_dbh_predikce,
+    mu = vec_mu_predikce,
+    barva = vec_barvy_dbh
+  )
+```
+
+::: columns
+::: {.column width="62%"}
+```{r}
+#| label: nakreslit-krivku-poctu
+#| echo: false
+#| fig-width: 7
+#| fig-height: 5.3
+#| fig-alt: !expr 'paste0("Šedé body kmenů ve vodorovných řadách podle počtu keřů, většina u nuly. Fialová křivka očekávaného počtu s pásem spolehlivosti stoupá stále strměji; fialové body na ní značí kmeny o průměru ", paste(vec_dbh_predikce, collapse = ", "), " cm. Oranžové body průměrných počtů ve třídách leží blízko křivky, jen bod nejtlustší třídy pod ní.")'
+ggplot2::ggplot() +
+  ggplot2::geom_point(
+    data = data_ochmet_tridy,
+    mapping = ggplot2::aes(x = .data$dbh_jit, y = .data$pocet_jit),
+    colour = barva_data,
+    alpha = 0.3,
+    size = 1.3
+  ) +
+  ggplot2::geom_ribbon(
+    data = data_krivka_pocet,
+    mapping = ggplot2::aes(
+      x = .data$dbh_cm,
+      ymin = .data$dolni,
+      ymax = .data$horni
+    ),
+    fill = barva_model,
+    alpha = 0.22
+  ) +
+  ggplot2::geom_line(
+    data = data_krivka_pocet,
+    mapping = ggplot2::aes(x = .data$dbh_cm, y = .data$mu),
+    colour = barva_model,
+    linewidth = 1.3
+  ) +
+  ggplot2::geom_point(
+    data = data_tridy_dbh,
+    mapping = ggplot2::aes(x = .data$dbh_stred, y = .data$prumer_pocet),
+    colour = barva_fokus,
+    size = 4.2
+  ) +
+  ggplot2::geom_point(
+    data = data_ucebni_kmeny_pocet,
+    mapping = ggplot2::aes(x = .data$dbh_cm, y = .data$mu, fill = .data$barva),
+    shape = 21,
+    colour = "white",
+    size = 5,
+    stroke = 1
+  ) +
+  ggplot2::geom_text(
+    data = data_tridy_dbh,
+    mapping = ggplot2::aes(
+      x = (.data$hranice_dolni + .data$hranice_horni) / 2,
+      y = max(data_ochmet$pocet_ochmetu) + 0.8,
+      label = paste0("n = ", .data$pocet_kmenu)
+    ),
+    size = 5,
+    colour = barva_reference
+  ) +
+  ggplot2::scale_fill_identity() +
+  ggplot2::scale_y_continuous(breaks = 0:max(data_ochmet$pocet_ochmetu)) +
+  ggplot2::labs(
+    subtitle = "oranžově: průměrný počet ve třídě",
+    x = "Průměr kmene (cm)",
+    y = "Počet keřů ochmetu"
+  ) +
+  theme_l11 +
+  ggplot2::theme(
+    plot.subtitle = ggplot2::element_text(colour = barva_fokus, size = 15)
+  )
+```
+:::
+::: {.column width="36%"}
+<br>
+
+::: {.fragment}
+::: {.text-size-smaller}
+| Průměr | Na kmen | Na 100 kmenů |
+|---|---|---|
+| `r vec_dbh_predikce[1]` cm | `r format_cz(vec_mu_predikce[1], 2)` | asi `r format_cz(100 * vec_mu_predikce[1], 0)` |
+| `r vec_dbh_predikce[2]` cm | `r format_cz(vec_mu_predikce[2], 2)` | asi `r format_cz(100 * vec_mu_predikce[2], 0)` |
+| `r vec_dbh_predikce[3]` cm | `r format_cz(vec_mu_predikce[3], 2)` | asi `r format_cz(100 * vec_mu_predikce[3], 0)` |
+:::
+
+[Malá čísla čteme snáz [na sto kmenů]{.text-hgl-indigo_velvet}.]{.text-size-smaller}
+:::
+:::
+:::
+
+::: {.notes}
+Predikce a pás jako u logistického modelu: `predict(type = "response", se.fit = TRUE)`, odhad ± 1,96 standardní chyby. 95% intervaly: `r vec_dbh_predikce[1]` cm `r format_cz(vec_mu_dolni[1], 3)` až `r format_cz(vec_mu_horni[1], 3)`; `r vec_dbh_predikce[2]` cm `r format_cz(vec_mu_dolni[2], 3)` až `r format_cz(vec_mu_horni[2], 3)`; `r vec_dbh_predikce[3]` cm `r format_cz(vec_mu_dolni[3], 3)` až `r format_cz(vec_mu_horni[3], 3)`. Kód je ve skriptech.
+:::
+
+# Odpovídá model datům?
+
+## Proč u těchto modelů nekontrolujeme normalitu residuí?
+
+```{r}
+#| label: zobrazit-male-schema-odezvy
+#| echo: false
+#| fig-height: 2.2
+#| fig-alt: "Zmenšená trojice schémat z úvodu: zvonovitá křivka měření, dva sloupce ano/ne a sloupce počtů."
+# Reprise of the opening panels: the y-axis titles are left out and the
+#   count title is shortened, so that all three fit at this height
+theme_schema_male <-
+  ggplot2::theme(
+    legend.position = "none",
+    axis.title.y = ggplot2::element_blank(),
+    plot.title = ggplot2::element_text(size = 14)
+  )
+
+cowplot::plot_grid(
+  graf_schema_spojita +
+    theme_schema_male,
+  graf_schema_binarni +
+    theme_schema_male,
+  graf_schema_pocet +
+    ggplot2::labs(title = "Početní odezva") +
+    theme_schema_male,
+  nrow = 1
+)
+```
+
+::: {.panel-question .text-size-smaller}
+Mají residua modelu pro 0/1 nebo pro počty vypadat jako [normální rozdělení]{.text-hgl-orange}?
+:::
+
+::: {.fragment .text-size-smaller}
+Ne: odezva normální [není už ze své podstaty]{.text-hgl-orange}.
+:::
+
+::: {.fragment .panel-result .text-size-smaller}
+[Místo toho se ptáme]{.panel-title}
+
+1. Sedí odhady na pozorované [podíly a počty]{.text-hgl-orange}?
+2. Neřídí výsledek [jeden kmen]{.text-hgl-orange}?
+:::
+
+::: {.notes}
+Tier 2 – přeskočit při zpoždění. Rychlá otázka. Grafy rozdělení odezvy kolem křivek (mince, Poissonovy pruhy) ukázaly, jak si tyto modely rozptyl představují. Diagnostika modelu se nevynechává, jen se ptá jinak. Histogram ani Q–Q graf residuí tu nemají s čím rozumným porovnávat.
+:::
+
+## Sedí očekávané podíly napadených kmenů?
+
+```{r}
+#| label: porovnat-napadeni-s-modelem
+#| include: false
+#| warning: false
+#| message: false
+data_porovnani_napadeni <-
+  data_ochmet_tridy |>
+  dplyr::mutate(pst_model = fitted(mod_napaden)) |>
+  dplyr::group_by(.data$trida_dbh) |>
+  dplyr::summarise(
+    pozorovano = sum(.data$napaden),
+    ocekavano = sum(.data$pst_model),
+    podil_ocekavany = mean(.data$pst_model),
+    dbh_stred = mean(.data$dbh_cm),
+    .groups = "drop"
+  )
+
+vec_rozdil_napadeni <-
+  data_porovnani_napadeni$pozorovano - data_porovnani_napadeni$ocekavano
+i_rozdil_max <-
+  which.max(abs(vec_rozdil_napadeni))
+popis_rozdil_max <- data_tridy_dbh$popis[i_rozdil_max]
+pozorovano_rozdil_max <- data_porovnani_napadeni$pozorovano[i_rozdil_max]
+ocekavano_rozdil_max <- data_porovnani_napadeni$ocekavano[i_rozdil_max]
+rozdil_ostatni_max <-
+  max(abs(vec_rozdil_napadeni[-i_rozdil_max]))
+
+# On the share scale of the figure the thickest class shows the largest gap
+data_podily_napadeni <-
+  data_ochmet_tridy |>
+  dplyr::group_by(.data$trida_dbh) |>
+  dplyr::summarise(
+    podil_pozorovany = mean(.data$napaden),
+    .groups = "drop"
+  )
+vec_rozdil_podilu <-
+  data_podily_napadeni$podil_pozorovany -
+  data_porovnani_napadeni$podil_ocekavany
+podil_tluste_pozorovany <-
+  dplyr::last(data_podily_napadeni$podil_pozorovany)
+podil_tluste_ocekavany <-
+  dplyr::last(data_porovnani_napadeni$podil_ocekavany)
+
+# The fragment says: the largest difference is an underestimate in a middle
+#   class and the model slightly overestimates every other class
+stopifnot(
+  vec_rozdil_napadeni[i_rozdil_max] > 0,
+  i_rozdil_max > 1,
+  i_rozdil_max < length(vec_rozdil_napadeni),
+  all(vec_rozdil_napadeni[-i_rozdil_max] < 0),
+  which.max(abs(vec_rozdil_podilu)) == length(vec_rozdil_podilu),
+  dplyr::last(vec_rozdil_podilu) < 0
+)
+```
+
+::: columns
+::: {.column width="62%"}
+```{r}
+#| label: nakreslit-porovnani-napadeni
+#| echo: false
+#| fig-width: 7
+#| fig-height: 5.4
+#| fig-alt: "Stejný graf kmenů s fialovou logistickou křivkou. V každé třídě leží oranžový bod pozorovaného podílu napadených a fialový kosočtverec podílu, který čeká model; dvojice leží většinou blízko sebe. V jedné ze středních tříd leží pozorovaný podíl zřetelně nad očekávaným, v nejtlustší třídě zřetelně pod ním a v ostatních mírně pod ním."
+graf_kotva_zaklad +
+  ggplot2::geom_line(
+    data = data_pas_napaden,
+    mapping = ggplot2::aes(x = .data$dbh_cm, y = .data$pst),
+    colour = barva_model,
+    linewidth = 1.1
+  ) +
+  ggplot2::geom_point(
+    data = data_porovnani_napadeni,
+    mapping = ggplot2::aes(x = .data$dbh_stred, y = .data$podil_ocekavany),
+    shape = 18,
+    size = 6,
+    colour = barva_model
+  ) +
+  list_vrstvy_podilu
+```
+:::
+::: {.column width="36%"}
+[[Oranžový bod]{.text-hgl-orange}: pozorovaný podíl ve třídě; [fialový kosočtverec]{.text-hgl-indigo_velvet}: podíl, který čeká model.]{.text-size-smaller}
+
+::: {.panel-olive .text-size-smaller}
+**Ve dvojici:** Leží pozorované podíly soustavně nad křivkou, nebo pod ní? Tvoří [oblouk]{.text-hgl-orange} jako residua přímky pro výšku stromů?
+:::
+
+::: {.fragment .text-size-smaller}
+Nejvíc se liší třída `r popis_rozdil_max`: napadeno [`r pozorovano_rozdil_max`]{.text-hgl-orange} kmenů, model čeká [`r format_cz(ocekavano_rozdil_max, 1)`]{.text-hgl-indigo_velvet}. Jinde model mírně přeceňuje, nejvýš o `r format_cz(rozdil_ostatni_max, 1)` kmene. Podíly se nejvíc liší v nejtlustší třídě (`r format_cz(podil_tluste_pozorovany, 2)` proti `r format_cz(podil_tluste_ocekavany, 2)`), ta má ale jen `r pocet_tluste` kmenů.
+:::
+
+::: {.fragment .takeaway-strip .text-size-smaller}
+Jen [slabý oblouk]{.text-hgl-orange}: hlavní trend model zachycuje.
+:::
+:::
+:::
+
+::: {.notes}
+Očekávaný počet napadených ve třídě je součet odhadnutých pravděpodobností jejích kmenů (kód ve skriptech). K oblouku přispívá i nejtlustší třída s jen `r pocet_tluste` kmeny. Je to hrubá kontrola: s menším počtem kmenů by odhalila jen velké nesoulady. Oblouk v residuích stromů známe z lekcí o porovnávání modelů a o transformacích.
+:::
+
+## Kolik kmenů s jedním, dvěma a více ochmety model očekává?
+
+:::: {.layout-stack .layout-center-y}
+
+```{r}
+#| label: porovnat-pocty-s-modelem
+#| include: false
+#| warning: false
+#| message: false
+vec_mu_kmeny <-
+  fitted(mod_pocet)
+
+ocek_0 <-
+  sum(dpois(x = 0, lambda = vec_mu_kmeny))
+ocek_1 <-
+  sum(dpois(x = 1, lambda = vec_mu_kmeny))
+ocek_2 <-
+  sum(dpois(x = 2, lambda = vec_mu_kmeny))
+ocek_3 <- pocet_kmenu - ocek_0 - ocek_1 - ocek_2
+
+poz_1 <-
+  sum(data_ochmet$pocet_ochmetu == 1)
+poz_2 <-
+  sum(data_ochmet$pocet_ochmetu == 2)
+poz_3 <-
+  sum(data_ochmet$pocet_ochmetu >= 3)
+
+data_porovnani_poctu <-
+  tibble::tibble(
+    kategorie = factor(
+      c("0", "1", "2", "3 a víc"),
+      levels = c("0", "1", "2", "3 a víc")
+    ),
+    pozorovano = c(pocet_bez_ochmetu, poz_1, poz_2, poz_3),
+    ocekavano = c(ocek_0, ocek_1, ocek_2, ocek_3)
+  ) |>
+  dplyr::mutate(
+    rozdil = .data$pozorovano - .data$ocekavano,
+    popisek = dplyr::if_else(
+      .data$rozdil > 0,
+      paste0("+", format_cz(.data$rozdil, 0)),
+      format_cz_text(.data$rozdil, 0)
+    )
+  )
+
+# The text says: too many stems without mistletoe and with three or more,
+#   too few with a single mistletoe
+stopifnot(
+  pocet_bez_ochmetu > ocek_0,
+  poz_1 < ocek_1,
+  poz_3 > ocek_3
+)
+
+graf_rozdil_poctu <-
+  ggplot2::ggplot(
+    data = data_porovnani_poctu,
+    mapping = ggplot2::aes(x = .data$kategorie, y = .data$rozdil)
+  ) +
+  ggplot2::geom_col(fill = barva_fokus, width = 0.6) +
+  ggplot2::geom_hline(yintercept = 0, colour = barva_reference) +
+  ggplot2::geom_text(
+    mapping = ggplot2::aes(
+      label = .data$popisek,
+      vjust = dplyr::if_else(.data$rozdil > 0, -0.5, 1.4)
+    ),
+    size = 6,
+    colour = barva_reference
+  ) +
+  ggplot2::scale_y_continuous(
+    labels = function(x) format_cz_text(x, 0),
+    expand = ggplot2::expansion(mult = 0.2)
+  ) +
+  ggplot2::labs(
+    x = "Počet keřů ochmetu na kmeni",
+    y = "Pozorováno minus\nočekáváno (kmenů)"
+  ) +
+  theme_l11
+
+ggplot2::ggsave(
+  filename = here::here(path_materials, "ochmet_rozdil_poctu.png"),
+  plot = graf_rozdil_poctu,
+  width = 6,
+  height = 4,
+  dpi = 110,
+  bg = biostat_background_color
+)
+```
+
+Kde se Poissonův model splete [nejvíc]{.text-hgl-orange}?
+
+::: columns
+::: {.column width="32%"}
+::: {.card-question .card-compact}
+**A)** kmeny bez ochmetu
+:::
+:::
+::: {.column width="32%"}
+::: {.card-question .card-compact}
+**B)** kmeny s jedním keřem
+:::
+:::
+::: {.column width="32%"}
+::: {.card-question .card-compact}
+**C)** kmeny se třemi a více keři
+:::
+:::
+:::
+
+::: {.fragment}
+::: columns
+::: {.column width="52%"}
+```{r}
+#| label: zobrazit-rozdil-poctu
+#| echo: false
+#| out-width: "100%"
+#| fig-alt: "Oranžové sloupce rozdílu mezi pozorovaným a očekávaným počtem kmenů. U kmenů bez ochmetu a se třemi a více keři jsou sloupce nad nulou, u kmenů s jedním keřem výrazně pod nulou, u dvou keřů téměř nula."
+include_local_figure("ochmet_rozdil_poctu.png")
+```
+:::
+::: {.column width="46%" .text-size-smaller}
+<br>
+
+S jedním keřem je jen [`r poz_1` kmenů]{.text-hgl-orange}, model jich čeká `r format_cz(ocek_1, 0)`. Se třemi a více keři je jich [`r poz_3`]{.text-hgl-orange}, model čeká `r format_cz(ocek_3, 0)`.
+
+Ochmet buď neroste vůbec, nebo [ve shlucích]{.text-hgl-orange}.
+:::
+:::
+:::
+
+::::
+
+::: {.notes}
+Nejdřív hlasování rukou. Model se nesplete v průměru, ale v tom, jak se počty rozkládají. Kmenů bez ochmetu je `r format_cz(pocet_bez_ochmetu, 0)`, model čeká `r format_cz(ocek_0, 0)`. Očekávané počty kmenů jsou součty Poissonových pravděpodobností přes všechny kmeny (kód ve skriptech). Data ukazují shlukování, ne jeho příčinu.
+:::
+
+## Proč ochmet roste ve shlucích?
+
+::: columns
+::: {.column width="46%"}
+```{r}
+#| label: zobrazit-ochmet-drozd
+#| echo: false
+#| out-width: "100%"
+#| fig-alt: !expr 'if (file.exists(here::here(path_materials, "ochmet_drozd_shluky.png"))) "Drozd brávník zobe žluté bobule ochmetu v koruně dubu; na okolních větvičkách ulpívají lepkavá semena a v jedné koruně je několik keřů těsně u sebe, v sousední koruně žádný." else "Oranžové sloupce rozdílu mezi pozorovaným a očekávaným počtem kmenů: víc kmenů bez ochmetu a se třemi a více keři, méně s jedním keřem, než čeká model."'
+# G3; until it exists, the clumping evidence of the earlier slide stands in
+include_optional_figure(
+  data_source = "ochmet_drozd_shluky.png",
+  fallback = "ochmet_rozdil_poctu.png"
+)
+```
+
+[`r ai_disclosure("ochmet_drozd_shluky.png")`]{.text-size-tiny .text-right}
+:::
+::: {.column width="52%"}
+::: {.panel-note .text-size-smaller}
+[Možné vysvětlení, data ho nedokazují]{.panel-title}
+
+- drozdi se vracejí k plodícím keřům a semena nechávají ve stejné koruně;
+- z napadené větve se ochmet šíří na sousední větve.
+:::
+
+::: {.fragment .text-size-smaller}
+Šíří-li se ochmet od napadených kmenů, měl by být častější [blízko nich]{.text-hgl-orange}. To prověříme vzdáleností k nejbližšímu napadenému kmeni.
+:::
+:::
+:::
+
+::: {.notes}
+Ilustrace: drozd brávník se krmí na plodícím keři a lepkavá semena zanechá na větvích téže koruny; vedlejší koruna zůstane bez ochmetu. Je to jen možný mechanismus.
+:::
+
+## Ovlivňuje některý kmen model výrazně?
+
+```{r}
+#| label: spocitat-cookovu-vzdalenost
+#| include: false
+#| warning: false
+#| message: false
+vec_cook_pocet <-
+  cooks.distance(mod_pocet)
+radek_cook_max <-
+  which.max(vec_cook_pocet)
+dbh_cook_max <- data_ochmet$dbh_cm[radek_cook_max]
+pocet_cook_max <- data_ochmet$pocet_ochmetu[radek_cook_max]
+hranice_cook <- 4 / pocet_kmenu
+pocet_nad_hranici <-
+  sum(vec_cook_pocet > hranice_cook)
+
+mod_pocet_bez <-
+  update(mod_pocet, data = data_ochmet[-radek_cook_max, ])
+nasobek_cm_bez <-
+  exp(coef(mod_pocet_bez)[["dbh_cm"]])
+
+# The slide says: the largest value belongs to the thickest stem, which
+#   carries no mistletoe
+stopifnot(
+  dbh_cook_max == max(data_ochmet$dbh_cm),
+  pocet_cook_max == 0
+)
+
+data_cook_pocet <-
+  tibble::tibble(
+    poradi = seq_along(vec_cook_pocet),
+    cook = unname(vec_cook_pocet)
+  )
+```
+
+::: columns
+::: {.column width="60%"}
+```{r}
+#| label: nakreslit-cookovu-vzdalenost
+#| echo: false
+#| fig-width: 6.8
+#| fig-height: 4.8
+#| fig-alt: !expr 'paste0("Svislé šedé čárky Cookovy vzdálenosti všech ", format_cz(pocet_kmenu, 0), " kmenů v pořadí tabulky a vodorovná čárkovaná čára 4/n těsně nad nulou. Mnoho čárek čáru přesahuje; nejvyšší čárka, oranžově označená, patří nejtlustšímu kmeni.")'
+ggplot2::ggplot(
+  data = data_cook_pocet,
+  mapping = ggplot2::aes(x = .data$poradi, y = .data$cook)
+) +
+  ggplot2::geom_segment(
+    mapping = ggplot2::aes(xend = .data$poradi, yend = 0),
+    colour = barva_data,
+    linewidth = 0.5
+  ) +
+  ggplot2::geom_hline(
+    yintercept = hranice_cook,
+    linetype = "dashed",
+    colour = barva_reference
+  ) +
+  ggplot2::geom_point(
+    data = dplyr::slice(data_cook_pocet, radek_cook_max),
+    colour = barva_fokus,
+    size = 4
+  ) +
+  ggplot2::scale_x_continuous(labels = function(x) format_cz(x, 0)) +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz(x, 1)) +
+  ggplot2::labs(x = "Pořadí kmene v tabulce", y = "Cookova vzdálenost") +
+  theme_l11
+```
+:::
+::: {.column width="38%" .text-size-smaller}
+<br>
+
+Funkce `cooks.distance()` funguje i pro `glm()`.
+
+::: {.fragment}
+Největší hodnota patří [nejtlustšímu kmeni]{.text-hgl-orange} (`r dbh_cook_max` cm) bez ochmetu. Bez něj by se násobek na 1 cm změnil z `r format_cz(nasobek_cm, 3)` na `r format_cz(nasobek_cm_bez, 3)`: závěr stejný.
+:::
+
+::: {.fragment}
+Čáru 4/n přesahuje `r pocet_nad_hranici` kmenů: je to [ukazatel, kam se dívat]{.text-hgl-indigo_velvet}, ne pravidlo pro vyřazení.
+:::
+:::
+:::
+
+::: {.notes}
+Nepovinný snímek; při nedostatku času přeskočit. Vzdálenost od napadeného kmene, slíbená na minulém snímku, přijde v další části. Model u tak tlustého kmene čeká několik keřů, a kmen bez ochmetu proto křivku stahuje dolů. Kmen je skutečný a v datech zůstane; vlivná pozorování nevynecháváme jen proto, že jsou vlivná. Při `r format_cz(pocet_kmenu, 0)` kmenech leží čára 4/n velmi nízko (`r format_cz(hranice_cook, 4)`).
+:::
+
+# Záleží i na vzdálenosti od napadeného kmene?
+
+## Jak daleko je to k nejbližšímu napadenému kmeni?
+
+:::: {.layout-stack .layout-center-y}
+
+```{r}
+#| label: spocitat-podil-podle-vzdalenosti
+#| include: false
+#| warning: false
+#| message: false
+# Teaching input: boundaries of the distance classes (m), as in the skripta
+vec_hranice_trid_vzdalenost <-
+  c(0, 1, 2, 4, 8, 12, 19)
+
+stopifnot(max(data_ochmet$vzdalenost_napadeny_m) < 19)
+
+data_tridy_vzdalenost <-
+  data_ochmet |>
+  dplyr::mutate(
+    trida_vzdalenost = cut(
+      x = .data$vzdalenost_napadeny_m,
+      breaks = vec_hranice_trid_vzdalenost,
+      right = FALSE
+    )
+  ) |>
+  dplyr::group_by(.data$trida_vzdalenost) |>
+  dplyr::summarise(
+    pocet_kmenu = dplyr::n(),
+    podil_napadenych = mean(.data$napaden),
+    vzdalenost_stred = exp(mean(log(.data$vzdalenost_napadeny_m))),
+    .groups = "drop"
+  )
+
+podil_do_1_m <-
+  dplyr::first(data_tridy_vzdalenost$podil_napadenych)
+podil_dal_min <-
+  min(data_tridy_vzdalenost$podil_napadenych[-1])
+podil_dal_max <-
+  max(data_tridy_vzdalenost$podil_napadenych[-1])
+
+korelace_prediktoru <-
+  cor(
+    x = data_ochmet$dbh_cm,
+    y = log(data_ochmet$vzdalenost_napadeny_m)
+  )
+```
+
+::: columns
+::: {.column width="42%"}
+::: {.box-question}
+Jsou kmeny, které stojí [blízko napadeného kmene]{.text-hgl-orange}, napadené častěji?
+:::
+
+::: columns
+::: {.column width="48%"}
+::: {.card-question .card-compact}
+**A)** ano
+:::
+:::
+::: {.column width="48%"}
+::: {.card-question .card-compact}
+**B)** ne
+:::
+:::
+:::
+
+::: {.fragment fragment-index=1 .text-size-smaller}
+Blíž než `r vec_hranice_trid_vzdalenost[2]` m je napadeno [`r format_procenta(podil_do_1_m, 0)`]{.text-hgl-orange} kmenů, dál jen `r format_procenta(podil_dal_min, 0)` až `r format_procenta(podil_dal_max, 0)`. Vzdálenost proto logaritmujeme: rozhodují [násobky]{.text-hgl-indigo_velvet}, ne metry.
+:::
+
+::: {.fragment fragment-index=2 .text-size-smaller}
+Korelace s průměrem kmene je jen [`r format_cz_text(korelace_prediktoru, 2)`]{.text-hgl-indigo_velvet}: prediktory se navzájem nezastoupí.
+:::
+:::
+::: {.column width="56%" .fragment fragment-index=1}
+```{r}
+#| label: nakreslit-podil-podle-vzdalenosti
+#| echo: false
+#| fig-width: 6.4
+#| fig-height: 5
+#| fig-alt: !expr 'paste0("Šedé body kmenů ve dvou řadách u nuly a u jedničky proti vzdálenosti k nejbližšímu napadenému kmeni na logaritmické ose. Oranžový bod podílu napadených pro kmeny blíž než 1 m leží vysoko (", format_procenta(podil_do_1_m, 0), "), ostatní oranžové body leží nízko. Čísla nad body jsou počty kmenů ve třídách.")'
+ggplot2::ggplot() +
+  ggplot2::geom_point(
+    data = data_ochmet_tridy,
+    mapping = ggplot2::aes(
+      x = .data$vzdalenost_napadeny_m,
+      y = .data$napaden_jit
+    ),
+    colour = barva_data,
+    alpha = 0.3,
+    size = 1.3
+  ) +
+  ggplot2::geom_point(
+    data = data_tridy_vzdalenost,
+    mapping = ggplot2::aes(
+      x = .data$vzdalenost_stred,
+      y = .data$podil_napadenych
+    ),
+    colour = barva_fokus,
+    size = 4.5
+  ) +
+  ggplot2::geom_text(
+    data = data_tridy_vzdalenost,
+    mapping = ggplot2::aes(
+      x = .data$vzdalenost_stred,
+      y = .data$podil_napadenych + 0.09,
+      label = .data$pocet_kmenu
+    ),
+    size = 5,
+    colour = barva_reference
+  ) +
+  ggplot2::scale_x_log10(
+    breaks = c(0.5, 1, 2, 4, 8, 16),
+    labels = function(x) sub(",0$", "", format_cz(x, 1))
+  ) +
+  ggplot2::scale_y_continuous(
+    breaks = seq(from = 0, to = 1, by = 0.25),
+    labels = function(x) format_cz(x, 2)
+  ) +
+  ggplot2::labs(
+    x = "Vzdálenost k napadenému kmeni (m, log. osa)",
+    y = "Napadení / podíl napadených"
+  ) +
+  theme_l11
+```
+:::
+:::
+
+::::
+
+::: {.notes}
+Nejdřív hlasování rukou. Semena roznášejí ptáci: drozd se nakrmí na jednom keři a semena nechá na větvích nedaleko. Vzdálenost je vzdálenost k nejbližšímu jinému napadenému kmeni. Zdvojnásobení z 1 na 2 m znamená po logaritmu stejnou změnu jako z 8 na 16 m (minulá lekce). Prediktor logaritmovat smíme, vzdálenost je všude kladná. Korelaci prediktorů kontrolujeme jako v lekci o více prediktorech.
+:::
+
+## Který model popisuje napadení nejlépe?
+
+:::: {.layout-stack .layout-center-y}
+
+```{r}
+#| label: porovnat-modely-napadeni
+#| include: false
+#| warning: false
+#| message: false
+mod_napaden_nulovy <-
+  glm(formula = napaden ~ 1, family = binomial, data = data_ochmet)
+mod_napaden_jen_vzdalenost <-
+  glm(
+    formula = napaden ~ log(vzdalenost_napadeny_m),
+    family = binomial,
+    data = data_ochmet
+  )
+mod_napaden_vzdalenost <-
+  glm(
+    formula = napaden ~ dbh_cm + log(vzdalenost_napadeny_m),
+    family = binomial,
+    data = data_ochmet
+  )
+mod_napaden_interakce <-
+  glm(
+    formula = napaden ~ dbh_cm * log(vzdalenost_napadeny_m),
+    family = binomial,
+    data = data_ochmet
+  )
+
+vec_aic_napaden <-
+  c(
+    "bez prediktoru (nulový model)" = AIC(mod_napaden_nulovy),
+    "jen průměr kmene" = AIC(mod_napaden),
+    "jen vzdálenost" = AIC(mod_napaden_jen_vzdalenost),
+    "průměr + vzdálenost" = AIC(mod_napaden_vzdalenost),
+    "průměr × vzdálenost" = AIC(mod_napaden_interakce)
+  )
+
+vec_delta_aic_napaden <- vec_aic_napaden - min(vec_aic_napaden)
+delta_interakce_napaden <- vec_delta_aic_napaden[["průměr × vzdálenost"]]
+
+# The text says that the additive model has the lowest AIC
+stopifnot(names(which.min(vec_aic_napaden)) == "průměr + vzdálenost")
+```
+
+::: {.layout-grid-2}
+::: {.card-question .card-compact}
+**A)** jen průměr kmene
+:::
+::: {.card-question .card-compact}
+**B)** jen vzdálenost
+:::
+::: {.card-question .card-compact}
+**C)** průměr + vzdálenost
+:::
+::: {.card-question .card-compact}
+**D)** průměr × vzdálenost (interakce)
+:::
+:::
+
+::: {.fragment}
+::: columns
+::: {.column width="56%" .text-size-smaller}
+```{r}
+#| label: tabulka-aic-napadeni
+#| echo: false
+tibble::tibble(
+  `Kandidátní model` = names(vec_aic_napaden),
+  AIC = format_cz(unname(vec_aic_napaden), 1),
+  `ΔAIC` = format_cz(unname(vec_delta_aic_napaden), 1)
+) |>
+  knitr::kable(align = "lrr")
+```
+:::
+::: {.column width="42%" .text-size-smaller}
+Nejnižší AIC má [průměr + vzdálenost]{.text-hgl-indigo_velvet}. Interakce je horší jen o `r format_cz(delta_interakce_napaden, 1)`: data ji podporují zhruba stejně, ale je složitější, a tak volíme [jednodušší model]{.text-hgl-orange}.
+:::
+:::
+:::
+
+
+::::
+
+[Vzdálenost je v modelech logaritmovaná; všechny modely mají stejnou odezvu a stejné kmeny.]{.footer}
+
+::: {.notes}
+Hlasování rukou, pak tabulka. Postup jako v lekci o porovnávání modelů: kandidáti s biologickou představou, AIC, ΔAIC = AIC − nejnižší AIC, princip úspornosti. AIC funguje u GLM stejně jako u lineárních modelů. Model jen s průměrem kmene má ΔAIC `r format_cz(vec_delta_aic_napaden[["jen průměr kmene"]], 1)`, vzdálenost tedy přidává podstatnou informaci. Kód kandidátů je ve skriptech.
+:::
+
+## Co říká každý prediktor při stejné hodnotě toho druhého?
+
+```{r}
+#| label: predikovat-napadeni-vzdalenost
+#| include: false
+#| warning: false
+#| message: false
+# Teaching input: distances (m) read off the curves, as in the skripta
+vec_vzdalenost_predikce <-
+  c(1, 4, 16)
+
+vec_dbh_kombinace <- vec_dbh_predikce[1:2]
+
+vec_vzdalenost_rada <-
+  exp(
+    seq(
+      from = log(min(data_ochmet$vzdalenost_napadeny_m)),
+      to = log(max(data_ochmet$vzdalenost_napadeny_m)),
+      length.out = 200
+    )
+  )
+
+data_krivky_vzdalenost <-
+  tidyr::crossing(
+    dbh_cm = vec_dbh_kombinace,
+    vzdalenost_napadeny_m = vec_vzdalenost_rada
+  ) |>
+  dplyr::mutate(
+    pst = predict(
+      object = mod_napaden_vzdalenost,
+      newdata = data.frame(
+        dbh_cm = .data$dbh_cm,
+        vzdalenost_napadeny_m = .data$vzdalenost_napadeny_m
+      ),
+      type = "response"
+    ),
+    popis = factor(
+      paste(.data$dbh_cm, "cm"),
+      levels = paste(vec_dbh_predikce, "cm")
+    )
+  )
+
+data_body_vzdalenost <-
+  tibble::tibble(
+    dbh_cm = vec_dbh_kombinace[2],
+    vzdalenost_napadeny_m = range(vec_vzdalenost_predikce)
+  ) |>
+  dplyr::mutate(
+    pst = predict(
+      object = mod_napaden_vzdalenost,
+      newdata = data.frame(
+        dbh_cm = .data$dbh_cm,
+        vzdalenost_napadeny_m = .data$vzdalenost_napadeny_m
+      ),
+      type = "response"
+    )
+  )
+
+pst_blizko <- data_body_vzdalenost$pst[1]
+pst_daleko <- data_body_vzdalenost$pst[2]
+```
+
+[Každý prediktor čteme [při stejné hodnotě toho druhého]{.text-hgl-indigo_velvet}: obě křivky patří kmenům se stejným průměrem po celé délce.]{.text-size-smaller}
+
+```{r}
+#| label: nakreslit-napadeni-vzdalenost
+#| echo: false
+#| fig-width: 10
+#| fig-height: 3.9
+#| fig-alt: !expr 'paste0("Dvě klesající fialové křivky pravděpodobnosti napadení proti vzdálenosti na logaritmické ose, světlejší pro kmen o průměru ", vec_dbh_kombinace[1], " cm a tmavší, výše položená, pro ", vec_dbh_kombinace[2], " cm. Na tmavší křivce jsou oranžově vyznačené a popsané body při ", min(vec_vzdalenost_predikce), " m (", format_procenta(pst_blizko, 0), ") a ", max(vec_vzdalenost_predikce), " m (", format_procenta(pst_daleko, 0), ").")'
+ggplot2::ggplot(
+  data = data_krivky_vzdalenost,
+  mapping = ggplot2::aes(
+    x = .data$vzdalenost_napadeny_m,
+    y = .data$pst,
+    colour = .data$popis
+  )
+) +
+  ggplot2::geom_line(linewidth = 1.4) +
+  ggplot2::geom_point(
+    data = data_body_vzdalenost,
+    mapping = ggplot2::aes(x = .data$vzdalenost_napadeny_m, y = .data$pst),
+    colour = barva_fokus,
+    size = 4.5,
+    inherit.aes = FALSE
+  ) +
+  ggplot2::geom_label(
+    data = data_body_vzdalenost,
+    mapping = ggplot2::aes(
+      x = .data$vzdalenost_napadeny_m,
+      y = .data$pst,
+      label = paste0(
+        .data$dbh_cm, " cm, soused ",
+        format_cz(.data$vzdalenost_napadeny_m, 0), " m: ",
+        format_procenta(.data$pst, 0)
+      ),
+      hjust = dplyr::if_else(
+        .data$vzdalenost_napadeny_m == max(.data$vzdalenost_napadeny_m),
+        1.05,
+        -0.08
+      )
+    ),
+    vjust = -0.4,
+    size = 5.5,
+    linewidth = 0,
+    fill = biostat_background_color,
+    colour = barva_reference,
+    inherit.aes = FALSE
+  ) +
+  ggplot2::scale_colour_manual(
+    values = setNames(vec_barvy_dbh, paste(vec_dbh_predikce, "cm")),
+    name = "Průměr kmene"
+  ) +
+  ggplot2::scale_x_log10(
+    breaks = c(0.5, 1, 2, 4, 8, 16),
+    labels = function(x) sub(",0$", "", format_cz(x, 1)),
+    expand = ggplot2::expansion(mult = c(0.02, 0.12))
+  ) +
+  ggplot2::scale_y_continuous(labels = function(x) format_cz(x, 2)) +
+  ggplot2::labs(
+    x = "Vzdálenost k napadenému kmeni (m, log. osa)",
+    y = "Pravděpodobnost napadení"
+  ) +
+  theme_l11 +
+  ggplot2::theme(legend.position = "right")
+```
+
+::: {.fragment .box-warning .text-size-smaller}
+Je to [souvislost, ne příčina]{.text-hgl-orange}: data jsou z pozorování, ne z pokusu.
+:::
+
+::: {.notes}
+Aditivní logistický model; podmíněné čtení koeficientů jako v lekci o více prediktorech. Sklon průměru kmene se po přidání vzdálenosti téměř nezměnil (`r format_cz(sklon_napaden, 3)` → `r format_cz(coef(mod_napaden_vzdalenost)[["dbh_cm"]], 3)`), jak se u slabě korelovaných prediktorů dalo čekat. Ptáci zanášejí semena do blízkosti plodících keřů, ale stejný vzor by mohly vytvořit i společné vlastnosti stanoviště blízkých kmenů.
+:::
+
+## Vybere počet ochmetů stejný model?
+
+:::: {.layout-stack .layout-center-y}
+
+```{r}
+#| label: porovnat-modely-poctu
+#| include: false
+#| warning: false
+#| message: false
+mod_pocet_nulovy <-
+  glm(formula = pocet_ochmetu ~ 1, family = poisson, data = data_ochmet)
+mod_pocet_jen_vzdalenost <-
+  glm(
+    formula = pocet_ochmetu ~ log(vzdalenost_napadeny_m),
+    family = poisson,
+    data = data_ochmet
+  )
+mod_pocet_vzdalenost <-
+  glm(
+    formula = pocet_ochmetu ~ dbh_cm + log(vzdalenost_napadeny_m),
+    family = poisson,
+    data = data_ochmet
+  )
+mod_pocet_interakce <-
+  glm(
+    formula = pocet_ochmetu ~ dbh_cm * log(vzdalenost_napadeny_m),
+    family = poisson,
+    data = data_ochmet
+  )
+
+vec_aic_pocet <-
+  c(
+    "bez prediktoru (nulový model)" = AIC(mod_pocet_nulovy),
+    "jen průměr kmene" = AIC(mod_pocet),
+    "jen vzdálenost" = AIC(mod_pocet_jen_vzdalenost),
+    "průměr + vzdálenost" = AIC(mod_pocet_vzdalenost),
+    "průměr × vzdálenost" = AIC(mod_pocet_interakce)
+  )
+
+vec_delta_aic_pocet <- vec_aic_pocet - min(vec_aic_pocet)
+delta_aditivni_pocet <- vec_delta_aic_pocet[["průměr + vzdálenost"]]
+
+
+
+# The text says that the interaction model has the lowest AIC
+stopifnot(names(which.min(vec_aic_pocet)) == "průměr × vzdálenost")
+```
+
+::: columns
+::: {.column width="40%"}
+<br>
+
+Pro napadení vyšel aditivní model. A pro [počet ochmetů]{.text-hgl-orange}?
+
+::: {.card-question .card-compact}
+**A)** ano, aditivní model
+:::
+
+::: {.card-question .card-compact}
+**B)** ne, model s interakcí
+:::
+:::
+::: {.column width="58%" .fragment}
+::: {.text-size-smaller}
+```{r}
+#| label: tabulka-aic-poctu
+#| echo: false
+tibble::tibble(
+  `Kandidátní model` = names(vec_aic_pocet),
+  AIC = format_cz(unname(vec_aic_pocet), 1),
+  `ΔAIC` = format_cz(unname(vec_delta_aic_pocet), 1)
+) |>
+  knitr::kable(align = "lrr")
+```
+:::
+
+[Vyhrává [model s interakcí]{.text-hgl-indigo_velvet}; aditivní má ΔAIC `r format_cz(delta_aditivni_pocet, 1)`.]{.text-size-smaller}
+:::
+:::
+
+::: {.fragment .takeaway-strip .text-size-smaller}
+AIC porovnává modely [jen pro stejnou odezvu]{.text-hgl-orange}: AIC napadení a počtu ochmetů spolu porovnat nelze.
+:::
+
+::::
+
+::: {.notes}
+Tier 2 – přeskočit při zpoždění. Hlasování rukou. Vliv jednoho kmene interakci nevysvětlí (ve skriptech). Různé odezvy nelze porovnat AIC, stejně jako počet druhů a jeho logaritmus v minulé lekci.
+:::
+
+## Klesá počet ochmetů se vzdáleností u tenkých i tlustých kmenů stejně?
+
+```{r}
+#| label: spocitat-sklony-vzdalenosti
+#| include: false
+#| warning: false
+#| message: false
+data_sklony_vzdalenosti <-
+  purrr::map(
+    .x = vec_dbh_predikce,
+    .f = function(dbh_reference) {
+      get_distance_slope(
+        data_source = data_ochmet,
+        dbh_reference = dbh_reference
+      )
+    }
+  ) |>
+  dplyr::bind_rows()
+
+data_krivky_pocet_vzdalenost <-
+  tidyr::crossing(
+    dbh_cm = vec_dbh_predikce,
+    vzdalenost_napadeny_m = vec_vzdalenost_rada
+  ) |>
+  dplyr::mutate(
+    mu = predict(
+      object = mod_pocet_interakce,
+      newdata = data.frame(
+        dbh_cm = .data$dbh_cm,
+        vzdalenost_napadeny_m = .data$vzdalenost_napadeny_m
+      ),
+      type = "response"
+    ),
+    popis = factor(
+      paste(.data$dbh_cm, "cm"),
+      levels = paste(vec_dbh_predikce, "cm")
+    )
+  )
+
+# The slide says that the count falls most steeply on the thinnest stems
+stopifnot(!is.unsorted(data_sklony_vzdalenosti$nasobek))
+
+graf_pocet_vzdalenost <-
+  ggplot2::ggplot(
+    data = data_krivky_pocet_vzdalenost,
+    mapping = ggplot2::aes(
+      x = .data$vzdalenost_napadeny_m,
+      y = .data$mu,
+      colour = .data$popis
+    )
+  ) +
+  ggplot2::geom_line(linewidth = 1.4) +
+  ggplot2::scale_colour_manual(
+    values = setNames(vec_barvy_dbh, paste(vec_dbh_predikce, "cm")),
+    name = "Průměr kmene"
+  ) +
+  ggplot2::scale_x_log10(
+    breaks = c(0.5, 1, 2, 4, 8, 16),
+    labels = function(x) sub(",0$", "", format_cz(x, 1))
+  ) +
+  ggplot2::scale_y_log10(labels = function(x) format_cz(x, 2)) +
+  ggplot2::labs(
+    x = "Vzdálenost k napadenému kmeni (m, log. osa)",
+    y = "Očekávaný počet (log. osa)"
+  ) +
+  theme_l11
+
+ggplot2::ggsave(
+  filename = here::here(path_materials, "ochmet_pocet_vzdalenost.png"),
+  plot = graf_pocet_vzdalenost,
+  width = 6.8,
+  height = 5.2,
+  dpi = 100,
+  bg = biostat_background_color
+)
+```
+
+::: columns
+::: {.column width="60%"}
+```{r}
+#| label: zobrazit-pocet-vzdalenost
+#| echo: false
+#| out-width: "100%"
+#| fig-alt: !expr 'paste0("Tři klesající fialové přímky na logaritmických osách pro kmeny o průměru ", paste(vec_dbh_predikce, collapse = ", "), " cm, od světlé po tmavou. Nejtmavší, pro nejtlustší kmen, leží nejvýš a klesá jen mírně; nejsvětlejší, pro nejtenčí kmen, klesá nejstrměji.")'
+include_local_figure("ochmet_pocet_vzdalenost.png")
+```
+:::
+::: {.column width="38%"}
+<br>
+
+::: {.panel-olive .text-size-smaller}
+**Ve dvojici:** Na kterých kmenech klesá počet ochmetů se vzdáleností [nejstrměji]{.text-hgl-orange}?
+:::
+
+::: {.fragment .text-size-smaller}
+Násobek na každé [zdvojnásobení vzdálenosti]{.text-hgl-indigo_velvet}:
+
+| Průměr | Násobek |
+|---|---|
+| `r vec_dbh_predikce[1]` cm | × `r format_cz(data_sklony_vzdalenosti$nasobek[1], 2)` |
+| `r vec_dbh_predikce[2]` cm | × `r format_cz(data_sklony_vzdalenosti$nasobek[2], 2)` |
+| `r vec_dbh_predikce[3]` cm | × `r format_cz(data_sklony_vzdalenosti$nasobek[3], 2)` |
+:::
+:::
+:::
+
+::: {.notes}
+Čteme jako interakci u objemu dřeva v kmenech v lekci o interakcích: sklon vzdálenosti se mění s průměrem kmene. Násobek na zdvojnásobení je 2 na sklon (jako u mocninného vztahu v minulé lekci); násobek blízký jedné znamená, že se počet se vzdáleností skoro nemění. Sklon pro zvolený průměr dává model s posunutým průměrem kmene, `I(dbh_cm - 30)` (kód ve skriptech).
+:::
+
+## Proč se počet ochmetů na tlustých kmenech se vzdáleností mění méně?
+
+```{r}
+#| label: spocitat-tluste-kmeny-blizko
+#| include: false
+#| warning: false
+#| message: false
+# Teaching inputs: what counts as a thick stem close to an infected one
+dbh_tluste_mez <- 35
+vzdalenost_blizko_mez <- 2
+
+pocet_tlustych_blizko <-
+  sum(
+    data_ochmet$dbh_cm >= dbh_tluste_mez &
+      data_ochmet$vzdalenost_napadeny_m < vzdalenost_blizko_mez
+  )
+```
+
+::: columns
+::: {.column width="46%"}
+```{r}
+#| label: zobrazit-ochmet-velka-koruna
+#| echo: false
+#| out-width: "100%"
+#| fig-alt: !expr 'if (file.exists(here::here(path_materials, "ochmet_velka_koruna.png"))) "Široká koruna dubu, na které usedá drozd brávník přilétající zdaleka, vedle štíhlého dubu s malou korunou, který stojí hned u napadeného souseda." else "Tři klesající fialové přímky očekávaného počtu ochmetů proti vzdálenosti na logaritmických osách; přímka pro nejtlustší kmen klesá nejméně."'
+# G4; until it exists, the figure of the previous slide stands in
+include_optional_figure(
+  data_source = "ochmet_velka_koruna.png",
+  fallback = "ochmet_pocet_vzdalenost.png"
+)
+```
+
+[`r ai_disclosure("ochmet_velka_koruna.png")`]{.text-size-tiny .text-right}
+:::
+::: {.column width="52%"}
+::: {.panel-note .text-size-smaller}
+[Domněnka, data ji nedokazují]{.panel-title}
+
+Na tenkých kmenech s malou korunou se ochmet objevuje skoro jen [hned vedle napadeného souseda]{.text-hgl-orange}. Velké koruny možná lákají ptáky [i z větší dálky]{.text-hgl-orange}.
+:::
+
+::: {.fragment .text-size-smaller}
+Tlustých kmenů blízko napadeného je ale málo (průměr aspoň `r dbh_tluste_mez` cm a soused blíž než `r vzdalenost_blizko_mez` m: jen `r pocet_tlustych_blizko`), takže křivka pro `r vec_dbh_predikce[3]` cm je nejméně jistá.
+:::
+:::
+:::
+
+::: {.fragment .takeaway-strip .text-size-smaller}
+Zda je kmen napaden a kolik ochmetů nese, jsou [dvě otázky]{.text-hgl-orange}, a mohou potřebovat [dva modely]{.text-hgl-indigo_velvet}.
+:::
+
+::: {.notes}
+Ilustrace: drozd přilétá zdaleka do široké koruny, zatímco štíhlý dub s malou korunou stojí u napadeného souseda. Je to jen domněnka. Pro napadení vyšel aditivní model, pro počet model s interakcí: každá odezva zachycuje jinou stránku téhož procesu.
+:::
+
+# Co víme o ochmetu na dubech?
+
+## Napište závěr o ochmetu dvěma větami
+
+::: columns
+::: {.column width="50%"}
+::: {.panel-data .text-size-smaller}
+[Co o ochmetu víme]{.panel-title}
+
+- napadení: `r vec_dbh_predikce[1]` cm [`r format_procenta(vec_pst_predikce[1])`]{.text-hgl-indigo_velvet} (`r format_procenta(vec_pst_dolni[1])` až `r format_procenta(vec_pst_horni[1])`), `r vec_dbh_predikce[3]` cm [`r format_procenta(vec_pst_predikce[3], 0)`]{.text-hgl-indigo_velvet} (`r format_procenta(vec_pst_dolni[3], 0)` až `r format_procenta(vec_pst_horni[3], 0)`)
+- keřů na 100 kmenů: `r vec_dbh_predikce[1]` cm asi [`r format_cz(100 * vec_mu_predikce[1], 0)`]{.text-hgl-indigo_velvet} (`r format_cz(100 * vec_mu_dolni[1], 0)` až `r format_cz(100 * vec_mu_horni[1], 0)`), `r vec_dbh_predikce[3]` cm asi [`r format_cz(100 * vec_mu_predikce[3], 0)`]{.text-hgl-indigo_velvet} (`r format_cz(100 * vec_mu_dolni[3], 0)` až `r format_cz(100 * vec_mu_horni[3], 0)`)
+- kmen `r vec_dbh_kombinace[2]` cm, napadený soused `r min(vec_vzdalenost_predikce)` m: [`r format_procenta(pst_blizko, 0)`]{.text-hgl-indigo_velvet}, `r max(vec_vzdalenost_predikce)` m: `r format_procenta(pst_daleko, 0)`
+:::
+:::
+::: {.column width="48%"}
+[40 s sami, pak porovnejte se sousedem]{.text-size-smaller}
+
+„Pravděpodobnost napadení i očekávaný počet ochmetů ____.“
+
+„Hlavním omezením je ____.“
+
+::: {.fragment .text-size-smaller}
+Použijte aspoň [jedno číslo s intervalem]{.text-hgl-indigo_velvet} a [jedno omezení]{.text-hgl-orange}.
+:::
+:::
+:::
+
+::: {.notes}
+Tichý zápis 40 s, pak dvojice. Pak vyvolat dvě tři odpovědi a porovnat s dalším snímkem.
+:::
+
+## Na kterých dubech ochmet roste?
+
+```{r}
+#| label: pripravit-zaver
+#| include: false
+#| warning: false
+#| message: false
+# Teaching input: what counts as a very close infected neighbour (m)
+vzdalenost_soused_mez <- 1
+
+podil_napadenych_soused <-
+  mean(
+    data_ochmet$vzdalenost_napadeny_m[data_ochmet$napaden == 1] <
+      vzdalenost_soused_mez
+  )
+podil_nenapadenych_soused <-
+  mean(
+    data_ochmet$vzdalenost_napadeny_m[data_ochmet$napaden == 0] <
+      vzdalenost_soused_mez
+  )
+```
+
+:::: {.layout-stack .layout-center-y}
+
+::: {.box-result}
+Pravděpodobnost napadení i očekávaný počet ochmetů [strmě rostou s průměrem kmene]{.text-hgl-indigo_velvet}: napadení asi `r format_procenta(vec_pst_predikce[1], 0)` při `r vec_dbh_predikce[1]` cm a `r format_procenta(vec_pst_predikce[3], 0)` při `r vec_dbh_predikce[3]` cm, keřů asi o `r format_cz(100 * (nasobek_cm - 1), 0)` % víc na každý centimetr. Kmeny [blízko napadeného kmene]{.text-hgl-indigo_velvet} jsou napadené častěji a u tenkých kmenů se počet ochmetů s blízkostí napadeného kmene zvyšuje nejvíc.
+:::
+
+::: {.fragment}
+::: {.panel-question .text-size-smaller}
+[Omezení]{.panel-title}
+
+- jeden porost a pozorovací data: souvislost, ne příčina;
+- [kmeny vícekmenných stromů]{.text-hgl-orange}: jiný napadený kmen blíž než `r vzdalenost_soused_mez` m má `r format_procenta(podil_napadenych_soused, 0)` napadených, ale jen `r format_procenta(podil_nenapadenych_soused, 0)` nenapadených kmenů.
+:::
+:::
+
+::::
+
+::: {.notes}
+Odpověď na hlavní otázku. Návrat k úvodnímu odhadu: kmen o průměru `r vec_dbh_predikce[3]` cm je napaden asi `r format_cz(pomer_krajnich, 0)`krát pravděpodobněji než kmen o průměru `r vec_dbh_predikce[1]` cm. Mnohé z velmi blízkých napadených sousedů jsou nejspíš kmeny téhož stromu, takže vzdálenost zčásti měří i to, zda kmen roste na stromě, který už je napaden. Zveřejněná data obsahují méně napadených kmenů, než uvádí článek.
+:::
+
+## Jak vybrat model podle odezvy
+
+::: {.box-rule .text-size-smaller}
+| Odezva | Rozdělení, `family`, link funkce | Jak číst výsledek | Co kontrolovat |
+|---|---|---|---|
+| Spojitá odezva (měření) | normální, `gaussian` (jako `lm()`), žádná | sklon v jednotkách odezvy | residua: graf, histogram, Q–Q graf |
+| Binární odezva (ano/ne) | binomické, `binomial`, logit | predikované pravděpodobnosti | pozorované a očekávané podíly |
+| Početní odezva (0, 1, 2, …) | Poissonovo, `poisson`, logaritmus | `exp(sklon)` jako násobek; predikované počty | pozorované a očekávané četnosti |
+:::
+
+[U všech tří: Cookova vzdálenost a nezávislost pozorování podle uspořádání studie.]{.text-size-smaller}
+
+::: {.fragment .takeaway-strip .text-size-smaller}
+`lm()` nebo logaritmus dat stačí, jsou-li počty [velké, bez nul a s přibližně stálým rozptylem]{.text-hgl-orange}. GLM potřebujeme hlavně pro binární odezvu a pro malé počty s mnoha nulami.
+:::
+
+::: {.notes}
+Prvním krokem je vždy otázka, jakých hodnot může odezva nabývat. Ve všech třech modelech zůstává lineární prediktor; stejně se zapisují interakce, stejně se čtou standardní chyby, intervaly a p-hodnoty a stejně se porovnávají modely pomocí AIC. Ostrovy z minulé lekce: velké počty bez nul, tam byl logaritmus dat rozumný.
+:::
+
+## Co si odnést
+
+:::: {.layout-stack .layout-center-y}
+
+::: incremental
+- O modelu rozhoduje, jakých hodnot může [odezva]{.text-hgl-orange} nabývat: spojitá, binární, nebo početní.
+- GLM zachová [lineární prediktor]{.text-hgl-indigo_velvet} a [link funkcí]{.text-hgl-indigo_velvet} ho převede na škálu odezvy; odhadne ho `glm()` s argumentem `family`.
+- Logistický model čteme přes [predikované pravděpodobnosti]{.text-hgl-indigo_velvet}, Poissonův přes [násobek `exp(sklon)`]{.text-hgl-indigo_velvet} a predikované počty.
+- Kontrolujeme [pozorované proti očekávaným]{.text-hgl-orange} podílům a počtům, ne normalitu residuí.
+- Dvě odezvy ze stejných kmenů mohou potřebovat [dva různé modely]{.text-hgl-orange}.
+:::
+
+::::
+
+[Data: Matula a kol. (2015), Dryad, CC0; ostrovy: Johnson & Raven (1973), `faraway::galamiss`, GPL]{.footer}
+
+::: {.notes}
+Nechat chvíli přečíst. Pak přejít k závěrečné otázce o kmenech jednoho stromu.
+:::
+
+## Jsou kmeny jednoho stromu nezávislá pozorování?
+
+:::: {.layout-stack .layout-center-y}
+
+::: columns
+::: {.column width="52%"}
+```{r}
+#| label: zobrazit-ochmet-parezina
+#| echo: false
+#| out-width: "100%"
+#| fig-alt: "Vícekmenný dub v bývalé pařezině: čtyři kmeny vyrůstají z jednoho starého pařezu, na dvou sousedních kmenech rostou keře ochmetu a na pařezu sedí drozd brávník."
+include_optional_figure(data_source = "ochmet_parezina.png")
+```
+
+[`r ai_disclosure("ochmet_parezina.png")`]{.text-size-tiny .text-right}
+:::
+::: {.column width="46%"}
+[V bývalé pařezině roste mnoho dubů z jednoho pařezu v [několika kmenech]{.text-hgl-orange}. Napadené kmeny mají často napadeného souseda hned vedle. Tabulka přitom neříká, ke kterému stromu kmen patří.]{.text-size-smaller}
+
+::: {.panel-olive .text-size-smaller}
+**Ve dvojici:** Co popisuje jeden řádek tabulky? Dávají dva kmeny z jednoho pařezu [dvě nezávislé odpovědi]{.text-hgl-orange}?
+:::
+:::
+:::
+
+::::
+
+::: {.notes}
+Neodpovídat. Ilustrace: jeden pařez, několik kmenů, ochmet na dvou sousedních kmenech. Kmeny jednoho stromu sdílejí kořeny, korunu i ptáky. Co to znamená pro standardní chyby a intervaly spolehlivosti, je téma následující lekce. Navazuje na třetí otázku kvízu: z grafů residuí nezávislost nepoznáme.
+:::
