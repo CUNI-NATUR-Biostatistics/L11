@@ -8,7 +8,7 @@
 - Presentation dependency: Ondřej Mottl approved the L11 presentation (Stage 5) on 2026-12-05; presentation PR #3 merged on 2026-12-05 (`e55b2e6`), after the synchronized PollsLive render.
 - Branch: `lesson/l11-exercises`, created on 2026-12-05 from the updated `main` (`e55b2e6`) after Ondřej Mottl's go-ahead to start the exercise
 - Human plan approval: Ondřej Mottl, 2026-12-06, approved the blueprint with decisions D1–D3 as recommended (no revisions requested)
-- Status: script drafted and independently reviewed twice (2026-12-06); fixes of the second review applied; approved by Ondřej Mottl on 2026-12-08 (see "Human approval" below); findings of the independent PR review resolved on 2026-12-08 (see "Independent PR review" below)
+- Status: script drafted and independently reviewed twice (2026-12-06); fixes of the second review applied; approved by Ondřej Mottl on 2026-12-08 (see "Human approval" below); findings of the independent PR review resolved on 2026-12-08 (see "Independent PR review" below); explanations of the model checks and optional N07 added, reviewed a third time and the extended timing approved on 2026-12-08 (see "Independent review 3" below)
 
 ## Design idea
 
@@ -98,7 +98,7 @@ Purposes: transfer (N01, N05), understanding of the link function (N02, N03), re
 
 ## Out of scope
 
-Overdispersion and its remedies (quasi-Poisson, negative binomial), odds and odds ratios, deviance and likelihood-ratio tests, binomial responses with more than one trial, offsets, mixed models (the next lesson; the multi-stem trees are only named as a limitation), formal collinearity measures.
+Remedies for overdispersion (quasi-Poisson, negative binomial; overdispersion itself is named in U05, U06 and N06 and measured only in optional N07, as in the skripta), odds and odds ratios, deviance and likelihood-ratio tests, binomial responses with more than one trial, offsets, mixed models (the next lesson; the multi-stem trees are only named as a limitation), formal collinearity measures.
 
 ## Risks
 
@@ -252,3 +252,37 @@ Two separate read-only reviewers checked PR #5 at `71b3793`: a purpose reviewer 
 | Model of review 2 recorded without effort and reason | Recorded here: Sonnet, balanced effort, because a complete exercise review reads and solves the script against fixed rules (subagent tiers in `.ai/core/behaviour.md`) |
 
 Checks rerun (R 4.5.1, `--vanilla`, temporary folder): UTF-8 without byte-order mark, LF endings; `parse()` and clean-session `source()`; reference harness along the student route without errors; the changed values rechecked in R (row 339 and stem 537, N06 multipliers and intervals, dispersion 1,51 in N06 and 1,84 in U05, expected frequencies of the worked example); only line 24 (URL) exceeds 80 characters. Not rerun: an independent review of the changed wording.
+
+## Explanations of the model checks and optional N07 (2026-12-08)
+
+Requested by Ondřej Mottl on 2026-12-08: the comparison of observed and expected counts is code-heavy and needs much more explanation, and `performance::check_overdispersion()` should appear as an optional task (and as an extra box in the skripta, in a separate PR). easystats as a course-wide tool is noted for 2027/28 in `_internal/obecne/nove/napady_2027-28.md`.
+
+- Before U04: a plain-language explanation of why the expected number of infected stems is the sum of the stems' probabilities (three stems with 0,1, 0,3 and 0,6 give 1), what each argument of `tapply()` does, a runnable toy example with five invented stems in two classes, and how the same step maps onto the real stems. U04 `Nápověda 2` now points to this example and names `data.frame()` for joining the two columns.
+- U05 worked example: four numbered steps explained before the code (expected count per stem; `dpois()` for one stem, with 0,82, 0,16 and 0,02 for an expected count of 0,2; summing over stems; three and more shrubs as the remainder), step comments in the code, `head()` of the expected counts, and a comment on how `sum()` counts `TRUE`. The copy instruction in U05 step 3 names the new first comment; the copied block still contains one `mod_pocet_dbh` and two `data_cetnosti_dbh`.
+- New optional N07 "Jak velký je nadměrný rozptyl?": the dispersion ratio by hand as in the skripta, then `performance::check_overdispersion()` for `mod_pocet_konkurence` (1,843) and `mod_pocet_oba` (1,670), and on the logistic model (error for Bernoulli models). The package is checked by the student with `requireNamespace()`; the installation command appears only as a comment, so sourcing the script never installs anything and does not need the package.
+- Overview updated to N01–N07.
+
+Time: the core tasks are unchanged; the added reading before U04 and in the U05 example adds time (see review 3 below).
+
+Checks (R 4.5.1, `--vanilla`, temporary folder; `performance` 0.20.0 from a scratch library): `parse()` and clean-session `source()`; reference harness along the student route without errors; the toy example prints 1,0 and 0,4; `head()` prints 0,03 to 0,50; N07 values as stated (hand calculation 1,84326; `check_overdispersion()` 1,843 and 1,670; the Bernoulli error message; √1,84 = 1,36; quasi-Poisson interval 0,65 to 1,004 for the interpretation question); only line 24 (URL) exceeds 80 characters.
+
+## Independent review 3 (2026-12-08)
+
+Reviewer: separate read-only subagent (Sonnet, balanced effort, because a complete exercise review reads and solves the script against fixed rules; subagent tiers in `.ai/core/behaviour.md`), prompt `.ai/agents/exercise-reviewer.md`, complete script, every task solved in its own harness (R 4.5.1, `--vanilla`, `performance` 0.20.0 from a scratch library). Every value in every `Očekávaný výsledek` reproduced, including the toy example, the U05 copy step and N07. No must-change findings.
+
+| Finding | Resolution |
+| --- | --- |
+| S1. N07 step 4 presupposed "jen málo nad 1", and the expected result did not say what the p-value means | Step 4 now asks what the box "Jak číst disperzní podíl" says, what the p-value says and what the ratio means for the U06 intervals. The expected result keeps the skripta's classification ("mírně nad 1", not 5 or 10, as the skripta says for the mistletoe data), adds that the model still does not describe the counts exactly (U05), and states that the p-value only says the ratio is greater than 1 (the test is one-sided); with 1015 stems the test would flag a ratio of 1,2 (p ≈ 0,00001, checked in R). The reviewer's view that 1,84 is not mild was not adopted, because it would contradict the skripta's rule box |
+| S2. N07 step 3 produces an error that could stop a whole-script run | Step 3 tells students to comment out the line after reading the message |
+| S3. U04 hints repeated the new explanation above the task | `Nápověda 1` now points to the A/B example and keeps the independence reminder; `Nápověda 2` keeps only `data.frame()`, Cook's distance and `which.max()` |
+| m1. `requireNamespace()` only in prose; its messages look like errors; installation pulls in dependencies | Runnable line in a short `Ukázka` with notes on the messages and the three dependencies. Sourcing without the package prints a notice and continues (checked) |
+| m2. Name the skripta box in N07 | Done with S1 |
+| m3. N07 `Nápověda 1` named the exact functions | Functions moved to `Nápověda 2` |
+| m4. Output text verified only for `performance` 0.20.0 | Expected result says the text may differ slightly between versions |
+| m5. `vec_pst_ukazka` used an unexplained abbreviation | Renamed `vec_pravdepodobnost_ukazka` |
+| m6. "Out of scope" still listed overdispersion; the reading estimate was low | "Out of scope" now lists only the remedies; timing below |
+| m7. The section before U04 is long | Kept, as the reviewer recommended |
+
+Timing (reviewer's novice estimate): core route about 100–110 min (95–120), above the approved exception of about 95–100 min; the new explanations add about 4–5 min net. Ondřej Mottl approved extending the exception to about 100–110 min on 2026-12-08 ("I approve the timing"), as recommended by the author: the explanations were requested to reduce confusion in U04 and U05, and the in-class fallback for a slow group stays (skip U06 step 3).
+
+Checks rerun after the fixes (R 4.5.1, `--vanilla`, temporary folder): UTF-8 without byte-order mark, LF endings; `parse()` and clean-session `source()`, also without `performance` installed; reference harness without errors; only line 24 (URL) exceeds 80 characters.

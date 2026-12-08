@@ -55,7 +55,7 @@
 ## Jak se skriptem pracovat -----
 #--------------------------------------------------#
 # Hlavní úlohy U01–U06 řešte v uvedeném pořadí, protože na sebe navazují.
-# Úlohy navíc N01–N06 jsou dobrovolné. Slouží k dalšímu procvičování,
+# Úlohy navíc N01–N07 jsou dobrovolné. Slouží k dalšímu procvičování,
 # klidně i po praktiku, a nemusíte je stihnout.
 #
 # Většina hlavních úloh pracuje se stejnými kmeny dubů jako přednáška.
@@ -393,6 +393,40 @@ vec_trida_konkurence <-
 table(vec_trida_konkurence)
 # Každá třída má 203 kmenů. Zápis (3.24,4.18] znamená index větší než 3,24
 # a nejvýš 4,18.
+#
+# Jak model „očekává“ počet napadených kmenů:
+# Logistický model dává každému kmeni pravděpodobnost napadení. Představte
+# si třídu se třemi kmeny, kterým model dává pravděpodobnosti 0,1; 0,3
+# a 0,6. Kdyby takové tři kmeny rostly v lese mnohokrát, byl by z nich
+# v průměru napadený 0,1 + 0,3 + 0,6 = 1 kmen. Očekávaný počet napadených
+# kmenů ve třídě je proto součet pravděpodobností všech jejích kmenů.
+# Pozorovaný počet je součet nul a jedniček ve sloupci napaden: každá
+# jednička je jeden napadený kmen.
+#
+# Součty po třídách spočítá tapply(). Argument X jsou čísla, která chceme
+# sčítat. INDEX říká, do které třídy patří každé z nich (ve stejném
+# pořadí jako X). FUN = sum je funkce, kterou tapply() použije v každé
+# třídě zvlášť.
+#
+# Ukázka: pět smyšlených kmenů ve dvou třídách, A a B. Označte všechny
+# řádky a spusťte je.
+vec_pravdepodobnost_ukazka <-
+  c(0.1, 0.3, 0.6, 0.2, 0.2)
+vec_trida_ukazka <-
+  c("A", "A", "A", "B", "B")
+tapply(
+  X = vec_pravdepodobnost_ukazka,
+  INDEX = vec_trida_ukazka,
+  FUN = sum
+)
+# Třída A: 0,1 + 0,3 + 0,6 = 1; třída B: 0,2 + 0,2 = 0,4. Model tedy čeká
+# ve třídě A jeden napadený kmen a ve třídě B méně než jeden.
+#
+# V U04 uděláte totéž se skutečnými kmeny. Místo
+# vec_pravdepodobnost_ukazka použijete pravděpodobnosti z modelu, které
+# vrátí fitted(object = ...): 1015 čísel ve stejném pořadí jako řádky
+# data_ochmet. Místo vec_trida_ukazka použijete třídy vec_trida_konkurence
+# z ukázky výše. Pro pozorovaný počet dáte do X sloupec napaden.
 
 #----------------------------------------#
 ### Úloha | L11-U04 -----
@@ -414,15 +448,15 @@ table(vec_trida_konkurence)
 
 
 # Nápověda 1:
-# Očekávaný počet napadených kmenů ve třídě je součet odhadnutých
-# pravděpodobností všech jejích kmenů. Pozorovaný počet je součet nul
-# a jedniček sloupce napaden. Nezávislost z grafů nepoznáte; posuďte, jak
-# data vznikla (viz popis data_ochmet v Přípravě).
+# Bod 1 počítá totéž co ukázka s třídami A a B, jen se skutečnými kmeny:
+# jednou sčítáte pravděpodobnosti z modelu, jednou nuly a jedničky.
+# Nezávislost
+# z grafů nepoznáte; posuďte, jak data vznikla (viz popis data_ochmet
+# v Přípravě).
 #
 # Nápověda 2:
-# Oba součty po třídách spočítá tapply() s argumenty X, INDEX =
-# vec_trida_konkurence a FUN = sum; pro očekávaný počet použijte jako X
-# fitted(object = mod_napaden_konkurence). Cookovy vzdálenosti vrátí
+# Oba výsledky tapply() spojte funkcí data.frame() do dvou sloupců
+# s názvy pozorovano a ocekavano. Cookovy vzdálenosti vrátí
 # cooks.distance(model = ...); kreslete je plot() s type = "h" a čáru
 # přidejte abline() s h = 4 / nrow(x = data_ochmet). Pořadí největší
 # hodnoty najde which.max(); použijte ho v hranatých závorkách jako číslo
@@ -447,12 +481,29 @@ table(vec_trida_konkurence)
 #--------------------------------------------------#
 ## Kolik ochmetů roste při silné konkurenci? -----
 #--------------------------------------------------#
-# U Poissonova modelu porovnáváme celé rozdělení počtů: kolik kmenů nese
-# 0, 1, 2 a 3 a více keřů a kolik jich očekává model. Funkce dpois()
-# vrátí pro zadaný počet x a očekávaný počet lambda pravděpodobnost
-# tohoto počtu. Když jí jako lambda předáme očekávané počty všech kmenů,
-# vrátí pravděpodobnost pro každý kmen; jejich součet je počet kmenů
-# s daným počtem keřů, který očekává model.
+# U Poissonova modelu nesrovnáváme jen průměry, ale celé rozdělení
+# počtů: kolik kmenů nese 0, 1, 2 a 3 a více keřů a kolik takových kmenů
+# čeká model. Postup má čtyři kroky.
+#
+# Krok 1. Model dává každému kmeni očekávaný počet ochmetů. Vrátí ho
+# fitted(object = ...), stejně jako pravděpodobnosti u logistického
+# modelu. U většiny kmenů je to číslo blízko nuly, například 0,03 keře.
+#
+# Krok 2. Z očekávaného počtu spočítá funkce dpois() pravděpodobnost, že
+# na kmeni poroste právě x keřů. Argument x je počet keřů, argument
+# lambda je očekávaný počet. Kmen s očekávaným počtem 0,2 nenese žádný
+# keř s pravděpodobností dpois(x = 0, lambda = 0.2), tedy asi 0,82, jeden
+# keř s pravděpodobností asi 0,16 a dva keře asi 0,02.
+#
+# Krok 3. Stejně jako u napadení v U04 tyto pravděpodobnosti sečteme přes
+# všechny kmeny. Součet pravděpodobností „žádný keř“ je počet kmenů bez
+# ochmetu, který model čeká. Když dpois() dostane jako lambda všech 1015
+# očekávaných počtů najednou, vrátí 1015 pravděpodobností, jednu pro
+# každý kmen, a sum() je sečte.
+#
+# Krok 4. Kmeny s 0, 1, 2, 3, ... keři dají dohromady všech 1015 kmenů.
+# Kmeny se třemi a více keři proto nemusíme počítat zvlášť: model jich
+# čeká tolik, kolik zbude po odečtení kmenů s 0, 1 a 2 keři.
 #
 # Ukázka: Poissonův model s průměrem kmene z přednášky a jeho pozorované
 # a očekávané četnosti. Označte všechny řádky a spusťte je.
@@ -463,11 +514,14 @@ mod_pocet_dbh <-
     data = data_ochmet
   )
 
-# Očekávaný počet ochmetů pro každý kmen
+# Krok 1: očekávaný počet ochmetů pro každý kmen
 vec_ocekavany_pocet <-
   fitted(object = mod_pocet_dbh)
 
-# Kolik kmenů s 0, 1 a 2 keři model očekává
+# Očekávané počty prvních šesti kmenů
+head(x = vec_ocekavany_pocet)
+
+# Kroky 2 a 3: kolik kmenů s 0, 1 a 2 keři model čeká
 ocekavano_0 <-
   sum(
     dpois(
@@ -490,11 +544,12 @@ ocekavano_2 <-
     )
   )
 
-# Zbytek kmenů model očekává se třemi a více keři
+# Krok 4: zbytek kmenů model čeká se třemi a více keři
 ocekavano_3_a_vic <-
   nrow(x = data_ochmet) - ocekavano_0 - ocekavano_1 - ocekavano_2
 
-# Porovnání s pozorovanými počty kmenů
+# Porovnání s pozorovanými počty kmenů. Výraz pocet_ochmetu == 0 dá TRUE
+# u každého kmene bez ochmetu a sum() spočítá, kolikrát vyšlo TRUE.
 data_cetnosti_dbh <-
   data.frame(
     pocet_keru = c("0", "1", "2", "3 a víc"),
@@ -507,7 +562,8 @@ data_cetnosti_dbh <-
     ocekavano = c(ocekavano_0, ocekavano_1, ocekavano_2, ocekavano_3_a_vic)
   )
 data_cetnosti_dbh
-# Stejně jako na přednášce: kmenů bez ochmetu je 919, model čeká asi 873;
+# Prvních šest kmenů má očekávaný počet od 0,02 do 0,50 keře. V tabulce:
+# stejně jako na přednášce je kmenů bez ochmetu 919, model čeká asi 873;
 # kmenů s jedním keřem je 58, model čeká asi 119; kmenů se třemi a více
 # keři je 21, model čeká asi 5.
 
@@ -522,8 +578,8 @@ data_cetnosti_dbh
 # 2. Spočítejte násobek očekávaného počtu ochmetů na jednotku indexu i jeho
 #    95% interval spolehlivosti. Do komentáře zapište, o kolik procent
 #    méně ochmetů čekáme na kmeni s indexem vyšším o 1.
-# 3. Zkopírujte z ukázky výše řádky od komentáře „Očekávaný počet ochmetů
-#    pro každý kmen“ až po data_cetnosti_dbh na konci ukázky. Model
+# 3. Zkopírujte z ukázky výše řádky od komentáře „Krok 1: očekávaný počet
+#    ochmetů pro každý kmen“ až po data_cetnosti_dbh na konci ukázky. Model
 #    mod_pocet_dbh na začátku ukázky nekopírujte. Ve zkopírovaném kódu
 #    vyměňte mod_pocet_dbh za mod_pocet_konkurence (jeden výskyt)
 #    a data_cetnosti_dbh za data_cetnosti_konkurence (dva výskyty). Do
@@ -950,6 +1006,84 @@ data_postriky <-
 # Proč se očekávané počty přesně rovnají průměrům skupin? Proč je
 # u postřiků výstižnější říct „postřik C sníží počet hmyzu asi na
 # sedminu“ než „o 12,4 kusu“?
+
+#--------------------------------------------------#
+## Jak velký je nadměrný rozptyl? -----
+#--------------------------------------------------#
+# V U05 model čekal příliš málo kmenů bez ochmetu i s mnoha keři: počty
+# se rozptylují víc, než Poissonův model připouští (nadměrný rozptyl).
+# Skripta to shrnují jedním číslem, disperzním podílem: součet čtverců
+# Pearsonových residuí vydělený stupni volnosti residuí. Pearsonovo
+# residuum je rozdíl pozorovaného a očekávaného počtu vydělený odmocninou
+# očekávaného počtu. Podíl kolem 1 odpovídá Poissonovu modelu; nad 1 jsou
+# intervaly spolehlivosti užší, než by měly být.
+#
+# Stejné číslo spočítá funkce check_overdispersion() z balíčku
+# performance. Balíček není součástí R. Funkci voláte s názvem balíčku
+# a dvěma dvojtečkami: performance::check_overdispersion().
+#
+# Ukázka: máte balíček performance? Spusťte následující řádek.
+requireNamespace(package = "performance")
+# TRUE znamená, že balíček máte. Hláška „Loading required namespace“ je
+# jen oznámení, ne chyba. Pokud řádek vrátí FALSE, zkopírujte do Console
+# následující řádek bez znaku # na začátku a spusťte ho. Instalace stačí
+# jednou; R spolu s balíčkem stáhne i tři další, na kterých závisí, a může
+# to chvíli trvat.
+# install.packages("performance")
+
+#----------------------------------------#
+### Úloha navíc | L11-N07 -----
+#----------------------------------------#
+
+# Zadání:
+# Pracujte s mod_pocet_konkurence z U05, mod_pocet_oba z U06
+# a mod_napaden_konkurence z U03.
+# 1. Spočítejte ručně disperzní podíl modelu mod_pocet_konkurence.
+# 2. Spočítejte ho funkcí performance::check_overdispersion() pro
+#    mod_pocet_konkurence i mod_pocet_oba a porovnejte s ručním výpočtem.
+# 3. Použijte check_overdispersion() i na logistický model
+#    mod_napaden_konkurence a přečtěte si hlášku. Funkce skončí chybou;
+#    řádek pak zakomentujte znakem #, aby se skript dál spouštěl celý.
+# 4. Do komentáře zapište, jak velký je nadměrný rozptyl podle rámečku
+#    „Jak číst disperzní podíl“ ve skriptech, co říká p-hodnota testu
+#    a co podíl znamená pro intervaly v U06.
+
+# Vaše řešení:
+
+
+# Nápověda 1:
+# Potřebujete dvě části: Pearsonova residua všech kmenů a stupně
+# volnosti residuí, tedy počet kmenů minus počet odhadnutých koeficientů.
+# U odezvy 0/1 si rozmyslete, zda může být rozptyl větší, než odpovídá
+# pravděpodobnosti napadení.
+#
+# Nápověda 2:
+# Pearsonova residua vrátí residuals() s argumentem type = "pearson";
+# umocněte je operátorem ^, sečtěte funkcí sum() a vydělte hodnotou
+# df.residual(object = ...). Funkci check_overdispersion() předejte model
+# argumentem x.
+#
+# Očekávaný výsledek:
+# Ruční výpočet: asi 1867 / 1013 = 1,84. Funkce check_overdispersion()
+# vypíše pro mod_pocet_konkurence dispersion ratio = 1.843 (disperzní
+# podíl), Pearson's Chi-Squared = 1867.222 (součet čtverců Pearsonových
+# residuí) a p-value < 0.001; pro mod_pocet_oba dispersion ratio = 1.670.
+# Výstup je anglicky a s desetinnou tečkou; v jiné verzi balíčku se text
+# může mírně lišit. U logistického modelu se funkce zastaví s chybou
+# „Overdispersion checks cannot be used for Bernoulli models.“: u odezvy
+# 0/1 je rozptyl dán pravděpodobností, takže jiný být nemůže. Podle
+# rámečku ve skriptech je podíl „mírně nad 1“ (ne 5 nebo 10): Poissonův
+# model jde dál použít, ale počty nevystihuje přesně (U05) a standardní
+# chyby jsou asi 1,36krát menší, než by měly být (odmocnina z 1,84).
+# Intervaly v U06 jsou proto příliš úzké a závěr formulujeme opatrně.
+# p-hodnota říká jen to, že je podíl větší než 1; s 1015 kmeny by test
+# označil i podíl 1,2. O tom, co dělat, rozhoduje velikost podílu, ne
+# p-hodnota.
+#
+# Interpretace:
+# V U06 vyšel násobek indexu konkurence v mod_pocet_oba s intervalem asi
+# 0,68 až 0,96. Jak by se interval změnil, kdyby model počítal
+# s disperzním podílem 1,67, a co by to znamenalo pro závěr o konkurenci?
 
 #----------------------------------------------------------#
 # Ohlédnutí a vlastní kontrola -----
