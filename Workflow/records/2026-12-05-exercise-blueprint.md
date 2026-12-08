@@ -8,7 +8,7 @@
 - Presentation dependency: Ondřej Mottl approved the L11 presentation (Stage 5) on 2026-12-05; presentation PR #3 merged on 2026-12-05 (`e55b2e6`), after the synchronized PollsLive render.
 - Branch: `lesson/l11-exercises`, created on 2026-12-05 from the updated `main` (`e55b2e6`) after Ondřej Mottl's go-ahead to start the exercise
 - Human plan approval: Ondřej Mottl, 2026-12-06, approved the blueprint with decisions D1–D3 as recommended (no revisions requested)
-- Status: script drafted and independently reviewed twice (2026-12-06); fixes of the second review applied; approved by Ondřej Mottl on 2026-12-08 (see "Human approval" below)
+- Status: script drafted and independently reviewed twice (2026-12-06); fixes of the second review applied; approved by Ondřej Mottl on 2026-12-08 (see "Human approval" below); findings of the independent PR review resolved on 2026-12-08 (see "Independent PR review" below)
 
 ## Design idea
 
@@ -38,6 +38,8 @@ All values from `data/ochmet_duby.csv` (1,015 stems, 96 infected) and `datasets:
 Reading for the closing task: competition alone predicts infection well, but once diameter is in the model it adds almost nothing for the yes/no response and a little for the counts. A careful conclusion is that thick stems with few competitors are infected more often, and the data cannot fully separate size from competition, because the index is computed from the stem's own size.
 
 ## Outcomes-to-task map
+
+This is the approved plan; the final task map and timing are in "Final task map and timing (2026-12-08)" below.
 
 Weekly outcomes (Stage 0 record, outcome 5 without overdispersion by the decision of 2026-12-02):
 
@@ -204,3 +206,49 @@ Checks rerun (R 4.5.1, `--vanilla`, temporary folder): UTF-8 without byte-order 
 ## Human approval (2026-12-08)
 
 Ondřej Mottl approved the exercise on 2026-12-08 ("I approve the exercise, prepare its PR"), after the fixes of the second independent review (U06 count conclusion with overdispersion, paper comparison moved to `Interpretace`, link-function question in U03, wording fixes). No revisions requested.
+
+## Final task map and timing (2026-12-08)
+
+The tables under "Outcomes-to-task map" and "Optional practice plan" are the approved plan. They still show the reviewed draft, in which the InsectSprays task was U06, the closing task was U07 and there was no N06. The final state after the M1 decision and the fixes of review 2:
+
+| Task | Heading | Outcomes | Author min |
+| --- | --- | --- | ---: |
+| Příprava | – | – | 5 |
+| L11-U01 | Jaká odezva to je? | 1 | 5 |
+| L11-U02 | Co udělá přímka s konkurencí? | 2 | 8 |
+| L11-U03 | Jak konkurence mění pravděpodobnost napadení? | 3, 4 (link function in `Interpretace`) | 13 |
+| L11-U04 | Sedí model na pozorované podíly? | 5 | 10 |
+| L11-U05 | Kolik ochmetů roste při silné konkurenci? | 4, 5 | 10 |
+| L11-U06 (closing) | Konkurence, nebo velikost kmene? | 3, 5 | 15 |
+
+| ID | Purpose | Requires |
+| --- | --- | --- |
+| L11-N01 | Transfer: Galápagos endemics with a Poisson model | own data load |
+| L11-N02 | Link function: the same step at two places of the curve | U03 |
+| L11-N03 | Link function: curve with its confidence band | U03 |
+| L11-N04 | Reflection: four misleading conclusions | U04, U05, U06, N02 |
+| L11-N05 | Transfer: penguin sex from body mass | `palmer_penguins.csv` |
+| L11-N06 | Transfer: insecticide sprays as a Poisson model with groups (former U06) | own data load |
+
+Timing: the author estimate is about 66 min (U05 minus about 4 min for the removed predictions, U06 minus about 3 min for the moved paper comparison). The independent novice estimates are higher: about 99 min after moving InsectSprays (review 1, adjusted), and about 100 min (90–115) in review 2 before its M2 fix of about 3 min. The realistic core route is therefore about 95–100 min, at or slightly above the 85–95 min budget of `exercises.md` and inside the 120-minute practical. No timed class run exists.
+
+Exception approved by Ondřej Mottl on 2026-12-08 ("I approve the timing"), as recommended by the author: the core route stays as it is, because the overrun is small and the 25–35 min reserve absorbs it. In-class fallback for a slow group (teacher decision, not in the script): skip U06 step 3 (counts) and write the conclusion for infection only.
+
+## Independent PR review (2026-12-08)
+
+Two separate read-only reviewers checked PR #5 at `71b3793`: a purpose reviewer (Opus, because the exercise states numerical GLM results that had to be recomputed; it solved every task in its own harness with R 4.6.2 and reproduced every expected value) and a rules reviewer (Sonnet, enough for reading rules against text). The author checked each finding against the head commit before acting on it.
+
+| Finding | Resolution |
+| --- | --- |
+| N06 read an interval containing 1 as "prokazatelně neliší" | Fixed: hint and expected result say "data rozdíl od postřiku A neprokazují"; the expected result adds that an increase of about 40 % in F is still compatible with the data and that the intervals are probably too narrow (Pearson dispersion 1,51) |
+| No `STAGE_LOG.md` entry for the exercise | Fixed: row added |
+| Task map and timing in this record described the superseded draft | Fixed: section "Final task map and timing" above |
+| Core route about 95–100 min against 85–95 | Exception and fallback recorded above; approved by Ondřej Mottl on 2026-12-08 |
+| PR text said "90-minute class" | Corrected to the 120-minute practical in the PR description |
+| U04 named only "kmen 537", while `which.max()` returns row 339 | Fixed: "řádek 339, kmen číslo 537" |
+| U05 multiplier interval without a caveat (Pearson dispersion 1,84) | Fixed: one sentence that the interval is probably too narrow, with a pointer to U06 |
+| Avoided terms ("meze", bare "odhad" for fitted values, "výchozí skupina") | Fixed: "dolní a horní hranice", "odhadnutá hodnota", "referenční skupina" with "kategoriální prediktor". "odhad ± 1,96 standardní chyby" kept, because the skripta uses the same wording for the band |
+| `dpois()` calls with two arguments on one line | Fixed: vertical formatting |
+| Model of review 2 recorded without effort and reason | Recorded here: Sonnet, balanced effort, because a complete exercise review reads and solves the script against fixed rules (subagent tiers in `.ai/core/behaviour.md`) |
+
+Checks rerun (R 4.5.1, `--vanilla`, temporary folder): UTF-8 without byte-order mark, LF endings; `parse()` and clean-session `source()`; reference harness along the student route without errors; the changed values rechecked in R (row 339 and stem 537, N06 multipliers and intervals, dispersion 1,51 in N06 and 1,84 in U05, expected frequencies of the worked example); only line 24 (URL) exceeds 80 characters. Not rerun: an independent review of the changed wording.

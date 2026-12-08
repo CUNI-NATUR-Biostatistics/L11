@@ -188,8 +188,8 @@ colSums(x = is.na(x = data_ochmet))
 #
 # Predikci s 95% intervalem spolehlivosti spočítá predict() s argumenty
 # type = "response" (výsledek na škále odezvy, tedy pravděpodobnost nebo
-# počet) a se.fit = TRUE (přidá standardní chybu). Meze intervalu jsou
-# odhad ± 1,96 standardní chyby, stejně jako na přednášce.
+# počet) a se.fit = TRUE (přidá standardní chybu). Dolní a horní hranice
+# intervalu jsou odhad ± 1,96 standardní chyby, stejně jako na přednášce.
 #
 # Funkce confint() u modelu z glm() někdy nejdřív vypíše hlášku „Waiting
 # for profiling to be done...“. Je to jen oznámení, že výpočet běží, ne
@@ -277,7 +277,7 @@ colSums(x = is.na(x = data_ochmet))
 # 1. Vytvořte přímku mod_napaden_konkurence_primka funkcí lm() a vypište
 #    její koeficienty.
 # 2. Vypište rozsah odhadnutých hodnot a spočítejte, u kolika kmenů je
-#    odhad menší než 0.
+#    odhadnutá hodnota menší než 0.
 # 3. Nakreslete graf residuí (odhadnuté hodnoty na ose x, residua na ose
 #    y) s vodorovnou čarou v nule.
 # 4. Dvěma větami do komentáře zapište, proč přímka pro tuto odezvu
@@ -294,18 +294,20 @@ colSums(x = is.na(x = data_ochmet))
 #
 # Nápověda 2:
 # Odhadnuté hodnoty vrátí fitted(object = ...) a jejich rozsah range().
-# Kmeny se záporným odhadem spočítá sum() z porovnání odhadnutých hodnot
-# s nulou (operátor <). Graf residuí nakreslí plot() s argumenty x a y
-# a čáru abline() s argumenty h = 0 a lty = 2, jako v L10.
+# Kmeny se zápornou odhadnutou hodnotou spočítá sum() z porovnání
+# odhadnutých hodnot s nulou (operátor <). Graf residuí nakreslí plot()
+# s argumenty x a y a čáru abline() s argumenty h = 0 a lty = 2, jako
+# v L10.
 #
 # Očekávaný výsledek:
-# Sklon je asi -0,025: s každou jednotkou indexu klesne odhad o 2,5
-# procentního bodu. Odhady sahají asi od -0,37 do 0,20; záporný odhad má
-# 55 kmenů, všechny s indexem nad 8,7. Nejnižší odhad, asi -0,37, patří
-# kmeni o průměru 6 cm s indexem 23,4. Graf residuí tvoří dvě rovnoběžné
-# šikmé čáry: horní pro napadené kmeny, dolní pro nenapadené. Přímka
-# předpovídá nemožné záporné pravděpodobnosti a residua nemohou tvořit
-# pás kolem nuly, protože odezva má jen dvě hodnoty.
+# Sklon je asi -0,025: s každou jednotkou indexu klesne odhadnutá hodnota
+# o 2,5 procentního bodu. Odhadnuté hodnoty sahají asi od -0,37 do 0,20;
+# zápornou odhadnutou hodnotu má 55 kmenů, všechny s indexem nad 8,7.
+# Nejnižší, asi -0,37, patří kmeni o průměru 6 cm s indexem 23,4. Graf
+# residuí tvoří dvě rovnoběžné šikmé čáry: horní pro napadené kmeny,
+# dolní pro nenapadené. Přímka předpovídá nemožné záporné
+# pravděpodobnosti a residua nemohou tvořit pás kolem nuly, protože
+# odezva má jen dvě hodnoty.
 #
 # Interpretace:
 # Co by znamenala „pravděpodobnost napadení -0,37“? Byla by přímka
@@ -342,17 +344,17 @@ colSums(x = is.na(x = data_ochmet))
 # vypíše summary(object = ...). Pro predikci vytvořte tabulku
 # data.frame(index_konkurence = c(2, 5, 8)); sloupec se musí jmenovat
 # stejně jako prediktor. Predikci uložte z predict() s argumenty object,
-# newdata, type = "response" a se.fit = TRUE. Meze intervalu spočítáte
-# z jejích částí $fit a $se.fit.
+# newdata, type = "response" a se.fit = TRUE. Dolní a horní hranici
+# intervalu spočítáte z jejích částí $fit a $se.fit.
 #
 # Očekávaný výsledek:
 # Sklon je asi -0,556 (standardní chyba 0,081, p < 0,001): s rostoucí
 # konkurencí pravděpodobnost napadení klesá. Pravděpodobnost napadení:
 # index 2 asi 0,26 (95% interval 0,19 až 0,33), index 5 asi 0,062 (0,045
 # až 0,080), index 8 asi 0,012 (0,004 až 0,021). Všechny predikce
-# i meze leží mezi 0 a 1. Pro srovnání s daty: z 36 kmenů s indexem
-# nejvýš 2 je napadeno 11 (asi 31 %), z 83 kmenů s indexem 8 a více
-# žádný.
+# i hranice intervalů leží mezi 0 a 1. Pro srovnání s daty: z 36 kmenů
+# s indexem nejvýš 2 je napadeno 11 (asi 31 %), z 83 kmenů s indexem 8
+# a více žádný.
 #
 # Interpretace:
 # Kolikrát nižší je pravděpodobnost napadení při indexu 5 než při indexu 2?
@@ -430,10 +432,10 @@ table(vec_trida_konkurence)
 # Pozorované a očekávané počty napadených kmenů od nejslabší po nejsilnější
 # konkurenci: 41 a 43,8; 26 a 24,0; 17 a 15,5; 9 a 9,3; 3 a 3,4. Rozdíly
 # jsou nejvýš asi 3 kmeny a nemají pravidelný vzor: splněno. Největší
-# Cookova vzdálenost je asi 0,036 (kmen 537, napadený, průměr 22 cm,
-# index 6,8; ze všech napadených kmenů má nejvyšší index). Nad čarou
-# 4/n (asi 0,0039) leží 100 kmenů, ale žádný nevyčnívá; druhá největší
-# hodnota je asi 0,034: splněno. Nezávislost:
+# Cookova vzdálenost je asi 0,036 (řádek 339, kmen číslo 537, napadený,
+# průměr 22 cm, index 6,8; ze všech napadených kmenů má nejvyšší index).
+# Nad čarou 4/n (asi 0,0039) leží 100 kmenů, ale žádný nevyčnívá; druhá
+# největší hodnota je asi 0,034: splněno. Nezávislost:
 # sporné, protože mnoho dubů má více kmenů a kmeny jednoho stromu sdílejí
 # kořeny, korunu i ptáky, kteří semena ochmetu roznášejí.
 #
@@ -467,11 +469,26 @@ vec_ocekavany_pocet <-
 
 # Kolik kmenů s 0, 1 a 2 keři model očekává
 ocekavano_0 <-
-  sum(dpois(x = 0, lambda = vec_ocekavany_pocet))
+  sum(
+    dpois(
+      x = 0,
+      lambda = vec_ocekavany_pocet
+    )
+  )
 ocekavano_1 <-
-  sum(dpois(x = 1, lambda = vec_ocekavany_pocet))
+  sum(
+    dpois(
+      x = 1,
+      lambda = vec_ocekavany_pocet
+    )
+  )
 ocekavano_2 <-
-  sum(dpois(x = 2, lambda = vec_ocekavany_pocet))
+  sum(
+    dpois(
+      x = 2,
+      lambda = vec_ocekavany_pocet
+    )
+  )
 
 # Zbytek kmenů model očekává se třemi a více keři
 ocekavano_3_a_vic <-
@@ -532,7 +549,8 @@ data_cetnosti_dbh
 # 58, model čeká asi 126; se dvěma 17, model čeká asi 18; se třemi a více
 # 21, model čeká jen asi 3. Model tedy čeká příliš málo kmenů bez ochmetu
 # a s mnoha keři a příliš mnoho kmenů s jedním keřem, stejně jako model
-# s průměrem kmene v ukázce.
+# s průměrem kmene v ukázce. Kvůli tomuto nesouladu je interval násobku
+# nejspíš užší, než by měl být; vrátíme se k tomu v U06.
 #
 # Interpretace:
 # Ochmet na kmeni buď neroste, nebo roste v několika keřích. Jaký
@@ -612,7 +630,7 @@ data_cetnosti_dbh
 # model ale u těchto počtů nesedí: v U05 čekal příliš málo kmenů bez
 # ochmetu i s mnoha keři, protože ochmet roste ve shlucích (nadměrný
 # rozptyl). Interval je proto nejspíš užší, než by měl být, a jeho horní
-# mez 0,96 leží blízko 1.
+# hranice 0,96 leží blízko 1.
 # Závěr: zda je kmen napadený, souvisí hlavně s jeho velikostí; u počtu
 # ochmetů konkurence k velikosti možná něco přidá, ale tento závěr je
 # slabší. Souhrnu článku to neodporuje.
@@ -664,7 +682,7 @@ data_cetnosti_dbh
 # exp(sklon × log(10)), což je totéž jako 10 umocněné na sklon.
 #
 # Nápověda 2:
-# Násobek spočítáte operátorem ^ ze sklonu a z obou mezí jeho intervalu
+# Násobek spočítáte operátorem ^ ze sklonu a z obou hranic jeho intervalu
 # z confint(). V tabulce pro predikci musí být sloupec plocha_km2
 # s hodnotami 1 a 100. Pořadí ostrova s největší Cookovou vzdáleností
 # najde which.max(); použijte ho v hranatých závorkách u sloupce
@@ -733,10 +751,10 @@ data_cetnosti_dbh
 # Pracujte s data_ochmet a s mod_napaden_konkurence z U03.
 # 1. Vytvořte tabulku data_rada_konkurence se sloupcem index_konkurence:
 #    100 hodnot od nejnižšího po nejvyšší pozorovaný index.
-# 2. Spočítejte pro ni predikce se standardní chybou a meze 95% pásu
-#    spolehlivosti.
+# 2. Spočítejte pro ni predikce se standardní chybou a dolní a horní
+#    hranici 95% pásu spolehlivosti.
 # 3. Nakreslete kmeny jako body (osa x: index, osa y: napaden), přidejte
-#    křivku pravděpodobnosti a obě meze pásu.
+#    křivku pravděpodobnosti a obě hranice pásu.
 
 # Vaše řešení:
 
@@ -744,19 +762,19 @@ data_cetnosti_dbh
 # Nápověda 1:
 # Křivku nakreslíte jen z predikcí pro hustou řadu hodnot prediktoru;
 # predikce pro tři kmeny z U03 by daly lomenou čáru. Pás tvoří dvě další
-# čáry, dolní a horní mez, spočítané ze stejných predikcí.
+# čáry, dolní a horní hranice, spočítané ze stejných predikcí.
 #
 # Nápověda 2:
 # Řadu hodnot vytvoří seq() s argumenty from, to a length.out = 100.
 # Body nakreslí plot(), čáry do grafu přidá lines() s argumenty x a y;
-# plnou čáru pro křivku, přerušovanou (lty = 2) pro meze pásu.
+# plnou čáru pro křivku, přerušovanou (lty = 2) pro hranice pásu.
 #
 # Očekávaný výsledek:
 # Křivka klesá od asi 0,40 u nejnižšího indexu a od indexu asi 10 je
 # téměř na nule. Pás je nejširší vlevo, kde je kmenů s nízkým indexem
-# málo. Vpravo dolní mez nepatrně klesne pod nulu (asi -0,0005), protože
-# odhad ± 1,96 standardní chyby u pravděpodobností těsně u nuly hranici 0
-# nehlídá; čteme ji jako nulu.
+# málo. Vpravo dolní hranice nepatrně klesne pod nulu (asi -0,0005),
+# protože odhad ± 1,96 standardní chyby u pravděpodobností těsně u nuly
+# hranici 0 nehlídá; čteme ji jako nulu.
 #
 # Interpretace:
 # Napadené kmeny (body nahoře) leží jen vlevo od indexu asi 7. Co by
@@ -903,10 +921,10 @@ data_postriky <-
 
 
 # Nápověda 1:
-# U prediktoru se skupinami je výchozí skupina A. exp(interceptu) je
-# očekávaný počet pro postřik A a exp() každého dalšího koeficientu je
-# násobek tohoto počtu pro jiný postřik. Násobek, jehož interval obsahuje
-# 1, se od postřiku A prokazatelně neliší.
+# U kategoriálního prediktoru je referenční skupinou postřik A.
+# exp(interceptu) je očekávaný počet pro postřik A a exp() každého dalšího
+# koeficientu je násobek tohoto počtu pro jiný postřik. Pokud interval
+# násobku obsahuje 1, data rozdíl od postřiku A neprokazují.
 #
 # Nápověda 2:
 # Krabicový graf nakreslí boxplot() s formulí pocet_hmyzu ~ postrik
@@ -919,12 +937,14 @@ data_postriky <-
 # Očekávaný výsledek:
 # V krabicovém grafu mají postřiky C, D a E málo hmyzu, postřiky A, B a F
 # hodně. Odezva je početní (celá čísla 0 až 26), family = poisson.
-# Postřik A:
-# asi 14,5 kusu hmyzu na plochu. Násobky proti A: B asi 1,06 (95% interval
-# 0,86 až 1,30) a F asi 1,15 (0,94 až 1,41) se od A neliší; C asi 0,14
-# (0,09 až 0,21), E asi 0,24 (0,17 až 0,33) a D asi 0,34 (0,25 až 0,45).
-# Nejúčinnější je postřik C: hmyzu zůstane asi sedmina. Očekávané počty
-# jsou 14,5; 15,3; 2,1; 4,9; 3,5 a 16,7, tedy přesně průměry skupin.
+# Postřik A: asi 14,5 kusu hmyzu na plochu. Násobky proti A: B asi 1,06
+# (95% interval 0,86 až 1,30) a F asi 1,15 (0,94 až 1,41); rozdíl od A
+# data neprokazují, u F je ale s daty slučitelný i nárůst asi o 40 %.
+# C asi 0,14 (0,09 až 0,21), E asi 0,24 (0,17 až 0,33) a D asi 0,34 (0,25
+# až 0,45). Nejúčinnější je postřik C: hmyzu zůstane asi sedmina.
+# Očekávané počty jsou 14,5; 15,3; 2,1; 4,9; 3,5 a 16,7, tedy přesně
+# průměry skupin. I tady je rozptyl počtů větší, než Poissonův model čeká
+# (nadměrný rozptyl), takže intervaly jsou nejspíš užší, než by měly být.
 #
 # Interpretace:
 # Proč se očekávané počty přesně rovnají průměrům skupin? Proč je
