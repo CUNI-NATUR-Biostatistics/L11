@@ -1596,8 +1596,8 @@ ggplot2::ggsave(
 ```{r}
 #| label: zobrazit-ochmet-mince
 #| echo: false
-#| out-width: "100%"
-#| fig-alt: "Nad tenkým a tlustým kmenem dubu visí dvě velké mince, každá nakloněná jinak: jedna k holé straně, druhá ke straně se snítkou ochmetu; z větve to pozoruje drozd brávník."
+#| out-width: "70%"
+#| fig-alt: "Tenký a mohutný dub na zimním svahu nad řekou, oba bez ochmetu. Každý má na vlastní větvi nakloněnou bronzovou minci se silným okrajem. Mince tenkého dubu ukazuje hladkou stranu, mince mohutného dubu stranu s bezlistou snítkou ochmetu. Na větvi mohutného dubu sedí drozd brávník."
 include_optional_figure(data_source = "ochmet_nevyvazene_mince.png")
 ```
 
@@ -3264,7 +3264,7 @@ Nejdřív hlasování rukou. Model se nesplete v průměru, ale v tom, jak se po
 #| label: zobrazit-ochmet-drozd
 #| echo: false
 #| out-width: "100%"
-#| fig-alt: !expr 'if (file.exists(here::here(path_materials, "ochmet_drozd_shluky.png"))) "Drozd brávník zobe žluté bobule ochmetu v koruně dubu; na okolních větvičkách ulpívají lepkavá semena a v jedné koruně je několik keřů těsně u sebe, v sousední koruně žádný." else "Oranžové sloupce rozdílu mezi pozorovaným a očekávaným počtem kmenů: víc kmenů bez ochmetu a se třemi a více keři, méně s jedním keřem, než čeká model."'
+#| fig-alt: !expr 'if (file.exists(here::here(path_materials, "ochmet_drozd_shluky.png"))) "Drozd brávník zobe žluté bobule z bezlistého trsu ochmetu v koruně dubu; na okolních větvičkách ulpívají lepkavá semena a v jedné koruně je několik trsů těsně u sebe, v sousední koruně žádný." else "Oranžové sloupce rozdílu mezi pozorovaným a očekávaným počtem kmenů: víc kmenů bez ochmetu a se třemi a více keři, méně s jedním keřem, než čeká model."'
 # G3; until it exists, the clumping evidence of the earlier slide stands in
 include_optional_figure(
   data_source = "ochmet_drozd_shluky.png",
@@ -3964,7 +3964,7 @@ pocet_tlustych_blizko <-
 #| label: zobrazit-ochmet-velka-koruna
 #| echo: false
 #| out-width: "100%"
-#| fig-alt: !expr 'if (file.exists(here::here(path_materials, "ochmet_velka_koruna.png"))) "Široká koruna dubu, na které usedá drozd brávník přilétající zdaleka, vedle štíhlého dubu s malou korunou, který stojí hned u napadeného souseda." else "Tři klesající fialové přímky očekávaného počtu ochmetů proti vzdálenosti na logaritmických osách; přímka pro nejtlustší kmen klesá nejméně."'
+#| fig-alt: !expr 'if (file.exists(here::here(path_materials, "ochmet_velka_koruna.png"))) "Terénní ekolog na svahu nad údolím řeky sleduje dalekohledem drozda brávníka, který zdaleka přilétá k mohutnému dubu se širokou korunou. Vpravo stojí dva štíhlé duby s malými korunami, jeden z nich s keři ochmetu." else "Tři klesající fialové přímky očekávaného počtu ochmetů proti vzdálenosti na logaritmických osách; přímka pro nejtlustší kmen klesá nejméně."'
 # G4; until it exists, the figure of the previous slide stands in
 include_optional_figure(
   data_source = "ochmet_velka_koruna.png",
@@ -4119,7 +4119,7 @@ Nechat chvíli přečíst. Pak přejít k závěrečné otázce o kmenech jednoh
 #| label: zobrazit-ochmet-parezina
 #| echo: false
 #| out-width: "100%"
-#| fig-alt: "Vícekmenný dub v bývalé pařezině: čtyři kmeny vyrůstají z jednoho starého pařezu, na dvou sousedních kmenech rostou keře ochmetu a na pařezu sedí drozd brávník."
+#| fig-alt: "Vícekmenný dub v bývalé pařezině: čtyři kmeny vyrůstají z jednoho starého pařezu a každý nese prázdný štítek. Na dvou prostředních kmenech rostou keře ochmetu, na pařezu sedí drozd brávník a terénní ekolog si strom zamyšleně prohlíží."
 include_optional_figure(data_source = "ochmet_parezina.png")
 ```
 
