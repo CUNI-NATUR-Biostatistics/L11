@@ -3294,9 +3294,53 @@ Co to znamená pro výsledky? Odhad sklonu zůstává rozumný, ale model si je 
 ::: {.box-rule title="Jak číst disperzní podíl"}
 - **Kolem 1:** rozptyl odpovídá Poissonovu modelu.
 - **Mírně nad 1** (jako u ochmetu): intervaly jsou o něco užší, než by měly být. Závěr formulujeme opatrně a nadměrný rozptyl uvedeme mezi omezeními.
-- **Mnohem větší než 1** (například 5, 10 nebo víc): standardní chyby a p-hodnoty Poissonova modelu nejsou důvěryhodné. Potřebujeme model, který s větším rozptylem počítá, například **negativně binomický model**. Ten v této lekci nebudeme probírat.
+- **Mnohem větší než 1** (například 5, 10 nebo víc): standardní chyby a `r render_glossary_term("p-hodnota", display = "p-hodnoty")` Poissonova modelu nejsou důvěryhodné. Potřebujeme model, který s větším rozptylem počítá, například **negativně binomický model**. Ten v této lekci nebudeme probírat.
 
 Pevná hranice mezi "mírně" a "mnohem" neexistuje. Rozhoduje, jak moc by širší intervaly změnily biologický závěr.
+:::
+
+::: {.box-extra title="Doplňující: disperzní podíl jedním příkazem" collapse="true"}
+Disperzní podíl jsme výše spočítali ručně. Stejné číslo vrátí funkce `check_overdispersion()` z balíčku `performance`, který patří do sady balíčků *easystats* pro práci se statistickými modely. Balíček není součástí základní instalace R. Jednou ho nainstalujete příkazem `install.packages("performance")` a funkci pak voláte s názvem balíčku a dvěma dvojtečkami.
+
+```{r}
+#| label: ukazat-kod-disperze-performance
+#| echo: true
+#| eval: true
+# Disperzní podíl a test nadměrného rozptylu pro Poissonův model
+performance::check_overdispersion(x = mod_pocet)
+```
+
+```{r}
+#| label: ulozit-disperze-performance
+#| echo: false
+#| message: false
+#| warning: false
+disperze_performance <-
+  performance::check_overdispersion(x = mod_pocet)
+# The box states that the package reproduces the hand calculation
+stopifnot(
+  isTRUE(
+    all.equal(
+      disperze_performance$dispersion_ratio,
+      disperze_pocet
+    )
+  ),
+  isTRUE(
+    all.equal(
+      disperze_performance$chisq_statistic,
+      soucet_ctvercu_pearson
+    )
+  ),
+  disperze_performance$p_value < 0.001,
+  nobs(object = mod_pocet) > 1000
+)
+```
+
+Funkce vypíše tři čísla. Řádek *dispersion ratio* je disperzní podíl, `r format_cz(disperze_pocet, 2)`, stejně jako v ručním výpočtu. *Pearson's Chi-Squared* je součet čtverců Pearsonových residuí, `r format_cz(soucet_ctvercu_pearson, 1)`. *p-value* patří k testu, zda je rozptyl větší, než Poissonův model připouští. Výstup je anglicky a čísla mají desetinnou tečku.
+
+P-hodnota říká jen to, že je disperzní podíl větší než 1. S více než tisícem kmenů by test označil i podíl 1,2, a proto hlášku *Overdispersion detected* nečteme jako verdikt. Co s nadměrným rozptylem dělat, určuje velikost podílu podle pravidla výše, ne p-hodnota.
+
+U logistického modelu s odezvou 0/1 funkce skončí chybou (*Overdispersion checks cannot be used for Bernoulli models*). U jednotlivých nul a jedniček je rozptyl dán pravděpodobností napadení, a proto jiný být nemůže.
 :::
 
 ::: {.box-extra title="Doplňující: jak by Poissonův model popsal počty druhů na Galapágách?" collapse="true"}

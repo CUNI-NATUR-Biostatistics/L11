@@ -626,3 +626,22 @@ The existing `link-funkce` slug is used with the display text "link funkce" (dec
 - [x] Diff contains only Stages 2-3 sources, records, and corresponding outputs, plus the render's theme sync, the R 4.5.1 project pin and the `renv` additions described above
 - [x] Written-materials PR opened: #2, with the independent-review findings resolved on 2026-12-02
 - Notes: merging waits for Ondřej Mottl. Squash-merge with a one-line message that has no PR number.
+
+## Extra box: dispersion ratio with `performance` (2026-12-08)
+
+Requested by Ondřej Mottl on 2026-12-08, together with an optional exercise task on the same function: the skripta gets a collapsed extra box after the rule box "Jak číst disperzní podíl" in the section "Rozptylují se počty víc, než Poissonův model připouští?". easystats as a course-wide tool is noted for 2027/28 in `_internal/obecne/nove/napady_2027-28.md`.
+
+- The box "Doplňující: disperzní podíl jedním příkazem" runs `performance::check_overdispersion(x = mod_pocet)` as visible code and explains its output: the dispersion ratio equals the hand calculation above, the Pearson chi-squared is the sum of squared Pearson residuals, the test flags even mild overdispersion with more than a thousand stems, so the size of the ratio and the rule above decide, not the p-value; for a 0/1 response the function stops, because the variance of a Bernoulli variable is fixed by the probability.
+- A hidden guard chunk checks that the package reproduces the hand-computed ratio and sum of squares and that the p-value is below 0,001, so the prose cannot drift from the output.
+- Glossary: the first "p-hodnoty" in the section (in the rule box) is now linked; no new glossary terms (the box uses terms already linked earlier in the section).
+- `renv.lock`: `performance` 0.20.0 with its dependencies `insight` 1.7.0, `datawizard` 1.5.0 and `bayestestR` 0.20.0 added with `renv::snapshot(packages = ..., update = TRUE)`; no other record changed. A full snapshot was rejected because it would have dropped packages used elsewhere in the lesson (`waffle`, `ggview` and others).
+- Branch `lesson/l11-overdispersion-box` from `main` at `bf7cba3`; the deck is not affected.
+
+Independent review (2026-12-08): separate read-only subagent (Sonnet, balanced effort, because a small prose and code addition is checked against fixed rules), prompts `.ai/agents/changes-reviewer.md` and the changed-prose part of `.ai/agents/glossary-coverage-reviewer.md`. It refit the model, verified every number and statement, the glossary link and the renv records, and read the box in the rendered HTML and PDF (text extraction). Findings and resolution:
+
+- Must change: the box said the p-value shows that the ratio "differs from 1", but `check_overdispersion()` uses a one-sided test (upper tail). Now: "P-hodnota říká jen to, že je disperzní podíl větší než 1." The same wording in the exercise (optional N07) was corrected as well.
+- Should change: "soubor balíčků" replaced by "sada balíčků *easystats* pro práci se statistickými modely"; the guard now also checks that the model has more than 1000 observations ("více než tisícem kmenů").
+- Minor: Czech chunk labels (`ukazat-kod-disperze-performance`, `ulozit-disperze-performance`); "Řádek *dispersion ratio*"; "jiný být nemůže" instead of "větší být nemůže" for the 0/1 response (also in N07).
+- Not checked by the reviewer: the visual PDF layout.
+
+Rendered after the fixes with `R/render_skripta.R` (R 4.5.1): exit 0, the box shows dispersion ratio 1.670, Pearson's chi-squared 1691.299 and the matching Czech prose (1,67; 1 691,3).
