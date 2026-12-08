@@ -21,6 +21,8 @@ resources:
       path: data/ochmet_duby.csv
     - label: "Počty druhů rostlin na ostrovech Galapág"
       path: data/druhy_galapagy.csv
+    - label: "Tučňáci z Palmerova souostroví"
+      path: data/palmer_penguins.csv
   extras:
     - label: "Licence materiálů a kódu"
       path: LICENSE.md
