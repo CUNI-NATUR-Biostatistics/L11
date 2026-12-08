@@ -561,7 +561,7 @@ Independent review of PR 3 on 2026-12-03 by two fresh reviewers (purpose and ins
 - [x] Human story-map approval is `approved` and recorded (Ondřej Mottl, 2026-12-02; PollsLive integration map and illustration plan approved the same day)
 - [x] Diff contains only Stages 4-5 sources, records, and corresponding outputs (checked 2026-12-05 against `origin/main`; also the Stage 0 note on overdispersion and the `linewidth` change in the two shared skripta helpers, both caused by this stage)
 - [ ] Presentation PR ready to merge
-- Notes: presentation PR opened from `lesson/l11-presentation` on 2026-12-03 for Stage 5 human review. Stage 5 approved by Ondřej Mottl on 2026-12-05. Synchronized PollsLive render done on 2026-12-05. Still open: illustrations G1–G5 and the title image T (T blocks public release, not this PR). Squash-merge with a message without the PR number.
+- Notes: presentation PR opened from `lesson/l11-presentation` on 2026-12-03 for Stage 5 human review. Stage 5 approved by Ondřej Mottl on 2026-12-05. Synchronized PollsLive render done on 2026-12-05. Illustrations G1–G5 and the title image T were added and T approved on 2026-12-08 (see "Illustrations added (2026-12-08)" below). Squash-merge with a message without the PR number.
 
 ## Illustrations added (2026-12-08)
 
