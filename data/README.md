@@ -34,3 +34,11 @@ Soubor `druhy_galapagy.csv` je nezměněná kopie výukové tabulky z lekce L10 
 SHA-256 souboru `druhy_galapagy.csv`: `a60499f4070e59dfe729035bdb2d14fb84ca6c2db5fee3694ceca1ce84c98fb2`.
 
 Na tato převzatá data se nevztahuje licence původního výukového obsahu v kořenovém `LICENSE.md`; při dalším použití uveďte původní zdroj a balíček `faraway`.
+
+## Tučňáci z předchozí lekce
+
+Soubor `palmer_penguins.csv` je nezměněná kopie výukové tabulky z lekce L10 (původně z lekce L06): všech 344 tučňáků z tabulky `penguins` balíčku [`palmerpenguins` 0.1.1](https://allisonhorst.github.io/palmerpenguins/) s českými názvy osmi proměnných. V této lekci slouží jen k úloze navíc o určení pohlaví tučňáků kroužkových podle hmotnosti. Data jsou podle dokumentace balíčku dostupná pod licencí CC0; přidruženou studii a citaci uvádí <https://doi.org/10.5281/zenodo.3960218>. Reprodukovatelnou přípravu obsahuje skript `R/prepare_penguin_data.R` v repozitáři L06.
+
+SHA-256 souboru `palmer_penguins.csv`: `051995a0465e8bf9ee339db1775451cbde5966b44bc6a6895fae11a615f60741`.
+
+Na tato převzatá data se nevztahuje licence původního výukového obsahu v kořenovém `LICENSE.md`; při dalším použití uveďte původní zdroj a balíček `palmerpenguins`.
