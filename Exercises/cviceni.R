@@ -1023,12 +1023,11 @@ data_postriky <-
 # a dvěma dvojtečkami: performance::check_overdispersion().
 #
 # Ukázka: máte balíček performance? Spusťte následující řádek.
-requireNamespace(package = "performance")
-# TRUE znamená, že balíček máte. Hláška „Loading required namespace“ je
-# jen oznámení, ne chyba. Pokud řádek vrátí FALSE, zkopírujte do Console
-# následující řádek bez znaku # na začátku a spusťte ho. Instalace stačí
-# jednou; R spolu s balíčkem stáhne i tři další, na kterých závisí, a může
-# to chvíli trvat.
+requireNamespace(package = "performance", quietly = TRUE)
+# TRUE znamená, že balíček máte. Pokud řádek vrátí FALSE, zkopírujte do
+# Console následující řádek bez znaku # na začátku a spusťte ho. Instalace
+# stačí jednou; R spolu s balíčkem stáhne i tři další, na kterých závisí,
+# a může to chvíli trvat.
 # install.packages("performance")
 
 #----------------------------------------#
@@ -1074,9 +1073,10 @@ requireNamespace(package = "performance")
 # 0/1 je rozptyl dán pravděpodobností, takže jiný být nemůže. Podle
 # rámečku ve skriptech je podíl nad 1, ale ne mnohonásobně (ne 5 nebo
 # 10): Poissonův model jde dál použít, ale počty nevystihuje přesně (U05)
-# a standardní chyby jsou asi 1,36krát menší, než by měly být (odmocnina
-# z 1,84).
-# Intervaly v U06 jsou proto příliš úzké a závěr formulujeme opatrně.
+# a jeho standardní chyby jsou menší, než by měly být: v U05 asi 1,36krát
+# (odmocnina z 1,84), u mod_pocet_oba z U06 asi 1,29krát (odmocnina
+# z 1,67). Intervaly v U06 jsou proto příliš úzké a závěr formulujeme
+# opatrně.
 # p-hodnota říká jen to, že je podíl větší než 1; s 1015 kmeny by test
 # označil i podíl 1,2. O tom, co dělat, rozhoduje velikost podílu, ne
 # p-hodnota.

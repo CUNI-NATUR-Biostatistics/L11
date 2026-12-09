@@ -4,11 +4,11 @@
 
 - Week: L11, GLM: binární a početní odezva
 - Date: 2026-12-05 (Europe/Prague)
-- Author: Claude (Claude Code, Opus 5.5), working with Ondřej Mottl
+- Drafted with: Claude (Claude Code, Opus 5.5); responsible author: Ondřej Mottl
 - Presentation dependency: Ondřej Mottl approved the L11 presentation (Stage 5) on 2026-12-05; presentation PR #3 merged on 2026-12-05 (`e55b2e6`), after the synchronized PollsLive render.
 - Branch: `lesson/l11-exercises`, created on 2026-12-05 from the updated `main` (`e55b2e6`) after Ondřej Mottl's go-ahead to start the exercise
 - Human plan approval: Ondřej Mottl, 2026-12-06, approved the blueprint with decisions D1–D3 as recommended (no revisions requested)
-- Status: script drafted and independently reviewed twice (2026-12-06); fixes of the second review applied; approved by Ondřej Mottl on 2026-12-08 (see "Human approval" below); findings of the independent PR review resolved on 2026-12-08 (see "Independent PR review" below); explanations of the model checks and optional N07 added, reviewed a third time and the extended timing approved on 2026-12-08 (see "Independent review 3" below)
+- Status: script drafted and independently reviewed twice (2026-12-06); fixes of the second review applied; approved by Ondřej Mottl on 2026-12-08 (see "Human approval" below); findings of the independent PR review resolved on 2026-12-08 (see "Independent PR review" below); explanations of the model checks and optional N07 added, reviewed a third time and the extended timing approved on 2026-12-08 (see "Independent review 3" below); findings of the second independent PR review resolved on 2026-12-09 (see the last section)
 
 ## Design idea
 
@@ -214,10 +214,10 @@ The tables under "Outcomes-to-task map" and "Optional practice plan" are the app
 | Task | Heading | Outcomes | Author min |
 | --- | --- | --- | ---: |
 | Příprava | – | – | 5 |
-| L11-U01 | Jaká odezva to je? | 1 | 5 |
-| L11-U02 | Co udělá přímka s konkurencí? | 2 | 8 |
+| L11-U01 | Jakých hodnot může odezva nabývat? | 1 | 5 |
+| L11-U02 | Co měří index konkurence? | 2 | 8 |
 | L11-U03 | Jak konkurence mění pravděpodobnost napadení? | 3, 4 (link function in `Interpretace`) | 13 |
-| L11-U04 | Sedí model na pozorované podíly? | 5 | 10 |
+| L11-U04 | Sedí model na pozorované počty napadených kmenů? | 5 | 10 |
 | L11-U05 | Kolik ochmetů roste při silné konkurenci? | 4, 5 | 10 |
 | L11-U06 (closing) | Konkurence, nebo velikost kmene? | 3, 5 | 15 |
 
@@ -229,6 +229,7 @@ The tables under "Outcomes-to-task map" and "Optional practice plan" are the app
 | L11-N04 | Reflection: four misleading conclusions | U04, U05, U06, N02 |
 | L11-N05 | Transfer: penguin sex from body mass | `palmer_penguins.csv` |
 | L11-N06 | Transfer: insecticide sprays as a Poisson model with groups (former U06) | own data load |
+| L11-N07 | Size of the overdispersion: dispersion ratio by hand and with `performance::check_overdispersion()` (added 2026-12-08) | U03, U05, U06; optional package `performance` |
 
 Timing: the author estimate is about 66 min (U05 minus about 4 min for the removed predictions, U06 minus about 3 min for the moved paper comparison). The independent novice estimates are higher: about 99 min after moving InsectSprays (review 1, adjusted), and about 100 min (90–115) in review 2 before its M2 fix of about 3 min. The realistic core route is therefore about 95–100 min, at or slightly above the 85–95 min budget of `exercises.md` and inside the 120-minute practical. No timed class run exists.
 
@@ -287,6 +288,17 @@ Timing (reviewer's novice estimate): core route about 100–110 min (95–120), 
 
 Checks rerun after the fixes (R 4.5.1, `--vanilla`, temporary folder): UTF-8 without byte-order mark, LF endings; `parse()` and clean-session `source()`, also without `performance` installed; reference harness without errors; only line 24 (URL) exceeds 80 characters.
 
-## Wording of the dispersion ratio aligned with the skripta (2026-12-08)
+## Wording of the dispersion ratio aligned with the skripta (decided 2026-12-08, applied 2026-12-09)
 
-Ondřej Mottl decided on 2026-12-08 ("As recommended", after the whole-skripta review) to stop calling the dispersion ratio of 1,67 "mírně nad 1". The skripta rule box now reads "Nad 1, ale ne mnohonásobně" with the lesson value and the factor for the standard errors; the expected result of N07 uses the same wording. Script checks rerun afterwards (`parse()`, `source()` from a clean R 4.5.1 session, reference harness): exit 0.
+Ondřej Mottl decided on 2026-12-08 ("As recommended", after the whole-skripta review) to stop calling the dispersion ratio of 1,67 "mírně nad 1". The skripta rule box now reads "Nad 1, ale ne mnohonásobně" with the lesson value and the factor for the standard errors; the expected result of N07 uses the same wording (changed on 2026-12-09). Script checks rerun afterwards (`parse()`, `source()` from a clean R 4.5.1 session, reference harness): exit 0.
+
+## Independent PR review 2 (2026-12-09)
+
+`/pr-review` of PR #5: two read-only subagents (Opus for the purpose review, because the review recomputes every expected value; Sonnet for the instruction review), full reports kept outside the repository. Every expected value reproduced in R 4.6.2 and N07 with `performance` 0.20.0. The author checked every finding against the head commit. Decision by Ondřej Mottl on 2026-12-09 ("As recommended, fix all"). Changes:
+
+- `requireNamespace()` now has `quietly = TRUE`: without the package, R otherwise prints "Failed with error: there is no package called 'performance'", which the comment did not explain. The comment no longer mentions the loading message.
+- N07 expected result: the factor √1,84 = 1,36 now refers to the U05 model, and the U06 intervals get their own factor √1,67 = 1,29 (`mod_pocet_oba`).
+- `STAGE_LOG.md` row updated (N01–N07, timing of about 100–110 min); the final task map above now lists N07 and the current headings of U01, U02 and U04.
+- The metadata names Ondřej Mottl as the responsible author and Claude as the drafting tool; the dates of the wording decision and its application are separated.
+- Merge order stated in the PR: the skripta PR https://github.com/CUNI-NATUR-Biostatistics/L11/pull/6 first, because N07 quotes its rule box.
+- Kept: the box-drawing folder tree, `±` and `×` in comments (same as L09 and L10; the script needs UTF-8 for Czech anyway).
