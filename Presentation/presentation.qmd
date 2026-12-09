@@ -1532,7 +1532,11 @@ graf_mince_krivka <-
   graf_mince_zaklad +
   ggplot2::geom_label(
     data = data_body_mince,
-    mapping = ggplot2::aes(x = .data$dbh_cm, y = .data$pst, label = .data$popisek),
+    mapping = ggplot2::aes(
+      x = .data$dbh_cm,
+      y = .data$pst,
+      label = .data$popisek
+    ),
     hjust = 1.25,
     vjust = -0.3,
     size = 5,
@@ -1556,8 +1560,10 @@ graf_rozdeleni_napadeni <-
   ) +
   ggplot2::geom_text(
     data = data_pruhy_napadeni,
+    # Each label starts at its own stem's dotted line, so that a long bar
+    #   does not push it next to the following stem
     mapping = ggplot2::aes(
-      x = .data$konec_pruhu + 0.4,
+      x = .data$dbh_cm + 0.4,
       y = .data$hodnota + dplyr::if_else(.data$hodnota == 0, -0.13, 0.13),
       label = .data$popisek
     ),
@@ -2223,8 +2229,12 @@ predict(
 #| include: false
 #| warning: false
 #| message: false
-# The visible code uses the teaching diameters
-stopifnot(isTRUE(all.equal(data_nove_kmeny$dbh_cm, vec_dbh_predikce)))
+# The visible code uses the teaching diameters; the text says that all
+#   three values on the scale of the linear predictor are negative
+stopifnot(
+  isTRUE(all.equal(data_nove_kmeny$dbh_cm, vec_dbh_predikce)),
+  all(predict(object = mod_napaden, newdata = data_nove_kmeny) < 0)
+)
 ```
 
 <br>
@@ -2290,9 +2300,12 @@ vec_horni <- vec_odhad + 1.96 * vec_se
 #| include: false
 #| warning: false
 #| message: false
-vec_pst_predikce <- unname(vec_odhad)
-vec_pst_dolni <- unname(vec_dolni)
-vec_pst_horni <- unname(vec_horni)
+vec_pst_predikce <-
+  unname(obj = vec_odhad)
+vec_pst_dolni <-
+  unname(obj = vec_dolni)
+vec_pst_horni <-
+  unname(obj = vec_horni)
 pomer_krajnich <- vec_pst_predikce[3] / vec_pst_predikce[1]
 ```
 
@@ -2757,6 +2770,17 @@ vec_tridy_ukazka <-
 
 vec_mu_ukazka <- data_tridy_dbh$prumer_pocet[vec_tridy_ukazka]
 
+# The alt text says: the class means rise up to the second-thickest class
+#   and drop a little in the thickest one
+prumer_pocet_max <-
+  max(data_tridy_dbh$prumer_pocet)
+prumer_pocet_posledni <-
+  dplyr::last(x = data_tridy_dbh$prumer_pocet)
+
+stopifnot(
+  which.max(x = data_tridy_dbh$prumer_pocet) == nrow(data_tridy_dbh) - 1
+)
+
 data_prumery_trid <-
   data_tridy_dbh |>
   dplyr::mutate(
@@ -2806,7 +2830,7 @@ graf_prumery_trid <-
 #| echo: false
 #| fig-width: 6
 #| fig-height: 5
-#| fig-alt: !expr 'paste0("Sloupce průměrného počtu keřů ochmetu na kmen v šesti třídách průměru kmene; s tloušťkou rostou téměř od nuly až k ", format_cz(max(data_tridy_dbh$prumer_pocet), 2), ". Oranžově jsou třídy s kmeny o průměru ", paste(vec_dbh_predikce, collapse = ", "), " cm: ", paste(format_cz(vec_mu_ukazka, 2), collapse = ", "), " keře na kmen.")'
+#| fig-alt: !expr 'paste0("Sloupce průměrného počtu keřů ochmetu na kmen v šesti třídách průměru kmene; s tloušťkou rostou téměř od nuly až k ", format_cz(prumer_pocet_max, 2), " a v nejtlustší třídě mírně klesnou na ", format_cz(prumer_pocet_posledni, 2), ". Oranžově jsou třídy s kmeny o průměru ", paste(vec_dbh_predikce, collapse = ", "), " cm: ", paste(format_cz(vec_mu_ukazka, 2), collapse = ", "), " keře na kmen.")'
 graf_prumery_trid
 ```
 :::
@@ -2828,7 +2852,7 @@ U napadení hrála stejnou roli [pravděpodobnost napadení]{.text-hgl-indigo_ve
 :::
 
 ::: {.notes}
-Most mezi tabulkou a Poissonovým rozdělením. Nejdřív slovy (průměr počtu na kmenech dané tloušťky), pak hodnoty, nakonec symbol. Očekávaný počet nemusí být celé číslo: žádný kmen nenese 0,3 keře, ale sto takových kmenů nese dohromady asi 30 keřů. Zatím ho bereme z průměru třídy; později ho pro každý průměr kmene zvlášť dá Poissonův model, a proto se jeho hodnoty od průměrů tříd trochu liší.
+Most mezi tabulkou a Poissonovým rozdělením. Nejdřív slovy (průměr počtu na kmenech dané tloušťky), pak hodnoty, nakonec symbol. Očekávaný počet nemusí být celé číslo: žádný kmen nenese `r format_cz(vec_mu_ukazka[2], 1)` keře, ale sto takových kmenů nese dohromady asi `r format_cz(100 * vec_mu_ukazka[2], 0)` keřů. Zatím ho bereme z průměru třídy; později ho pro každý průměr kmene zvlášť dá Poissonův model. Průměry tříd se od jeho hodnot trochu liší, protože záleží i na tom, které kmeny do třídy náhodou padly.
 :::
 
 ## Jak se rozptylují počty kolem očekávaného počtu?
@@ -3047,7 +3071,7 @@ mod_pocet_odmocnina <-
 #| warning: false
 #| message: false
 vec_odhad_odmocnina <-
-  fitted(mod_pocet_odmocnina)
+  fitted(object = mod_pocet_odmocnina)
 pocet_zapornych_odmocnina <-
   sum(vec_odhad_odmocnina < 0)
 dbh_odmocnina_nula <-
@@ -3597,7 +3621,7 @@ ggplot2::ggplot() +
 
 [Malá čísla čteme snáz [na sto kmenů]{.text-hgl-indigo_velvet}.]{.text-size-smaller}
 
-[Model dává μ pro každý průměr kmene po hladké křivce, proto se trochu liší od [průměrů tříd]{.text-hgl-orange}.]{.text-size-smaller}
+[Model dává μ po hladké křivce; [průměry tříd]{.text-hgl-orange} kolem ní náhodně kolísají.]{.text-size-smaller}
 :::
 :::
 :::
@@ -3898,7 +3922,7 @@ Body leží blízko čáry, kromě [nejtlustší třídy]{.text-hgl-orange}: ta 
 :::
 
 ::: {.notes}
-Stejná čísla jako na minulém snímku, jen jinak nakreslená: vodorovně podíl, který čeká model (fialový kosočtverec), svisle pozorovaný podíl (oranžový bod). Na čáře shody by ležely body, kdyby model seděl přesně. Dvě nejtenčí třídy leží u nuly, tam model i data čekají skoro jen nenapadené kmeny. Odchylka nejtlustší třídy je na malém vzorku čekatelná.
+Stejná čísla jako na minulém snímku, jen jinak nakreslená: každá třída je jeden oranžový bod, vodorovně podíl, který čeká model, svisle pozorovaný podíl. Na čáře shody by ležely body, kdyby model seděl přesně. Dvě nejtenčí třídy leží u nuly, tam model i data čekají skoro jen nenapadené kmeny. Odchylka nejtlustší třídy je na malém vzorku čekatelná.
 :::
 
 ## S jakou pravděpodobností ponese kmen 0, 1, 2 nebo víc keřů?
@@ -3913,7 +3937,8 @@ Stejná čísla jako na minulém snímku, jen jinak nakreslená: vodorovně pod�
 dbh_ukazka_pocet <- vec_dbh_predikce[2]
 mu_ukazka_pocet <- vec_mu_predikce[2]
 
-vec_kategorie_poctu <- c("0", "1", "2", "3 a víc")
+vec_kategorie_poctu <-
+  c("0", "1", "2", "3 a víc")
 
 data_pst_ukazka_pocet <-
   tibble::tibble(
@@ -4013,7 +4038,8 @@ poz_2 <-
 poz_3 <-
   sum(data_ochmet$pocet_ochmetu >= 3)
 
-vec_zdroje_poctu <- c("pozorováno", "model čeká")
+vec_zdroje_poctu <-
+  c("pozorováno", "model čeká")
 
 data_porovnani_poctu <-
   tibble::tibble(
@@ -4032,11 +4058,13 @@ data_porovnani_poctu <-
   )
 
 # The text says: too many stems without mistletoe and with three or more,
-#   too few with a single mistletoe
+#   too few with a single mistletoe; the speaker note says that stems with
+#   two shrubs differ by less than one stem
 stopifnot(
   pocet_bez_ochmetu > ocek_0,
   poz_1 < ocek_1,
-  poz_3 > ocek_3
+  poz_3 > ocek_3,
+  abs(poz_2 - ocek_2) < 1
 )
 
 # Two panels with their own y-axis, because the stems without mistletoe
@@ -4153,13 +4181,13 @@ include_local_figure("ochmet_porovnani_poctu.png")
 ::: {.column width="40%" .text-size-smaller}
 Kmenů s jedním keřem je jen [`r poz_1`]{.text-hgl-orange}, model jich čeká `r format_cz(ocek_1, 0)`. Naopak se třemi a více keři je jich [`r poz_3`]{.text-hgl-orange}, model čeká jen `r format_cz(ocek_3, 0)`.
 
-Ochmet buď neroste vůbec, nebo [ve shlucích]{.text-hgl-orange}.
+Ochmet buď neroste vůbec, nebo [ve shlucích]{.text-hgl-orange}: počty se rozptylují víc, než Poissonův model připouští.
 :::
 :::
 :::
 
 ::: {.notes}
-Nejdřív hlasování rukou; správně je B, kroužek přijde druhým kliknutím. Model čeká víc kmenů, než jich je, jen u kmenů s jedním keřem. Šedé sloupce jsou data, fialové součty z minulého snímku přes všechny kmeny. Levý panel má vlastní osu, protože kmenů bez ochmetu je mnohonásobně víc. Model se nesplete v průměru, ale v tom, jak se počty rozkládají: kmenů bez ochmetu je `r format_cz(pocet_bez_ochmetu, 0)`, model čeká `r format_cz(ocek_0, 0)`; s jedním keřem čeká asi `r format_cz(ocek_1 / poz_1, 1)`krát víc kmenů, než jich je; kmenů se třemi a více keři je asi `r format_cz(poz_3 / ocek_3, 1)`krát víc, než čeká. Data ukazují shlukování, ne jeho příčinu.
+Nejdřív hlasování rukou; správně je B, kroužek přijde druhým kliknutím. Z nabízených možností čeká model víc kmenů, než jich je, jen u kmenů s jedním keřem; u dvou keřů se pozorování a model liší o méně než jeden kmen. Šedé sloupce jsou data, fialové součty z minulého snímku přes všechny kmeny. Levý panel má vlastní osu, protože kmenů bez ochmetu je mnohonásobně víc. Model se nesplete v průměru, ale v tom, jak se počty rozkládají: kmenů bez ochmetu je `r format_cz(pocet_bez_ochmetu, 0)`, model čeká `r format_cz(ocek_0, 0)`; s jedním keřem čeká asi `r format_cz(ocek_1 / poz_1, 1)`krát víc kmenů, než jich je; kmenů se třemi a více keři je asi `r format_cz(poz_3 / ocek_3, 1)`krát víc, než čeká. Data ukazují shlukování, ne jeho příčinu.
 :::
 
 ## Proč ochmet roste ve shlucích?

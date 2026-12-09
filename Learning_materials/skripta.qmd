@@ -1782,7 +1782,7 @@ patchwork::wrap_plots(
 )
 ```
 
-Na škále `r render_glossary_term("linearni-prediktor", display = "lineárního prediktoru")` je každý krok stejně vysoký: `r krok_dbh_schody` cm krát sklon. Logistická křivka je ale u tenkých kmenů plochá a směrem k tlustým kmenům se zvedá. Stejný krok proto u tenčích kmenů zvýší pravděpodobnost jen o málo, u tlustších výrazně.
+Na škále lineárního prediktoru je každý krok stejně vysoký: `r krok_dbh_schody` cm krát sklon. Logistická křivka je ale u tenkých kmenů plochá a směrem k tlustým kmenům se zvedá. Stejný krok proto u tenčích kmenů zvýší pravděpodobnost jen o málo, u tlustších výrazně.
 
 ## Křivka s pásem spolehlivosti
 
@@ -2976,7 +2976,7 @@ ggplot2::ggplot() +
   ggplot2::theme_bw(base_size = 13)
 ```
 
-Oranžové body jsou průměrné počty ve třídách průměru kmene, kterými jsme očekávaný počet $\mu$ na začátku této části odhadovali. Model dává $\mu$ pro každý průměr kmene zvlášť, po hladké křivce. Průměr třídy naproti tomu shrnuje kmeny různé tloušťky a závisí i na tom, které kmeny do třídy náhodou padly. Proto se oba odhady trochu liší: pro kmen o průměru `r vec_dbh_predikce[2]` cm model čeká `r format_cz(vec_mu_predikce[2], 2)` keře, průměr třídy `r popis_trida_ukazka` je `r format_cz(prumer_trida_ukazka, 2)`.
+Oranžové body jsou průměrné počty ve třídách průměru kmene, kterými jsme očekávaný počet $\mu$ na začátku této části odhadovali. Model dává $\mu$ pro každý průměr kmene zvlášť, po hladké křivce. Průměr třídy naproti tomu závisí na tom, které kmeny do třídy náhodou padly, a model nemusí sedět na každou třídu přesně. Proto se oba odhady trochu liší: pro kmen o průměru `r vec_dbh_predikce[2]` cm model čeká `r format_cz(vec_mu_predikce[2], 2)` keře, průměr třídy `r popis_trida_ukazka` je `r format_cz(prumer_trida_ukazka, 2)`.
 
 ::: {.box-data title="Doplňující: stejný graf v základní grafice R" collapse="true"}
 Křivku s pásem spolehlivosti nakreslíme stejným postupem jako u logistického modelu, jen s modelem `mod_pocet`.
@@ -3198,16 +3198,19 @@ data_popisky_shody <-
     )
   )
 
-# Guards for the text and the caption: two classes stay unlabelled, the
+# Checks for the text and the caption: two classes stay unlabelled, the
 #   thickest class differs most in share and lies below the line, and its
 #   difference in numbers of stems is smaller than the largest one
-vec_rozdil_podilu <- dplyr::pull(data_shoda_napadeni, .data$rozdil_podilu)
-n_trid_shody <- nrow(data_shoda_napadeni)
+vec_rozdil_podilu <-
+  dplyr::pull(data_shoda_napadeni, .data$rozdil_podilu)
+n_trid_shody <-
+  nrow(x = data_shoda_napadeni)
 podil_pozorovany_tluste <-
   dplyr::pull(data_shoda_napadeni, .data$podil_pozorovany)[n_trid_shody]
 podil_ocekavany_tluste <-
   dplyr::pull(data_shoda_napadeni, .data$podil_ocekavany)[n_trid_shody]
-rozdil_pocet_tluste <- abs(vec_rozdil_napadeni[n_trid_shody])
+rozdil_pocet_tluste <-
+  abs(x = vec_rozdil_napadeni[n_trid_shody])
 stopifnot(
   sum(data_shoda_napadeni$podil_ocekavany < mez_popisku_shody) == 2,
   which.max(abs(vec_rozdil_podilu)) == n_trid_shody,
@@ -3405,8 +3408,10 @@ Pozorované a očekávané počty kmenů ukazuje graf vedle sebe. Kmenů bez och
 #| fig-height: 4.4
 #| fig-cap: "Pozorovaný počet kmenů (šedé sloupce) a počet, který čeká Poissonův model (fialové sloupce), pro kmeny bez ochmetu (levý panel) a s 1, 2 nebo alespoň 3 keři ochmetu (pravý panel). Každý panel má vlastní svislou osu."
 #| fig-alt: "Dva panely se sloupcovými grafy, v každé kategorii šedý sloupec pozorovaných a fialový sloupec očekávaných kmenů. Vlevo kmeny bez ochmetu: pozorovaných je o něco víc, než model čeká. Vpravo: kmenů s jedním keřem je asi polovina toho, co model čeká, se dvěma keři jsou oba sloupce stejně vysoké a kmenů se třemi a více keři je několikrát víc, než model čeká."
-vec_kategorie_poctu <- c("0", "1", "2", "3 a víc")
-vec_zdroje_poctu <- c("pozorováno", "model čeká")
+vec_kategorie_poctu <-
+  c("0", "1", "2", "3 a víc")
+vec_zdroje_poctu <-
+  c("pozorováno", "model čeká")
 
 data_porovnani_poctu <-
   tibble::tibble(
