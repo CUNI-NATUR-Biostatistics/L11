@@ -216,7 +216,7 @@ Po lekci dokážete:
 - vysvětlit, proč se lineární model nehodí pro data typu 0/1 a pro počty;
 - odhadnout [logistický a Poissonův model]{.text-hgl-indigo_velvet} funkcí `glm()` a číst je pomocí predikovaných pravděpodobností a počtů s jejich nejistotou;
 - číst koeficient Poissonova modelu jako [násobek očekávaného počtu]{.text-hgl-indigo_velvet} a slovy vysvětlit, co dělá [link funkce]{.text-hgl-indigo_velvet};
-- posoudit, zda model odpovídá datům, a formulovat [opatrný biologický závěr]{.text-hgl-orange}.
+- posoudit, zda model odpovídá datům, porovnat kandidátní modely s jedním a dvěma prediktory pomocí AIC a formulovat [opatrný biologický závěr]{.text-hgl-orange}.
 :::
 
 ::: {.notes}
