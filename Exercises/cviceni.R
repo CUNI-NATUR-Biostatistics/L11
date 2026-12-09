@@ -1072,9 +1072,10 @@ requireNamespace(package = "performance")
 # může mírně lišit. U logistického modelu se funkce zastaví s chybou
 # „Overdispersion checks cannot be used for Bernoulli models.“: u odezvy
 # 0/1 je rozptyl dán pravděpodobností, takže jiný být nemůže. Podle
-# rámečku ve skriptech je podíl „mírně nad 1“ (ne 5 nebo 10): Poissonův
-# model jde dál použít, ale počty nevystihuje přesně (U05) a standardní
-# chyby jsou asi 1,36krát menší, než by měly být (odmocnina z 1,84).
+# rámečku ve skriptech je podíl nad 1, ale ne mnohonásobně (ne 5 nebo
+# 10): Poissonův model jde dál použít, ale počty nevystihuje přesně (U05)
+# a standardní chyby jsou asi 1,36krát menší, než by měly být (odmocnina
+# z 1,84).
 # Intervaly v U06 jsou proto příliš úzké a závěr formulujeme opatrně.
 # p-hodnota říká jen to, že je podíl větší než 1; s 1015 kmeny by test
 # označil i podíl 1,2. O tom, co dělat, rozhoduje velikost podílu, ne

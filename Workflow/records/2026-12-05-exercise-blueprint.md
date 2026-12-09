@@ -286,3 +286,7 @@ Reviewer: separate read-only subagent (Sonnet, balanced effort, because a comple
 Timing (reviewer's novice estimate): core route about 100–110 min (95–120), above the approved exception of about 95–100 min; the new explanations add about 4–5 min net. Ondřej Mottl approved extending the exception to about 100–110 min on 2026-12-08 ("I approve the timing"), as recommended by the author: the explanations were requested to reduce confusion in U04 and U05, and the in-class fallback for a slow group stays (skip U06 step 3).
 
 Checks rerun after the fixes (R 4.5.1, `--vanilla`, temporary folder): UTF-8 without byte-order mark, LF endings; `parse()` and clean-session `source()`, also without `performance` installed; reference harness without errors; only line 24 (URL) exceeds 80 characters.
+
+## Wording of the dispersion ratio aligned with the skripta (2026-12-08)
+
+Ondřej Mottl decided on 2026-12-08 ("As recommended", after the whole-skripta review) to stop calling the dispersion ratio of 1,67 "mírně nad 1". The skripta rule box now reads "Nad 1, ale ne mnohonásobně" with the lesson value and the factor for the standard errors; the expected result of N07 uses the same wording. Script checks rerun afterwards (`parse()`, `source()` from a clean R 4.5.1 session, reference harness): exit 0.
