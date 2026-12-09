@@ -48,6 +48,26 @@ library(glossary)
 # Síťové doplňky nesmějí při renderování blokovat lokální výstup.
 options(timeout = 15)
 
+# Skryté grafy a tabulky používají českou desetinnou čárku. Viditelné chunky
+#   ponechávají výchozí výstup R, aby odpovídal tomu, co studenti uvidí v R.
+knitr::knit_hooks$set(
+  desetinna_carka = function(before) {
+    if (before) {
+      options(OutDec = ",")
+    } else {
+      options(OutDec = ".")
+    }
+  }
+)
+knitr::opts_hooks$set(
+  echo = function(options) {
+    if (isFALSE(options$echo)) {
+      options$desetinna_carka <- TRUE
+    }
+    options
+  }
+)
+
 # Glossary: prefer the canonical local slovnik copy in the course workspace.
 # Usage in text: `r render_glossary_term("slug", display = "Czech term")`
 local_pojmy <-
@@ -220,7 +240,7 @@ Po prostudování lekce budete umět:
 - vysvětlit, proč se `r render_glossary_term("linearni-model", display = "lineární model")` s normálně rozdělenými `r render_glossary_term("residuum", display = "residui")` nehodí pro data typu 0/1 a pro počty;
 - odhadnout logistický a Poissonův model funkcí `glm()` a interpretovat jejich výsledky pomocí predikovaných pravděpodobností a počtů s jejich nejistotou;
 - číst koeficient Poissonova modelu jako násobek očekávaného počtu a slovy vysvětlit, co dělá `r render_glossary_term("link-funkce", display = "link funkce")`;
-- posoudit, zda model odpovídá datům, a formulovat opatrný biologický závěr.
+- posoudit, zda model odpovídá datům, porovnat kandidátní modely s jedním a dvěma prediktory pomocí `r render_glossary_term("aic", display = "AIC")` a formulovat opatrný biologický závěr.
 
 # Ochmet na dubech v Podyjí
 
@@ -548,7 +568,7 @@ U každé studie rozhodněte, zda je `r render_glossary_term("odezva", display =
 6. Jaké pH má voda v tůni?
 :::
 
-::: {.box-result title="Řešení" collapse="true"}
+::: {.box-result title="Možná odpověď" collapse="true"}
 1. Binární (ano/ne), `r render_glossary_term("binomicke-rozdeleni", display = "binomické rozdělení")`.
 2. Počet, `r render_glossary_term("poissonovo-rozdeleni", display = "Poissonovo rozdělení")`.
 3. Spojitá, normální rozdělení.
@@ -618,7 +638,7 @@ ggplot2::ggplot(
   )
 ```
 
-::: {.box-extra title="Doplňující: jak nakreslit houslový graf v R" collapse="true"}
+::: {.box-data title="Doplňující: jak nakreslit houslový graf v R" collapse="true"}
 Základní grafika v R houslový graf nenabízí, a proto použijeme balíček `ggplot2`. Proměnnou `napaden` nejdřív převedeme na faktor se srozumitelnými popisky.
 
 ```{r}
@@ -682,7 +702,9 @@ dbh_median_napadene <-
 Jsou napadené kmeny tlustší než nenapadené? Jak moc se obě skupiny překrývají?
 :::
 
+::: {.box-result title="Možná odpověď" collapse="true"}
 Napadené kmeny jsou typicky tlustší: medián jejich průměru je `r dbh_median_napadene` cm, u nenapadených `r dbh_median_nenapadene` cm. Obě skupiny se ale z velké části překrývají a nenapadených kmenů je mnohem víc.
+:::
 
 Graf odpovídá na otázku "jak tlusté jsou napadené kmeny". Biolog se ale obvykle ptá obráceně: **jaká je pravděpodobnost, že kmen o určitém průměru bude napaden?** Průměr kmene je tu `r render_glossary_term("prediktor", display = "prediktor")` a napadení `r render_glossary_term("odezva", display = "odezva")`. Potřebujeme tedy graf, který má průměr kmene na vodorovné ose.
 
@@ -886,11 +908,13 @@ stopifnot(
 )
 ```
 
+::: {.box-result title="Možná odpověď" collapse="true"}
 Mezi nejtenčími kmeny (`r popis_tenke`) je napadeno `r format_procenta(podil_tenke, 0)`, mezi nejtlustšími (`r popis_tluste`) asi `r format_procenta(podil_tluste, 0)`. Podíl přitom neroste rovnoměrně: u tenkých kmenů přibývá pomalu, u středně tlustých rychle a u nejtlustších se růst zdá zpomalovat. V nejtlustší třídě je ale jen `r pocet_tluste` kmenů, takže její podíl je jen hrubý odhad. A jako každý podíl nemůže klesnout pod 0 ani přesáhnout 1.
+:::
 
 Oranžové úsečky ukazují `r render_glossary_term("smerodatna-odchylka", display = "směrodatnou odchylku")` nul a jedniček v každé třídě, tedy stejnou míru rozptylu, jakou jsme dosud popisovali spojitá měření. U všech tříd s napadenými kmeny sahají úsečky pod nulu, přestože podíl ani jednotlivé hodnoty pod nulou ležet nemohou. Souměrný popis rozptylu kolem průměru se k nulám a jedničkám nehodí. Je to stejný poznatek jako u schématu tří druhů odezvy: binární odezva se kolem průměru souměrně rozptylovat nemůže.
 
-::: {.box-extra title="Doplňující: jak spočítat podíly ve třídách v R" collapse="true"}
+::: {.box-data title="Doplňující: jak spočítat podíly ve třídách v R" collapse="true"}
 Funkce `cut()` rozdělí numerickou proměnnou do tříd podle zadaných hranic a `tapply()` spočítá průměr nul a jedniček, tedy podíl napadených, v každé třídě zvlášť.
 
 ```{r}
@@ -1052,12 +1076,16 @@ stopifnot(
 )
 ```
 
+::: {.box-result title="Možná odpověď" collapse="true"}
 Přímka protíná nulu u průměru `r format_cz(dbh_primka_nula, 1)` cm. Pro všechny tenčí kmeny odhaduje **zápornou pravděpodobnost napadení**; v našich datech se to týká `r pocet_zapornych_napaden` kmenů. Tím máme odpověď na otázku z úvodu lekce: přímka nehlídá hranice, ve kterých může pravděpodobnost ležet. `r render_glossary_term("odhadnuta-hodnota", display = "Odhadnuté hodnoty")` sahají od `r format_cz_text(odhad_napaden_primka_min, 3)` do `r format_cz(odhad_napaden_primka_max, 3)`. Přímka navíc nesleduje tvar podílů ve třídách: ve třídě `r vec_popis_trid[3]` napadení přeceňuje, ve třídách `r vec_popis_trid[4]` a `r vec_popis_trid[5]` ho podceňuje. A kdybychom ji prodloužili k ještě tlustším kmenům, dříve či později by překročila jedničku.
+:::
 
 Stejně jako po každém lineárním modelu se podíváme na `r render_glossary_term("residuum", display = "residua")`. Použijeme `r render_glossary_term("graf-residui", display = "graf residuí")` proti odhadnutým hodnotám a `r render_glossary_term("histogram", display = "histogram")` residuí.
 
 ```{r}
 #| label: nakreslit-residua-primky-napadeni
+#| fig-cap: "Residua přímky pro napadení proti odhadnutým hodnotám."
+#| fig-alt: "Bodový graf residuí proti odhadnuté pravděpodobnosti napadení: body tvoří dva rovnoběžné šikmé pásy, horní pro napadené a dolní pro nenapadené kmeny, a přerušovaná vodorovná čára leží v nule."
 #| echo: true
 #| eval: true
 #| fig-width: 6
@@ -1075,6 +1103,16 @@ abline(
   h = 0,
   lty = 2
 )
+```
+
+```{r}
+#| label: nakreslit-histogram-residui-primky-napadeni
+#| fig-cap: "Histogram residuí přímky pro napadení."
+#| fig-alt: "Histogram residuí se dvěma oddělenými skupinami sloupců: vlevo nenapadené kmeny se zápornými residui, vpravo napadené kmeny s kladnými residui; mezi nimi nic není."
+#| echo: true
+#| eval: true
+#| fig-width: 6
+#| fig-height: 4.5
 
 # Histogram residuí
 hist(
@@ -1115,7 +1153,7 @@ Která úprava vyřeší problém přímky pro napadení kmene?
 - **D.** Data neměnit, ale změnit to, co přímka odhaduje: nechat ji odhadovat číslo, které se převede na pravděpodobnost mezi 0 a 1.
 :::
 
-::: {.box-result title="Řešení" collapse="true"}
+::: {.box-result title="Možná odpověď" collapse="true"}
 - **A.** Nefunguje: logaritmus nuly není konečné číslo a odezva by navíc měla dál jen dvě hodnoty.
 - **B.** Nefunguje: přímka by u tenkých kmenů dávala nulu a u tlustých by časem překročila jedničku; její tvar navíc nesleduje tvar podílů ve třídách.
 - **C.** Přímku ohne, ale nic jí nebrání vyjet pod nulu nebo nad jedničku; residua by měla dál dva pásy.
@@ -1566,11 +1604,11 @@ $$
 
 Symbol $p_i$ je pravděpodobnost, že kmen $i$ je napaden, $x_i$ je průměr tohoto kmene, $\beta_0$ intercept a $\beta_1$ sklon, oba na škále lineárního prediktoru. Výraz $\beta_0 + \beta_1 x_i$ je lineární prediktor, stejný jako v lineárním modelu. Levá rovnice říká, že přímkou je `r render_glossary_term("logit", display = "logit")` pravděpodobnosti; pravá rovnice je tentýž vztah zapsaný jako výpočet pravděpodobnosti.
 
-::: {.box-question title="Spočítejte sami"}
+::: {.box-question title="Spočítejte sami: pravděpodobnost napadení"}
 Spočítejte stejným postupem pravděpodobnost napadení pro kmen o průměru `r dbh_cviceni` cm.
 :::
 
-::: {.box-result title="Řešení" collapse="true"}
+::: {.box-result title="Možná odpověď" collapse="true"}
 Lineární prediktor: $`r format_cz_math(intercept_napaden, 3)` + `r format_cz_math(sklon_napaden, 3)` \times `r dbh_cviceni` = `r format_cz_math(lp_cviceni, 3)`$. Pravděpodobnost: $\exp(`r format_cz_math(lp_cviceni, 3)`) / (1 + \exp(`r format_cz_math(lp_cviceni, 3)`)) = `r format_cz_math(exp_lp_cviceni, 3)` / `r format_cz_math(1 + exp_lp_cviceni, 3)` = `r format_cz_math(pst_cviceni, 3)`$, tedy asi `r format_procenta(pst_cviceni, 0)`.
 :::
 
@@ -1642,7 +1680,9 @@ pomer_krajnich <- vec_pst_predikce[3] / vec_pst_predikce[1]
 O kolik procentních bodů vzroste pravděpodobnost napadení mezi `r vec_dbh_predikce[1]` a `r vec_dbh_predikce[2]` cm a o kolik mezi `r vec_dbh_predikce[2]` a `r vec_dbh_predikce[3]` cm? Jak to odpovídá vašemu odhadu ze začátku lekce?
 :::
 
+::: {.box-result title="Možná odpověď" collapse="true"}
 Mezi `r vec_dbh_predikce[1]` a `r vec_dbh_predikce[2]` cm vzroste pravděpodobnost napadení asi o `r format_cz(100 * rozdil_prvni_desitka, 0)` procentních bodů, mezi `r vec_dbh_predikce[2]` a `r vec_dbh_predikce[3]` cm asi o `r format_cz(100 * rozdil_druha_desitka, 0)` procentních bodů. **Stejný přírůstek průměru kmene tedy neznamená stejný přírůstek pravděpodobnosti.** V tom se logistický model liší od přímky: jeho `r render_glossary_term("efekt", display = "efekt")` na škále pravděpodobnosti nelze vyjádřit jedním číslem. Proto ho popisujeme pravděpodobnostmi pro několik zvolených hodnot prediktoru. Kmen o průměru `r vec_dbh_predikce[3]` cm je podle modelu napaden asi `r format_cz(pomer_krajnich, 0)`krát pravděpodobněji než kmen o průměru `r vec_dbh_predikce[1]` cm. Odhadli jste na začátku lekce víc, nebo méně?
+:::
 
 Proč tomu tak je, ukazují stejné kroky průměru kmene nakreslené na obou škálách modelu.
 
@@ -1707,6 +1747,8 @@ Stejný postup jako pro tři kmeny použijeme pro celou řadu průměrů od nejt
 
 ```{r}
 #| label: nakreslit-krivku-napadeni
+#| fig-cap: "Pravděpodobnost napadení podle logistického modelu s 95% pásem spolehlivosti; šedé body jsou jednotlivé kmeny (0 nenapadený, 1 napadený)."
+#| fig-alt: "Šedé body kmenů ve dvou řadách u hodnot 0 a 1, plná rostoucí esovitá křivka pravděpodobnosti napadení a dvě přerušované čáry pásu spolehlivosti kolem ní."
 #| echo: true
 #| eval: true
 #| fig-width: 7
@@ -1936,7 +1978,7 @@ confint(object = mod_napaden)
 
 Sklon leží s 95% spolehlivostí mezi `r format_cz(interval_sklon_napaden[[1]], 3)` a `r format_cz(interval_sklon_napaden[[2]], 3)`. Interval leží celý nad nulou, takže pravděpodobnost napadení s průměrem kmene spolehlivě roste.
 
-::: {.box-extra title="Doplňující: šance a poměr šancí" collapse="true"}
+::: {.box-data title="Doplňující: šance a poměr šancí" collapse="true"}
 ```{r}
 #| label: spocitat-sance
 #| echo: false
@@ -1969,6 +2011,8 @@ Stejnou cestu, jakou jsme prošli u napadení, projdeme teď pro počty. Druhá 
 
 ```{r}
 #| label: nakreslit-pocty-ochmetu
+#| fig-cap: "Počet kmenů podle počtu keřů ochmetu na kmeni."
+#| fig-alt: "Sloupcový graf: zdaleka nejvyšší sloupec je u nuly keřů a s rostoucím počtem keřů jsou sloupce stále nižší."
 #| echo: true
 #| eval: true
 #| fig-width: 6
@@ -2030,7 +2074,9 @@ stopifnot(
 )
 ```
 
+::: {.box-result title="Možná odpověď" collapse="true"}
 S průměrem kmene roste průměrný počet ochmetů a **spolu s ním roste i rozptyl**. Pro počty je to typické. Kde je průměr těsně nad nulou, jsou téměř všechny hodnoty nulové a `r render_glossary_term("variabilita", display = "variabilita")` je malá. Kde je průměr vyšší, objevují se nuly i větší počty a variabilita roste. Nejvyšší průměrný počet má třída `r popis_pocet_max` (`r format_cz(prumer_pocet_max, 2)`, rozptyl `r format_cz(rozptyl_pocet_max, 2)`); v nejtlustší třídě, kde je jen `r pocet_tluste` kmenů, jsou oba údaje o něco nižší. V tlustších třídách je ale rozptyl zřetelně vyšší než průměr; k tomu se vrátíme v části o tom, zda model odpovídá datům.
+:::
 
 Tuto vlastnost popisuje **`r render_glossary_term("poissonovo-rozdeleni", display = "Poissonovo rozdělení")`**. Udává, jak pravděpodobné jsou počty 0, 1, 2, … , když známe **očekávaný počet**, tedy průměrný počet, kolem kterého se pozorování rozptylují. Z Poissonova rozdělení si stačí zapamatovat jednu vlastnost: **jeho rozptyl se rovná jeho průměru**. Čím vyšší je očekávaný počet, tím víc se jednotlivé počty rozptylují.
 
@@ -2087,7 +2133,7 @@ ggplot2::ggplot(
 ```
 
 ::: {.box-data title="Doplňující: Poissonovo rozdělení v R" collapse="true"}
-Pokud jste v minulé lekci řešili úlohu navíc s brouky v zemních pastech, už jste Poissonovo rozdělení použili: funkce `rpois()` vygenerovala náhodné počty kolem zadaného očekávaného počtu `lambda`. Funkce `dpois()` dělá opačnou věc. Pro zadaný počet a očekávaný počet vrátí jeho pravděpodobnost:
+Pravděpodobnosti Poissonova rozdělení spočítá funkce `dpois()`. Pro zadaný počet `x` a očekávaný počet `lambda` vrátí pravděpodobnost tohoto počtu:
 
 ```{r}
 #| label: ukazat-dpois
@@ -2108,6 +2154,8 @@ Stejně jako u napadení vyzkoušíme přímku.
 
 ```{r}
 #| label: odhadnout-primku-poctu
+#| fig-cap: "Residua přímky pro počet ochmetů proti odhadnutým hodnotám."
+#| fig-alt: "Bodový graf residuí proti odhadnutému počtu ochmetů: body tvoří šikmé řady podle pozorovaného počtu keřů, část odhadů je záporná a rozptyl residuí roste doprava jako vějíř."
 #| fig-width: 6
 #| fig-height: 4.5
 #| echo: true
@@ -2215,7 +2263,7 @@ pocet_ostrovu <-
   nrow(data_ostrovy_skryte)
 ```
 
-::: {.box-extra title="Doplňující: záporný počet druhů na ostrovech z minulé lekce" collapse="true"}
+::: {.box-data title="Doplňující: záporný počet druhů na ostrovech z minulé lekce" collapse="true"}
 V minulé lekci jsme mezi `r render_glossary_term("kandidatni-model", display = "kandidátními modely")` pro počet druhů rostlin na `r pocet_ostrovu` ostrovech Galapág zkoušeli i model B, `lm(pocet_druhu ~ log(plocha_km2))`. Narazil na stejnou potíž. U `r pocet_ostrovu_zaporny_odhad` nejmenších ostrovů odhaduje méně než nula druhů, ačkoli na žádném z nich není počet druhů menší než `r pocet_druhu_zaporne_min`. Pro nejmenší ostrov, `r nejmensi_ostrov_jmeno` (`r format_cz(nejmensi_ostrov_plocha, 2)` km²), odhaduje dokonce `r format_cz_text(nejmensi_ostrov_odhad, 0)` druhů. Vodorovná osa obrázku je logaritmická, a proto je model B v obrázku přímkou.
 
 ```{r}
@@ -2637,11 +2685,11 @@ $$
 
 Symbol $\mu_i$ (čti "mí") je očekávaný počet ochmetů na kmeni $i$, $x_i$ průměr tohoto kmene a $\beta_0$, $\beta_1$ jsou intercept a sklon na škále logaritmu. Pozorovaný počet ochmetů se kolem $\mu_i$ rozptyluje podle `r render_glossary_term("poissonovo-rozdeleni", display = "Poissonova rozdělení")`. Pro změnu prediktoru o $\Delta x$ se očekávaný počet vynásobí číslem $\exp(\beta_1 \cdot \Delta x)$.
 
-::: {.box-question title="Spočítejte sami"}
+::: {.box-question title="Spočítejte sami: násobek počtu ochmetů"}
 Kolikrát více ochmetů čekáme na kmeni, který je o `r prirustek_cviceni_cm` cm tlustší? Spočítejte i interval spolehlivosti tohoto násobku.
 :::
 
-::: {.box-result title="Řešení" collapse="true"}
+::: {.box-result title="Možná odpověď" collapse="true"}
 $\exp(`r prirustek_cviceni_cm` \times `r format_cz_math(sklon_pocet, 3)`) = `r format_cz_math(nasobek_cviceni, 2)`$. Na kmeni o `r prirustek_cviceni_cm` cm tlustším čekáme asi `r format_cz(nasobek_cviceni, 1)`krát více ochmetů, s 95% intervalem spolehlivosti `r format_cz(nasobek_cviceni_dolni, 2)` až `r format_cz(nasobek_cviceni_horni, 2)` (hranice intervalu sklonu vynásobené `r prirustek_cviceni_cm` a převedené funkcí `exp()`). Stejné číslo dostaneme jako `r format_cz(nasobek_cm, 3)` na `r prirustek_cviceni_cm`. mocninu: násobky se při každém dalším centimetru násobí.
 :::
 
@@ -2785,7 +2833,7 @@ ggplot2::ggplot() +
   ggplot2::theme_bw(base_size = 13)
 ```
 
-::: {.box-extra title="Doplňující: stejný graf v základní grafice R" collapse="true"}
+::: {.box-data title="Doplňující: stejný graf v základní grafice R" collapse="true"}
 Křivku s pásem spolehlivosti nakreslíme stejným postupem jako u logistického modelu, jen s modelem `mod_pocet`.
 
 ```{r}
@@ -2964,13 +3012,15 @@ ggplot2::ggplot() +
 Leží pozorované podíly soustavně nad křivkou, nebo pod ní? Tvoří odchylky oblouk, jaký jsme v minulých lekcích viděli v `r render_glossary_term("residuum", display = "residuích")` přímky pro výšku stromů?
 :::
 
+::: {.box-result title="Možná odpověď" collapse="true"}
 Pozorované a očekávané počty napadených kmenů se nejvíc liší ve třídě `r popis_rozdil_max`: napadeno bylo `r pozorovano_rozdil_max` kmenů, model jich čeká `r format_cz(ocekavano_rozdil_max, 1)`. Ve všech ostatních třídách model napadení mírně přeceňuje, nejvýš o `r format_cz(rozdil_ostatni_max, 1)` kmene. Odchylky tak tvoří slabý oblouk: uprostřed leží pozorovaný podíl nad křivkou, na okrajích pod ní. K oblouku přispívá i nejtlustší třída, ve které je jen `r pocet_tluste` kmenů, a podíl napadených je tam proto velmi nejistý. Logistický model s průměrem kmene tedy zachycuje hlavní trend, ne však každý detail. Je to ovšem jen hrubá kontrola: s menším počtem kmenů by takové srovnání odhalilo jen velké nesoulady.
+:::
 
 ## Kolik kmenů s jedním, dvěma a více ochmety model očekává?
 
 U Poissonova modelu můžeme porovnat nejen průměrné počty, ale celé `r render_glossary_term("rozdeleni", display = "rozdělení")` počtů. Pro každý kmen známe očekávaný počet ochmetů a `r render_glossary_term("poissonovo-rozdeleni", display = "Poissonovo rozdělení")` nám řekne, s jakou pravděpodobností na něm najdeme 0, 1, 2, … keřů. Sečteme-li tyto pravděpodobnosti přes všechny kmeny, dostaneme, kolik kmenů s nulou, jedničkou nebo dvojkou model celkem čeká.
 
-::: {.box-question title="Než zobrazíte výsledek"}
+::: {.box-question title="Než zobrazíte výsledek: kmeny s jedním a více keři"}
 Průměrné počty ochmetů ve třídách průměru kmene leží blízko křivky očekávaného počtu, jen v nejtlustší třídě s několika málo kmeny leží pod ní (viz graf křivky s pásem spolehlivosti v části o predikcích počtu). Myslíte, že model správně odhadne i to, kolik kmenů ponese jeden keř a kolik tři a více keřů? Pokud ne, kde se podle vás splete?
 :::
 
@@ -3289,17 +3339,61 @@ nasobek_quasi_horni <-
 
 Disperzní podíl vyšel `r format_cz(disperze_pocet, 2)`. Je to odhad právě toho disperzního parametru, který Poissonův model ve výstupu `summary()` pevně nastavil na 1 (*Dispersion parameter for poisson family taken to be 1*). Rozptyl počtů ochmetů je tedy asi o `r format_procenta(disperze_pocet - 1, 0)` větší, než Poissonův model připouští. Tomuto jevu se říká **`r render_glossary_term("nadmerny-rozptyl", display = "nadměrný rozptyl")`** (anglicky *overdispersion*). U logistického modelu jsme podobný podíl nepočítali: u odezvy 0/1 je rozptyl každého kmene dán jen jeho pravděpodobností napadení, a nadměrný rozptyl se proto u jednotlivých nul a jedniček tímto způsobem posoudit nedá.
 
-Co to znamená pro výsledky? Odhad sklonu zůstává rozumný, ale model si je svou přesností jistější, než by měl být. `r render_glossary_term("standardni-chyba", display = "Standardní chyby")` jsou asi `r format_cz(zvetseni_se, 2)`krát menší, než by odpovídalo skutečnému rozptylu dat, a `r render_glossary_term("interval-spolehlivosti", display = "intervaly spolehlivosti")` jsou proto příliš úzké. Kdybychom standardní chybu sklonu odpovídajícím způsobem zvětšili, interval násobku na 1 cm by se rozšířil z `r format_cz(nasobek_cm_dolni, 3)`–`r format_cz(nasobek_cm_horni, 3)` na `r format_cz(nasobek_quasi_dolni, 3)`–`r format_cz(nasobek_quasi_horni, 3)`. Závěr, že počet ochmetů s průměrem kmene výrazně roste, se tím nezmění.
+Co to znamená pro výsledky? Odhad sklonu zůstává rozumný, ale model si je svou přesností jistější, než by měl být. `r render_glossary_term("standardni-chyba", display = "Standardní chyby")` jsou asi `r format_cz(zvetseni_se, 2)`krát menší, než by odpovídalo skutečnému rozptylu dat, a `r render_glossary_term("interval-spolehlivosti", display = "intervaly spolehlivosti")` jsou proto příliš úzké. Kdybychom standardní chybu sklonu odpovídajícím způsobem zvětšili, tedy vynásobili odmocninou disperzního podílu, interval násobku na 1 cm by se rozšířil z `r format_cz(nasobek_cm_dolni, 3)`–`r format_cz(nasobek_cm_horni, 3)` na `r format_cz(nasobek_quasi_dolni, 3)`–`r format_cz(nasobek_quasi_horni, 3)`. Závěr, že počet ochmetů s průměrem kmene výrazně roste, se tím nezmění.
 
 ::: {.box-rule title="Jak číst disperzní podíl"}
 - **Kolem 1:** rozptyl odpovídá Poissonovu modelu.
-- **Mírně nad 1** (jako u ochmetu): intervaly jsou o něco užší, než by měly být. Závěr formulujeme opatrně a nadměrný rozptyl uvedeme mezi omezeními.
-- **Mnohem větší než 1** (například 5, 10 nebo víc): standardní chyby a p-hodnoty Poissonova modelu nejsou důvěryhodné. Potřebujeme model, který s větším rozptylem počítá, například **negativně binomický model**. Ten v této lekci nebudeme probírat.
+- **Nad 1, ale ne mnohonásobně** (u ochmetu `r format_cz(disperze_pocet, 2)`): standardní chyby jsou menší asi o faktor odmocnina z disperzního podílu (u ochmetu asi `r format_cz(zvetseni_se, 2)`krát), a intervaly jsou proto užší, než by měly být. Závěr formulujeme opatrně a nadměrný rozptyl uvedeme mezi omezeními.
+- **Mnohem větší než 1** (například 5, 10 nebo víc): standardní chyby a `r render_glossary_term("p-hodnota", display = "p-hodnoty")` Poissonova modelu nejsou důvěryhodné. Potřebujeme model, který s větším rozptylem počítá, například **negativně binomický model**. Ten v této lekci nebudeme probírat.
 
-Pevná hranice mezi "mírně" a "mnohem" neexistuje. Rozhoduje, jak moc by širší intervaly změnily biologický závěr.
+Pevná hranice mezi těmito skupinami neexistuje. Rozhoduje, jak moc by širší intervaly změnily biologický závěr.
 :::
 
-::: {.box-extra title="Doplňující: jak by Poissonův model popsal počty druhů na Galapágách?" collapse="true"}
+::: {.box-data title="Doplňující: disperzní podíl jedním příkazem" collapse="true"}
+Disperzní podíl jsme výše spočítali ručně. Stejné číslo vrátí funkce `check_overdispersion()` z balíčku `performance`, který patří do sady balíčků *easystats* pro práci se statistickými modely. Balíček není součástí základní instalace R. Jednou ho nainstalujete příkazem `install.packages("performance")` a funkci pak voláte s názvem balíčku a dvěma dvojtečkami.
+
+```{r}
+#| label: ukazat-kod-disperze-performance
+#| echo: true
+#| eval: true
+# Disperzní podíl a test nadměrného rozptylu pro Poissonův model
+performance::check_overdispersion(x = mod_pocet)
+```
+
+```{r}
+#| label: ulozit-disperze-performance
+#| echo: false
+#| message: false
+#| warning: false
+disperze_performance <-
+  performance::check_overdispersion(x = mod_pocet)
+# The box states that the package reproduces the hand calculation
+stopifnot(
+  isTRUE(
+    all.equal(
+      disperze_performance$dispersion_ratio,
+      disperze_pocet
+    )
+  ),
+  isTRUE(
+    all.equal(
+      disperze_performance$chisq_statistic,
+      soucet_ctvercu_pearson
+    )
+  ),
+  disperze_performance$p_value < 0.001,
+  nobs(object = mod_pocet) > 1000
+)
+```
+
+Funkce vypíše tři čísla. Řádek *dispersion ratio* je disperzní podíl, `r format_cz(disperze_pocet, 2)`, stejně jako v ručním výpočtu. *Pearson's Chi-Squared* je součet čtverců Pearsonových residuí, `r format_cz(soucet_ctvercu_pearson, 1)`. *p-value* patří k testu, zda je rozptyl větší, než Poissonův model připouští. Výstup je anglicky a čísla mají desetinnou tečku.
+
+P-hodnota říká jen to, že je disperzní podíl větší než 1. S více než tisícem kmenů by test označil i podíl 1,2, a proto hlášku *Overdispersion detected* nečteme jako verdikt. Co s nadměrným rozptylem dělat, určuje velikost podílu podle pravidla výše, ne p-hodnota.
+
+U logistického modelu s odezvou 0/1 funkce skončí chybou (*Overdispersion checks cannot be used for Bernoulli models*). U jednotlivých nul a jedniček je rozptyl dán pravděpodobností napadení, a proto jiný být nemůže.
+:::
+
+::: {.box-data title="Doplňující: jak by Poissonův model popsal počty druhů na Galapágách?" collapse="true"}
 V minulé lekci jsme slíbili, že se k počtům druhů vrátíme s modelem, který pracuje přímo s počty. Soubor [druhy_galapagy.csv](../data/druhy_galapagy.csv) je stejný jako v minulé lekci.
 
 ```{r}
@@ -3394,6 +3488,8 @@ Poissonův model je přirozený model pro počty, ale jeho nejistotě můžeme v
 
 ```{r}
 #| label: spocitat-cookovu-vzdalenost
+#| fig-cap: "Cookova vzdálenost každého kmene v Poissonově modelu; přerušovaná čára je 4/n."
+#| fig-alt: "Svislé čáry Cookovy vzdálenosti pro všechny kmeny v pořadí tabulky; většina je nízká, nejvyšší čára patří nejtlustšímu kmeni a přerušovaná vodorovná čára značí hranici 4/n."
 #| echo: true
 #| eval: true
 #| fig-width: 7
@@ -3470,7 +3566,7 @@ Jak moc? Bez tohoto kmene by sklon logistického modelu vzrostl z `r format_cz(s
 
 Čárou ve výši 4/n jsme dosud označovali pozorování, na která se vyplatí podívat. Při `r format_cz(pocet_kmenu, 0)` kmenech leží tato čára velmi nízko (`r format_cz(hranice_cook, 4)`) a přesahuje ji `r pocet_nad_hranici_pocet` kmenů, z nichž `r format_procenta(podil_napadenych_nad_hranici, 0)` je napadených. Je to pomůcka, která ukazuje, kam se dívat, ne pravidlo, podle kterého bychom pozorování vyřazovali.
 
-::: {.box-extra title="Doplňující: kolik variability model zachytí?" collapse="true"}
+::: {.box-data title="Doplňující: kolik variability model zachytí?" collapse="true"}
 ```{r}
 #| label: spocitat-podil-deviance
 #| echo: false
@@ -3740,7 +3836,9 @@ data_aic_napaden |>
 Který model byste zvolili? Pomáhá přidání vzdálenosti k průměru kmene? A je potřeba `r render_glossary_term("interakce-predikatoru", display = "interakce")`?
 :::
 
+::: {.box-result title="Možná odpověď" collapse="true"}
 Nejnižší AIC má model s průměrem kmene a vzdáleností bez interakce. Model jen s průměrem kmene má `r render_glossary_term("delta-aic", display = "ΔAIC")` = `r format_cz(delta_jen_dbh_napaden, 1)`, takže vzdálenost k napadenému kmeni přidává podstatnou informaci. Model s interakcí má ΔAIC jen `r format_cz(delta_interakce_napaden, 1)`. Data ho tedy podporují zhruba stejně, ale je složitější. Podle `r render_glossary_term("princip-uspornosti", display = "principu úspornosti")` volíme jednodušší `r render_glossary_term("aditivni-model", display = "aditivní model")`. Pro napadení kmene tedy nemáme důvod předpokládat, že by vliv vzdálenosti závisel na průměru kmene.
+:::
 
 ## Co říká každý prediktor při stejné hodnotě toho druhého?
 
@@ -3936,13 +4034,96 @@ ggplot2::ggplot(
   )
 ```
 
+```{r}
+#| label: zkontrolovat-model-vzdalenost
+#| echo: false
+#| message: false
+#| warning: false
+# Observed vs expected infected stems for the additive model, in classes of
+#   stem diameter (as in Part D) and in fifths of the distance
+vec_pst_vzdalenost <- fitted(object = mod_napaden_vzdalenost)
+
+trida_dbh_vzdalenost <-
+  cut(
+    x = data_ochmet$dbh_cm,
+    breaks = seq(from = 6, to = 48, by = 7),
+    right = FALSE,
+    include.lowest = TRUE
+  )
+vec_rozdil_dbh_vzdalenost <-
+  tapply(X = data_ochmet$napaden, INDEX = trida_dbh_vzdalenost, FUN = sum) -
+  tapply(X = vec_pst_vzdalenost, INDEX = trida_dbh_vzdalenost, FUN = sum)
+
+trida_vzdalenost <-
+  cut(
+    x = data_ochmet$vzdalenost_napadeny_m,
+    breaks = quantile(
+      x = data_ochmet$vzdalenost_napadeny_m,
+      probs = seq(from = 0, to = 1, by = 0.2)
+    ),
+    include.lowest = TRUE
+  )
+vec_pozorovano_vzdalenost <-
+  tapply(X = data_ochmet$napaden, INDEX = trida_vzdalenost, FUN = sum)
+vec_ocekavano_vzdalenost <-
+  tapply(X = vec_pst_vzdalenost, INDEX = trida_vzdalenost, FUN = sum)
+vec_rozdil_vzdalenost <- vec_pozorovano_vzdalenost - vec_ocekavano_vzdalenost
+
+# Typical random deviation of the number of infected stems in each fifth if
+#   the model is right (sum of p * (1 - p) over its stems)
+vec_sd_vzdalenost <-
+  sqrt(
+    tapply(
+      X = vec_pst_vzdalenost * (1 - vec_pst_vzdalenost),
+      INDEX = trida_vzdalenost,
+      FUN = sum
+    )
+  )
+vec_rozdil_std_vzdalenost <- vec_rozdil_vzdalenost / vec_sd_vzdalenost
+sd_vzdalenost_typicka <- median(vec_sd_vzdalenost)
+i_vzdalenost_pod <- which.min(vec_rozdil_std_vzdalenost)
+i_vzdalenost_nad <- which.max(vec_rozdil_std_vzdalenost[-1]) + 1
+
+pozorovano_dbh_vzdalenost <-
+  tapply(
+    X = data_ochmet$napaden,
+    INDEX = trida_dbh_vzdalenost,
+    FUN = sum
+  )[i_rozdil_max]
+ocekavano_dbh_vzdalenost <-
+  tapply(
+    X = vec_pst_vzdalenost,
+    INDEX = trida_dbh_vzdalenost,
+    FUN = sum
+  )[i_rozdil_max]
+
+# Guards for the text: the largest difference in diameter classes is the same
+#   underestimated class as for the model with diameter only, a close fit in
+#   the nearest fifth, and one overestimated and one underestimated fifth
+#   further away, each roughly twice the typical random deviation (between
+#   1.5 and 3 standard deviations)
+stopifnot(
+  which.max(abs(vec_rozdil_dbh_vzdalenost)) == i_rozdil_max,
+  vec_rozdil_dbh_vzdalenost[i_rozdil_max] > 0,
+  abs(vec_rozdil_std_vzdalenost[1]) < 1,
+  i_vzdalenost_pod > 1,
+  vec_rozdil_std_vzdalenost[i_vzdalenost_pod] < -1.5,
+  vec_rozdil_std_vzdalenost[i_vzdalenost_pod] > -3,
+  vec_rozdil_std_vzdalenost[i_vzdalenost_nad] > 1.5,
+  vec_rozdil_std_vzdalenost[i_vzdalenost_nad] < 3,
+  sum(abs(vec_rozdil_std_vzdalenost) > 1.5) >= 2
+)
+```
+
+Než model s průměrem kmene a vzdáleností použijeme k závěru, zkontrolujeme ho stejně jako model jen s průměrem kmene: porovnáme pozorované a očekávané počty napadených kmenů ve třídách. Ve třídách průměru kmene vychází srovnání podobně jako dříve: největší rozdíl je opět ve třídě `r popis_rozdil_max`, kde bylo napadeno `r pozorovano_dbh_vzdalenost` kmenů a model jich čeká `r format_cz(ocekavano_dbh_vzdalenost, 1)`. Kmeny jsme rozdělili také podle vzdálenosti k napadenému kmeni na pět stejně velkých skupin. Mezi kmeny nejblíže napadenému kmeni model sedí velmi dobře: napadeno bylo `r vec_pozorovano_vzdalenost[1]` kmenů, model jich čeká `r format_cz(vec_ocekavano_vzdalenost[1], 1)`. Ve vzdálenějších skupinách se pozorované počty od očekávaných odchylují oběma směry, například `r vec_pozorovano_vzdalenost[i_vzdalenost_pod]` místo `r format_cz(vec_ocekavano_vzdalenost[i_vzdalenost_pod], 1)` a `r vec_pozorovano_vzdalenost[i_vzdalenost_nad]` místo `r format_cz(vec_ocekavano_vzdalenost[i_vzdalenost_nad], 1)`. Jen náhodou se počet napadených kmenů v každé skupině od očekávaného liší typicky asi o `r format_cz(sd_vzdalenost_typicka, 0)` kmeny; obě uvedené odchylky jsou zhruba dvakrát větší. **Model dobře zachycuje rozdíl mezi kmeny těsně u napadeného kmene a ostatními; srovnání ale naznačuje, že průběh napadení s rostoucí vzdáleností nevystihuje přesně.** Odhady pro větší vzdálenosti proto čteme opatrněji.
+
 Model ukazuje souvislost, nikoli `r render_glossary_term("pricinnost", display = "příčinu")`. Je biologicky věrohodné, že ptáci zanášejí semena hlavně do blízkosti plodících keřů. Data ale pocházejí z pozorování, ne z pokusu, a stejný vzor by mohly vytvořit i jiné vlastnosti stanoviště, které jsou blízkým kmenům společné.
 
 ## Vybere počet ochmetů stejný model?
 
 Stejnou sadu `r render_glossary_term("kandidatni-model", display = "kandidátních modelů")` můžeme sestavit i pro počet ochmetů.
 
-::: {.box-question title="Než zobrazíte výsledek"}
+::: {.box-question title="Než zobrazíte výsledek: model pro počet ochmetů"}
 Pro napadení kmene vyšel nejlépe `r render_glossary_term("aditivni-model", display = "aditivní model")` a `r render_glossary_term("interakce-predikatoru", display = "interakce")` nebyla potřeba. Myslíte, že u počtu ochmetů vyjde nejlépe stejný model?
 :::
 
@@ -4063,6 +4244,30 @@ U Poissonova modelu ale musíme na `r render_glossary_term("aic", display = "AIC
 
 Interakci nevysvětlí ani vliv jednoho kmene: největší `r render_glossary_term("cookova-vzdalenost", display = "Cookova vzdálenost")` v tomto modelu je `r format_cz(cook_interakce_max, 2)`, opět `r if (stejny_kmen_interakce) "u stejného nejtlustšího kmene bez ochmetu" else "u jednoho kmene"`. Bez tohoto kmene se interakční koeficient změní z `r format_cz(interakce_pocet, 4)` na `r format_cz(interakce_pocet_bez, 4)`, interakce tedy nezeslábne. Pro počet ochmetů proto záleží na tom, jak se vliv vzdálenosti mění s průměrem kmene.
 
+```{r}
+#| label: zkontrolovat-cetnosti-interakce
+#| echo: false
+#| message: false
+#| warning: false
+# Observed vs expected frequencies for the interaction model, as in Part D
+vec_pocet_interakce <- fitted(object = mod_pocet_interakce)
+pozorovano_jeden_interakce <- sum(data_ochmet$pocet_ochmetu == 1)
+ocekavano_jeden_interakce <- sum(dpois(x = 1, lambda = vec_pocet_interakce))
+pozorovano_tri_interakce <- sum(data_ochmet$pocet_ochmetu >= 3)
+ocekavano_tri_interakce <-
+  sum(1 - ppois(q = 2, lambda = vec_pocet_interakce))
+
+# Guard for the text: the interaction model still expects too many stems with
+#   one shrub and too few with three or more, and stays overdispersed
+stopifnot(
+  ocekavano_jeden_interakce > 1.5 * pozorovano_jeden_interakce,
+  ocekavano_tri_interakce < 0.5 * pozorovano_tri_interakce,
+  disperze_interakce_pocet > 1.3
+)
+```
+
+Model s interakcí jsme zkontrolovali stejně jako Poissonův model s průměrem kmene. Jeho disperzní podíl je `r format_cz(disperze_interakce_pocet, 2)` a model opět čeká příliš mnoho kmenů s jedním keřem (`r format_cz(ocekavano_jeden_interakce, 0)` místo `r pozorovano_jeden_interakce`) a příliš málo kmenů se třemi a více keři (`r format_cz(ocekavano_tri_interakce, 0)` místo `r pozorovano_tri_interakce`). Interakce tedy nadměrný rozptyl nevysvětlí (ochmet roste ve shlucích) a intervaly tohoto modelu jsou také užší, než by měly být.
+
 Porovnávat AIC modelů pro napadení s AIC modelů pro počet ochmetů nemá smysl. Jsou to různé odezvy, stejně jako počet druhů a jeho logaritmus v minulé lekci.
 
 ## Klesá počet ochmetů se vzdáleností u tenkých i tlustých kmenů stejně?
@@ -4162,7 +4367,9 @@ data_sklony_vzdalenosti |>
 Na kterých kmenech klesá očekávaný počet ochmetů se vzdáleností nejrychleji? Co znamená násobek blízký jedné?
 :::
 
-U kmene o průměru `r vec_dbh_predikce[1]` cm klesne očekávaný počet ochmetů při každém zdvojnásobení vzdálenosti na `r format_procenta(vec_nasobek_vzdalenost[1], 0)` původní hodnoty, u kmene o průměru `r vec_dbh_predikce[3]` cm jen na `r format_procenta(vec_nasobek_vzdalenost[3], 0)`. **Počet ochmetů tedy u tenkých kmenů klesá se vzdáleností mnohem rychleji než u tlustých.**
+::: {.box-result title="Možná odpověď" collapse="true"}
+U kmene o průměru `r vec_dbh_predikce[1]` cm klesne očekávaný počet ochmetů při každém zdvojnásobení vzdálenosti na `r format_procenta(vec_nasobek_vzdalenost[1], 0)` původní hodnoty, u kmene o průměru `r vec_dbh_predikce[3]` cm jen na `r format_procenta(vec_nasobek_vzdalenost[3], 0)`. **Počet ochmetů tedy u tenkých kmenů klesá se vzdáleností mnohem rychleji než u tlustých.** Násobek blízký jedné znamená, že se očekávaný počet s rostoucí vzdáleností téměř nemění.
+:::
 
 ```{r}
 #| label: nakreslit-pocet-vzdalenost
@@ -4225,6 +4432,10 @@ Na otázku, *zda* je kmen napaden, odpověděl nejlépe `r render_glossary_term(
 
 ## Na kterých dubech ochmet roste?
 
+::: {.box-result title="Odpověď na hlavní otázku"}
+Ochmet napadá hlavně tlusté kmeny a kmeny, které rostou blízko jiného napadeného kmene, a na tlustých kmenech ho také roste nejvíc. **Na tenkých kmenech počet keřů ochmetu se vzdáleností od napadeného kmene rychle klesá, na tlustých jen málo.**
+:::
+
 ```{r}
 #| label: pripravit-zaver
 #| echo: false
@@ -4244,13 +4455,13 @@ podil_nenapadenych_soused <-
 Odpovězte dvěma až třemi větami na hlavní otázku lekce: které duby ochmet napadá a na kterých ho roste nejvíc? Uveďte, jaké modely jste použili, velikost `r render_glossary_term("efekt", display = "efektu")` s nejistotou na škále, které rozumí biolog, a alespoň jedno omezení.
 :::
 
-::: {.box-result title="Příklad odpovědi" collapse="true"}
+::: {.box-result title="Možná odpověď" collapse="true"}
 Napadení kmene (ano/ne) jsme popsali logistickým modelem a počet keřů ochmetu Poissonovým modelem. Oba modely jsme odhadli funkcí `glm()`. **Ochmet napadá hlavně tlusté kmeny a kmeny blízko jiných napadených kmenů.** Kmen o průměru `r vec_dbh_predikce[1]` cm je podle modelu napaden s pravděpodobností asi `r format_procenta(vec_pst_predikce[1])` (95% `r render_glossary_term("interval-spolehlivosti", display = "interval spolehlivosti")` `r format_procenta(vec_pst_dolni[1])` až `r format_procenta(vec_pst_horni[1])`), kmen o průměru `r vec_dbh_predikce[3]` cm asi s `r format_procenta(vec_pst_predikce[3], 0)` (`r format_procenta(vec_pst_dolni[3], 0)` až `r format_procenta(vec_pst_horni[3], 0)`). Očekávaný počet keřů ochmetu roste s každým centimetrem průměru asi o `r format_cz(100 * (nasobek_cm - 1), 0)` % (`r format_cz(100 * (nasobek_cm_dolni - 1), 0)` až `r format_cz(100 * (nasobek_cm_horni - 1), 0)` %). Kmeny blízko napadeného kmene jsou napadené častěji a zvlášť u tenkých kmenů na nich roste výrazně víc keřů ochmetu.
 
 Závěr má tato omezení:
 
 - Data pocházejí z jediného porostu, takže závěr platí především pro tuto doubravu.
-- Počty ochmetů mají mírně `r render_glossary_term("nadmerny-rozptyl", display = "nadměrný rozptyl")`: ochmet roste ve shlucích a intervaly Poissonova modelu jsou proto o něco užší, než by měly být.
+- Počty ochmetů mají `r render_glossary_term("nadmerny-rozptyl", display = "nadměrný rozptyl")` (disperzní podíl `r format_cz(disperze_pocet, 2)`): ochmet roste ve shlucích, standardní chyby Poissonova modelu jsou asi `r format_cz(zvetseni_se, 2)`krát menší a intervaly proto užší, než by měly být.
 - `r render_glossary_term("jednotka-pozorovani", display = "Jednotkou pozorování")` je kmen, ale mnoho dubů v bývalé pařezině má několik kmenů. Kmeny jednoho stromu nemusí být nezávislá pozorování. To se týká i vzdálenosti k napadenému kmeni: jiný napadený kmen blíž než `r vzdalenost_soused_mez` m má `r format_procenta(podil_napadenych_soused, 0)` napadených kmenů, ale jen `r format_procenta(podil_nenapadenych_soused, 0)` nenapadených. Mnohé z těchto blízkých sousedů jsou nejspíš kmeny téhož stromu. Vzdálenost tak zčásti měří i to, zda kmen roste na stromě, který už je napaden.
 - Jde o pozorovací data, takže ukazují souvislost, ne `r render_glossary_term("pricinnost", display = "příčinu")`.
 - Zveřejněná data obsahují méně napadených kmenů, než uvádí původní článek.
@@ -4286,14 +4497,14 @@ Při všech výpočtech jsme každý kmen počítali jako samostatné pozorován
 # Shrnutí {.unnumbered}
 
 - Ochmet napadá hlavně tlusté kmeny a kmeny blízko jiných napadených kmenů. Počet keřů ochmetu klesá se vzdáleností od napadeného kmene rychleji na tenkých kmenech než na tlustých.
-- O vhodném modelu rozhoduje, jakých hodnot může odezva nabývat: spojitá odezva, binární odezva (ano/ne) a počet mají různá rozdělení odezvy.
-- Lineární model pro data 0/1 a pro malé počty odhaduje nemožné hodnoty (záporné pravděpodobnosti a počty) a jeho residua nemohou mít normální rozdělení. Úprava dat, například logaritmus, to nevyřeší.
-- Zobecněný lineární model (GLM) zachovává lineární prediktor, ale převádí ho link funkcí na škálu odezvy a předpokládá vhodné rozdělení odezvy. Logistický model používá binomické rozdělení a logit, Poissonův model Poissonovo rozdělení a logaritmus. Obojí odhadne funkce `glm()` s argumentem `family`.
-- Koeficienty GLM leží na škále lineárního prediktoru. Logistický model čteme pomocí predikovaných pravděpodobností, protože stejná změna prediktoru mění pravděpodobnost různě podle toho, kde na křivce jsme. Koeficient Poissonova modelu převedený funkcí `exp()` je násobek očekávaného počtu.
-- Pás spolehlivosti spočítáme z `predict(..., type = "response", se.fit = TRUE)` jako odhad ± 1,96 standardní chyby a predikce počítáme jen v rozsahu pozorovaných dat.
-- Kontrola GLM nestojí na normalitě residuí: porovnáváme pozorované a očekávané podíly a počty, u počtů hledáme nadměrný rozptyl a vlivná pozorování kontrolujeme Cookovou vzdáleností.
-- Kandidátní modely pro stejnou odezvu porovnáváme pomocí AIC stejně jako u lineárních modelů. Různé odezvy ze stejných dat mohou potřebovat různé modely.
-- Každý kmen jsme počítali jako samostatné pozorování, ačkoli kmeny jednoho stromu nemusí být nezávislé. Výsledky proto čteme opatrně.
+- O vhodném modelu rozhoduje, jakých hodnot může `r render_glossary_term("odezva", display = "odezva")` nabývat: spojitá odezva, binární odezva (ano/ne) a počet mají různá `r render_glossary_term("rozdeleni", display = "rozdělení")` odezvy.
+- `r render_glossary_term("linearni-model", display = "Lineární model")` pro data 0/1 a pro malé počty odhaduje nemožné hodnoty (záporné pravděpodobnosti a počty) a jeho `r render_glossary_term("residuum", display = "residua")` nemohou mít `r render_glossary_term("normalni-rozdeleni", display = "normální rozdělení")`. Úprava dat, například logaritmus, to nevyřeší.
+- `r render_glossary_term("glm", display = "Zobecněný lineární model")` (GLM) zachovává `r render_glossary_term("linearni-prediktor", display = "lineární prediktor")`, ale převádí ho `r render_glossary_term("link-funkce", display = "link funkcí")` na škálu odezvy a předpokládá vhodné rozdělení odezvy. `r render_glossary_term("logisticka-regrese", display = "Logistický model")` používá `r render_glossary_term("binomicke-rozdeleni", display = "binomické rozdělení")` a `r render_glossary_term("logit", display = "logit")`, `r render_glossary_term("poissonova-regrese", display = "Poissonův model")` `r render_glossary_term("poissonovo-rozdeleni", display = "Poissonovo rozdělení")` a logaritmus. Obojí odhadne funkce `glm()` s argumentem `family`.
+- Koeficienty GLM leží na škále lineárního prediktoru. Logistický model čteme pomocí predikovaných pravděpodobností, protože stejná změna `r render_glossary_term("prediktor", display = "prediktoru")` mění pravděpodobnost různě podle toho, kde na křivce jsme. Koeficient Poissonova modelu převedený funkcí `exp()` je násobek očekávaného počtu.
+- `r render_glossary_term("pas-spolehlivosti", display = "Pás spolehlivosti")` spočítáme z `predict(..., type = "response", se.fit = TRUE)` jako odhad ± 1,96 `r render_glossary_term("standardni-chyba", display = "standardní chyby")` a `r render_glossary_term("predikce", display = "predikce")` počítáme jen v rozsahu pozorovaných dat.
+- Kontrola GLM nestojí na normalitě residuí: porovnáváme pozorované a očekávané podíly a počty, u počtů hledáme `r render_glossary_term("nadmerny-rozptyl", display = "nadměrný rozptyl")` a `r render_glossary_term("vlivne-pozorovani", display = "vlivná pozorování")` kontrolujeme `r render_glossary_term("cookova-vzdalenost", display = "Cookovou vzdáleností")`.
+- `r render_glossary_term("kandidatni-model", display = "Kandidátní modely")` pro stejnou odezvu porovnáváme pomocí `r render_glossary_term("aic", display = "AIC")` stejně jako u lineárních modelů. Různé odezvy ze stejných dat mohou potřebovat různé modely.
+- Každý kmen jsme počítali jako samostatné `r render_glossary_term("pozorovani", display = "pozorování")`, ačkoli kmeny jednoho stromu nemusí být nezávislé. Výsledky proto čteme opatrně.
 
 # Slovníček pojmů {.unnumbered}
 
