@@ -1,12 +1,3 @@
-<!--
-Po vytvoření nového lekčního repozitáře:
-1. Nahraďte všechny výskyty LXX skutečným číslem lekce.
-2. Doplňte název, podnázev, veřejný přehled lekce a ověřené výsledky učení.
-3. Zkontrolujte všechny odkazy a názvy souborů podle website-release.yml.
-4. Odstraňte tento komentář a všechny zbývající texty DOPLŇTE.
-5. Běžné odstavce v Markdownu ručně nezalamujte na pevnou šířku.
--->
-
 # L11 — GLM: binární a početní odezva
 
 **Výskyt a počet ochmetu na kmenech dubů v Podyjí**
@@ -17,21 +8,23 @@ Tento repozitář obsahuje jedenáctou lekci kurzu [Biostatistika a plánování
 
 ## O této lekci
 
-DOPLŇTE hlavní biologickou nebo ekologickou otázku, kterou lekce řeší, a jednou větou vysvětlete její místo v návaznosti kurzu.
+Které duby napadá ochmet a kolik jeho keříků na nich roste? Lekce navazuje na transformace a nelineární vztahy z předchozí lekce a ukazuje, jak modelovat odezvu, která není spojité měření, ale odpověď ano/ne nebo počet.
 
-DOPLŇTE dva až tři krátké odstavce srozumitelné i člověku, který tento repozitář našel samostatně na internetu. Představte hlavní dataset nebo datový příběh, statistické pojmy a způsob uvažování, kterými lekce prochází. Nepopisujte historii vývoje repozitáře, interní větve, schvalovací stav ani nahrazené datasety.
+Výuková data pocházejí ze studie R. Matuly a kolegů (2015) z Národního parku Podyjí: 1 015 kmenů dubu zimního na jedné trvalé ploše. U každého kmene známe průměr ve výšce prsou, vzdálenost k nejbližšímu napadenému kmeni a údaj, zda na něm roste poloparazitický ochmet evropský a kolik jeho keříků. Studenti nejprve vidí, proč přímka u odezvy 0/1 předpovídá nemožné pravděpodobnosti a u počtů záporné hodnoty. Potom odhadnou logistický a Poissonův model funkcí `glm()` a jejich výsledky čtou jako predikované pravděpodobnosti, očekávané počty a násobky, vždy s intervalem spolehlivosti.
 
-DOPLŇTE závěrečnou větu vysvětlující, proč je lekce důležitá pro další části kurzu nebo pro práci s biologickými daty.
+Důraz je na kontrolu modelu a opatrný závěr: porovnání pozorovaných a očekávaných počtů, nadměrný rozptyl u počtů, které rostou ve shlucích, a výběr mezi kandidátními modely s jedním a dvěma prediktory pomocí AIC.
+
+Odpovědi ano/ne a počty jsou v ekologii běžné (výskyt druhu, počet jedinců, počet napadených rostlin) a zobecněné lineární modely jsou základem, na kterém stavějí modely pro závislá pozorování.
 
 ## Výsledky učení
 
 Po prostudování této lekce dokážete:
 
-- DOPLŇTE pozorovatelnou studentskou činnost;
-- DOPLŇTE pozorovatelnou studentskou činnost;
-- DOPLŇTE pozorovatelnou studentskou činnost;
-- DOPLŇTE pozorovatelnou studentskou činnost;
-- DOPLŇTE pozorovatelnou studentskou činnost.
+- rozlišit spojitou, binární a početní odezvu a přiřadit jí vhodné rozdělení a typ modelu;
+- vysvětlit, proč se lineární model s normálně rozdělenými residui nehodí pro data typu 0/1 a pro počty;
+- odhadnout logistický a Poissonův model funkcí `glm()` a interpretovat jejich výsledky pomocí predikovaných pravděpodobností a počtů s jejich nejistotou;
+- číst koeficient Poissonova modelu jako násobek očekávaného počtu a slovy vysvětlit, co dělá link funkce;
+- posoudit, zda model odpovídá datům, porovnat kandidátní modely s jedním a dvěma prediktory pomocí AIC a formulovat opatrný biologický závěr.
 
 ## Materiály pro studenty
 
@@ -57,7 +50,7 @@ Pro navazující praktické cvičení je připraven [R skript ke stažení](http
 - `data/` obsahuje datové soubory specifické pro tuto lekci.
 - `R/` obsahuje podporované renderovací a tematické nástroje.
 - `theme/` obsahuje synchronizovanou lokální kopii společné vizuální identity kurzu.
-- `pollslive/` obsahuje neaktivní šablonu pro pozdější zapojení schváleného opakovacího kvízu; bez souborů `pollslive/config.json` a `pollslive/quiz.json` nijak nemění render lekce.
+- `pollslive/` obsahuje konfiguraci a otázky opakovacího kvízu z lekce L10; slidy obsahují i náhradní otázky pro výuku bez živého hlasování.
 - `Workflow/` obsahuje záznamy rozhodnutí, kontrol a schválení během přípravy lekce; není součástí veřejného release balíčku.
 
 ### Reprodukovatelné prostředí
@@ -79,7 +72,7 @@ Samostatně lze použít `R/render_skripta.R` nebo `R/render_presentation.R`. P�
 
 ### Publikování
 
-`website-release.yml` je explicitní seznam souborů povolených ve veřejném balíčku. Větev `main` vytváří veřejný náhled, zatímco stabilní tag `L11-vMAJOR.MINOR.PATCH-YYYYMMDD` vytváří neměnné vydání a aktualizuje cestu `/L11/current/`. Před prvním vydáním nahraďte v manifestu i v tomto README všechny zástupné údaje skutečnými hodnotami.
+`website-release.yml` je explicitní seznam souborů povolených ve veřejném balíčku. Větev `main` vytváří veřejný náhled, zatímco stabilní tag `L11-vMAJOR.MINOR.PATCH-YYYYMMDD` vytváří neměnné vydání a aktualizuje cestu `/L11/current/`.
 
 Podrobný publikační postup je v [`WEBSITE_RELEASES.md`](WEBSITE_RELEASES.md). Postup tvorby a kontroly lekce je v [`Workflow/README.md`](Workflow/README.md).
 
