@@ -1319,7 +1319,7 @@ patchwork::wrap_plots(
 )
 ```
 
-Z toho plyne důležitá věc pro čtení modelu. Intercept a sklon, které model odhadne, nebudou popisovat přímo pravděpodobnost napadení, ale přímku na škále lineárního prediktoru (levý graf). Abychom se dostali k pravděpodobnostem, které nás zajímají, musíme výsledek vždy převést zpět na škálu pravděpodobnosti (pravý graf). Převod mezi oběma škálami zajišťuje **`r render_glossary_term("link-funkce", display = "link funkce")`**. Formálně link funkce vede od průměrné hodnoty `r render_glossary_term("odezva", display = "odezvy")` k lineárnímu prediktoru. Pro pravděpodobnosti se nejčastěji používá **`r render_glossary_term("logit", display = "logit")`**, který převádí pravděpodobnost na škálu lineárního prediktoru. Funkce ve vzorci výše dělá opačný převod, z lineárního prediktoru zpět na pravděpodobnost, a právě ten budeme při čtení výsledků používat. Logit je logaritmus takzvané `r render_glossary_term("sance", display = "šance")`; co je šance, vysvětluje box *Doplňující: šance a poměr šancí* na konci této části. Pro čtení modelu ji znát nemusíte.
+Z toho plyne důležitá věc pro čtení modelu. `r render_glossary_term("intercept", display = "Intercept")` a `r render_glossary_term("sklon", display = "sklon")`, které model odhadne, nebudou popisovat přímo pravděpodobnost napadení, ale přímku na škále lineárního prediktoru (levý graf). Abychom se dostali k pravděpodobnostem, které nás zajímají, musíme výsledek vždy převést zpět na škálu pravděpodobnosti (pravý graf). Převod mezi oběma škálami zajišťuje **`r render_glossary_term("link-funkce", display = "link funkce")`**. Formálně link funkce vede od průměrné hodnoty `r render_glossary_term("odezva", display = "odezvy")` k lineárnímu prediktoru. Pro pravděpodobnosti se nejčastěji používá **`r render_glossary_term("logit", display = "logit")`**, který převádí pravděpodobnost na škálu lineárního prediktoru. Funkce ve vzorci výše dělá opačný převod, z lineárního prediktoru zpět na pravděpodobnost, a právě ten budeme při čtení výsledků používat. Logit je logaritmus takzvané `r render_glossary_term("sance", display = "šance")`; co je šance, vysvětluje box *Doplňující: šance a poměr šancí* na konci této části. Pro čtení modelu ji znát nemusíte.
 
 Model potřebuje ještě jednu informaci: jak se pozorování rozptylují kolem odhadnuté pravděpodobnosti. U odezvy typu ano/ne je odpověď jednoduchá. Každý kmen je jako hod nevyváženou mincí, která padne "napaden" s pravděpodobností, kterou určuje jeho průměr. Tlusté kmeny mají minci nakloněnou víc k "napaden" než tenké. Graf ukazuje tuto minci u tří kmenů různé tloušťky.
 
@@ -1416,6 +1416,12 @@ ggplot2::ggplot() +
 ```
 
 U kmene o průměru `r vec_dbh_predikce[1]` cm padne mince skoro vždy na "nenapaden", u kmene o průměru `r vec_dbh_predikce[3]` cm zhruba stejně často na obě strany. Křivka tedy neudává, kde leží jednotlivé kmeny, ale jak je mince u kmene dané tloušťky nakloněná. Rozdělení takové odezvy se nazývá **binomické** (pro jeden kmen také **Bernoulliho**) rozdělení. Model s tímto rozdělením odezvy a s logitem jako link funkcí se nazývá **logistický model** (`r render_glossary_term("logisticka-regrese", display = "logistická regrese")`).
+
+::: {.box-rule title="Tři části logistického modelu"}
+1. **Lineární prediktor:** intercept + sklon × průměr kmene; může nabývat libovolné hodnoty.
+2. **Link funkce, logit:** spojí lineární prediktor s pravděpodobností napadení mezi 0 a 1.
+3. **Rozdělení odezvy, binomické:** každý kmen je hod nevyváženou mincí s touto pravděpodobností.
+:::
 
 ## Logistický model v R
 
@@ -1614,16 +1620,53 @@ Lineární prediktor: $`r format_cz_math(intercept_napaden, 3)` + `r format_cz_m
 
 ## Jak pravděpodobné je napadení kmene o průměru `r vec_dbh_predikce[1]`, `r vec_dbh_predikce[2]` a `r vec_dbh_predikce[3]` cm?
 
-Ruční výpočet nám ukázal, co se uvnitř modelu děje. V praxi necháme výpočet na funkci `predict()`. Argument `type = "response"` říká, že chceme výsledek na škále `r render_glossary_term("odezva", display = "odezvy")`, tedy jako pravděpodobnost. Argument `se.fit = TRUE` k tomu přidá `r render_glossary_term("standardni-chyba", display = "standardní chybu")`, ze které spočítáme 95% `r render_glossary_term("interval-spolehlivosti", display = "interval spolehlivosti")` podobně jako v lekci o nejistotě: odhad ± 1,96 standardní chyby. Číslo 1,96 vymezuje prostředních 95 % `r render_glossary_term("normalni-rozdeleni", display = "normálního rozdělení")`. K této hodnotě se při velkém počtu pozorování blíží i násobek z `r render_glossary_term("t-rozdeleni", display = "t-rozdělení")`; proč se u těchto modelů používá normální rozdělení, vysvětlíme u tabulky koeficientů.
+Ruční výpočet nám ukázal, co se uvnitř modelu děje. V praxi necháme výpočet na funkci `predict()`. Musíme jí ale říct, na které škále výsledek chceme. Bez dalších argumentů vrací `predict()` u modelu z `glm()` hodnoty `r render_glossary_term("linearni-prediktor", display = "lineárního prediktoru")`:
 
 ```{r}
-#| label: predikovat-pravdepodobnost
+#| label: predikovat-bez-type
 #| echo: true
 #| eval: true
 
 # Tři kmeny, pro které chceme pravděpodobnost napadení
 data_nove_kmeny <-
   data.frame(dbh_cm = c(20, 30, 40))
+
+# Predikce bez argumentu type
+predict(
+  object = mod_napaden,
+  newdata = data_nove_kmeny
+)
+```
+
+```{r}
+#| label: overit-predikci-bez-type
+#| echo: false
+#| message: false
+#| warning: false
+# Guard for the text: the visible code uses the teaching diameters, all three
+#   values on the linear-predictor scale are negative and the middle one is
+#   the hand-calculated value from the previous section
+vec_lp_bez_type <-
+  predict(
+    object = mod_napaden,
+    newdata = data.frame(dbh_cm = vec_dbh_predikce)
+  )
+stopifnot(
+  isTRUE(all.equal(data_nove_kmeny$dbh_cm, vec_dbh_predikce)),
+  all(vec_lp_bez_type < 0),
+  dbh_ukazka == vec_dbh_predikce[2],
+  isTRUE(all.equal(unname(vec_lp_bez_type[2]), lp_ukazka))
+)
+```
+
+Všechna tři čísla jsou záporná, takže pravděpodobnosti to být nemohou. Jsou to hodnoty na škále přímky; prostřední z nich, `r format_cz_text(vec_lp_bez_type[2], 3)`, jsme pro kmen o průměru `r dbh_ukazka` cm spočítali ručně v předchozím oddílu. U `lm()` jsme tento rozdíl neřešili, protože tam je škála přímky zároveň škálou `r render_glossary_term("odezva", display = "odezvy")`. U `glm()` dostaneme výsledek na škále odezvy, tedy pravděpodobnost, teprve s argumentem `type = "response"`. **Chceme-li u `glm()` pravděpodobnost nebo počet, píšeme vždy `type = "response"`.**
+
+Argument `se.fit = TRUE` k tomu přidá `r render_glossary_term("standardni-chyba", display = "standardní chybu")`, ze které spočítáme 95% `r render_glossary_term("interval-spolehlivosti", display = "interval spolehlivosti")`. V lekci o nejistotě jsme interval skládali z odhadu, standardní chyby a `r render_glossary_term("kriticka-hodnota", display = "kritické hodnoty")`, která je pro 95% interval blízko čísla 2. Tady je kritickou hodnotou 1,96, takže interval je odhad ± 1,96 standardní chyby. Číslo 1,96 vymezuje prostředních 95 % `r render_glossary_term("normalni-rozdeleni", display = "normálního rozdělení")`. K této hodnotě se při velkém počtu pozorování blíží i násobek z `r render_glossary_term("t-rozdeleni", display = "t-rozdělení")`; proč se u těchto modelů používá normální rozdělení, vysvětlíme u tabulky koeficientů.
+
+```{r}
+#| label: predikovat-pravdepodobnost
+#| echo: true
+#| eval: true
 
 # Predikce na škále pravděpodobnosti se standardní chybou
 predikce_napaden <-
@@ -2078,7 +2121,34 @@ stopifnot(
 S průměrem kmene roste průměrný počet ochmetů a **spolu s ním roste i rozptyl**. Pro počty je to typické. Kde je průměr těsně nad nulou, jsou téměř všechny hodnoty nulové a `r render_glossary_term("variabilita", display = "variabilita")` je malá. Kde je průměr vyšší, objevují se nuly i větší počty a variabilita roste. Nejvyšší průměrný počet má třída `r popis_pocet_max` (`r format_cz(prumer_pocet_max, 2)`, rozptyl `r format_cz(rozptyl_pocet_max, 2)`); v nejtlustší třídě, kde je jen `r pocet_tluste` kmenů, jsou oba údaje o něco nižší. V tlustších třídách je ale rozptyl zřetelně vyšší než průměr; k tomu se vrátíme v části o tom, zda model odpovídá datům.
 :::
 
-Tuto vlastnost popisuje **`r render_glossary_term("poissonovo-rozdeleni", display = "Poissonovo rozdělení")`**. Udává, jak pravděpodobné jsou počty 0, 1, 2, … , když známe **očekávaný počet**, tedy průměrný počet, kolem kterého se pozorování rozptylují. Z Poissonova rozdělení si stačí zapamatovat jednu vlastnost: **jeho rozptyl se rovná jeho průměru**. Čím vyšší je očekávaný počet, tím víc se jednotlivé počty rozptylují.
+```{r}
+#| label: zvolit-tridu-ukazky-poctu
+#| echo: false
+#| message: false
+#| warning: false
+# The three diameter classes that contain the three teaching diameters; the
+#   middle one is the worked example for the expected count
+vec_tridy_ukazka <-
+  as.integer(
+    cut(
+      x = vec_dbh_predikce,
+      breaks = vec_hranice_trid_dbh,
+      right = FALSE,
+      include.lowest = TRUE
+    )
+  )
+popis_trida_ukazka <-
+  dplyr::pull(data_tridy_dbh, .data$popis)[vec_tridy_ukazka[2]]
+prumer_trida_ukazka <-
+  dplyr::pull(data_tridy_dbh, .data$prumer_pocet)[vec_tridy_ukazka[2]]
+
+# Guard for the text: the class mean is not a whole number
+stopifnot(prumer_trida_ukazka %% 1 != 0)
+```
+
+Průměrný počet ochmetů ve třídě odhaduje číslo, které nás u počtů zajímá nejvíc: kolik keřů čekáme v průměru na kmeni dané tloušťky. Tomuto číslu říkáme **očekávaný počet** a značíme ho řeckým písmenem $\mu$ (čti "mí"). Očekávaný počet nemusí být celé číslo. Ve třídě `r popis_trida_ukazka` je průměrný počet `r format_cz(prumer_trida_ukazka, 2)`: žádný kmen nenese `r format_cz(prumer_trida_ukazka, 2)` keře, ale sto takových kmenů nese dohromady asi `r format_cz(100 * prumer_trida_ukazka, 0)` keřů. Průměr třídy očekávaný počet zatím jen odhaduje; model, ke kterému v této části dojdeme, ho dá pro každý průměr kmene zvlášť. U napadení hrála stejnou roli pravděpodobnost napadení, tedy průměr nul a jedniček.
+
+Jak se počty jednotlivých kmenů rozptylují kolem očekávaného počtu, popisuje **`r render_glossary_term("poissonovo-rozdeleni", display = "Poissonovo rozdělení")`**. Udává, jak pravděpodobné jsou počty 0, 1, 2, …, když známe očekávaný počet $\mu$. Z Poissonova rozdělení si stačí zapamatovat jednu vlastnost: **jeho rozptyl se rovná jeho průměru $\mu$**. Čím vyšší je očekávaný počet, tím víc se jednotlivé počty rozptylují, stejně jako v tabulce výše.
 
 ```{r}
 #| label: nakreslit-poissonova-rozdeleni
@@ -2087,11 +2157,8 @@ Tuto vlastnost popisuje **`r render_glossary_term("poissonovo-rozdeleni", displa
 #| warning: false
 #| fig-width: 9
 #| fig-height: 4.2
-#| fig-cap: "Poissonovo rozdělení pro tři očekávané počty, které odpovídají průměrnému počtu ochmetů ve třech třídách průměru kmene z tabulky výše. Výška sloupce je pravděpodobnost daného počtu."
+#| fig-cap: "Poissonovo rozdělení pro tři očekávané počty μ, odhadnuté průměrným počtem ochmetů ve třech třídách průměru kmene z tabulky výše. Výška sloupce je pravděpodobnost daného počtu."
 #| fig-alt: "Tři sloupcové grafy vedle sebe. Při nejmenším očekávaném počtu je téměř celá pravděpodobnost u nuly. Při prostředním je sloupec u nuly stále nejvyšší, ale objevuje se jednička. Při největším očekávaném počtu jsou vidět sloupce u nuly, jedničky, dvojky a trojky."
-vec_tridy_ukazka <-
-  c(3, 4, 5)
-
 data_poisson_ukazka <-
   data_tridy_dbh |>
   dplyr::slice(vec_tridy_ukazka) |>
@@ -2104,7 +2171,7 @@ data_poisson_ukazka <-
     ),
     panel = stringr::str_c(
       .data$popis,
-      ", průměr ",
+      ": μ = ",
       format_cz(.data$prumer_pocet, 2)
     )
   )
@@ -2133,7 +2200,7 @@ ggplot2::ggplot(
 ```
 
 ::: {.box-data title="Doplňující: Poissonovo rozdělení v R" collapse="true"}
-Pravděpodobnosti Poissonova rozdělení spočítá funkce `dpois()`. Pro zadaný počet `x` a očekávaný počet `lambda` vrátí pravděpodobnost tohoto počtu:
+Pravděpodobnosti Poissonova rozdělení spočítá funkce `dpois()`. Pro zadaný počet `x` a očekávaný počet `lambda` (v textu $\mu$) vrátí pravděpodobnost tohoto počtu:
 
 ```{r}
 #| label: ukazat-dpois
@@ -2339,9 +2406,77 @@ ggplot2::ggplot(
 Přímka neví, že počet nemůže být záporný: `r render_glossary_term("linearni-model", display = "lineární model")` připouští, že odezva leží kdekoli na číselné ose. Model C, `log(pocet_druhu) ~ log(plocha_km2)`, se tomu v minulé lekci vyhnul tím, že logaritmoval i počet druhů; jeho odhady převedené zpět funkcí `exp()` jsou vždy kladné. U ochmetu tuto cestu použít nemůžeme, jak ukazuje další oddíl.
 :::
 
-## Logaritmujeme očekávaný počet, ne data
+## Nepomůže logaritmus nebo odmocnina počtů?
 
-V minulé lekci jsme logaritmovali **data**: z každého počtu druhů jsme spočítali jeho logaritmus a teprve na ten jsme položili přímku. U ochmetu to nejde, protože `r format_cz(pocet_bez_ochmetu, 0)` kmenů má nulový počet.
+V minulé lekci jsme logaritmovali **data**: z každého počtu druhů jsme spočítali jeho `r render_glossary_term("logaritmus", display = "logaritmus")` a teprve na ten jsme položili přímku. U ochmetu to nejde, protože `r format_cz(pocet_bez_ochmetu, 0)` kmenů má nulový počet a logaritmus nuly není konečné číslo.
+
+Pro menší počty s nulami jsme v minulé lekci doporučili jinou `r render_glossary_term("transformace", display = "transformaci")`, odmocninu. Odmocnina z nuly je nula, a nuly jí proto nevadí. Zkusme tedy položit přímku na odmocninu počtu ochmetů.
+
+```{r}
+#| label: odhadnout-primku-odmocniny
+#| fig-cap: "Histogram residuí přímky pro odmocninu počtu ochmetů."
+#| fig-alt: "Histogram residuí: vysoká úzká hromada těsně kolem nuly, napravo od ní mezera, za ní menší hrbol a dlouhý chvost doprava."
+#| fig-width: 6
+#| fig-height: 4
+#| echo: true
+#| eval: true
+
+# Přímka pro odmocninu počtu ochmetů podle průměru kmene
+mod_pocet_odmocnina <-
+  lm(
+    formula = sqrt(pocet_ochmetu) ~ dbh_cm,
+    data = data_ochmet
+  )
+
+# Rozsah odhadnutých hodnot na škále odmocniny
+range(fitted(object = mod_pocet_odmocnina))
+
+# Histogram residuí
+hist(
+  x = resid(object = mod_pocet_odmocnina),
+  breaks = 40,
+  main = "",
+  xlab = "Residuum",
+  ylab = "Počet kmenů",
+  cex.lab = 1.2
+)
+```
+
+```{r}
+#| label: shrnout-primku-odmocniny
+#| echo: false
+#| message: false
+#| warning: false
+vec_odhad_odmocnina <-
+  fitted(object = mod_pocet_odmocnina)
+vec_residua_odmocnina <-
+  resid(object = mod_pocet_odmocnina)
+pocet_zapornych_odmocnina <-
+  sum(vec_odhad_odmocnina < 0)
+dbh_odmocnina_nula_cele <-
+  floor(
+    -purrr::chuck(coef(mod_pocet_odmocnina), "(Intercept)") /
+      purrr::chuck(coef(mod_pocet_odmocnina), "dbh_cm")
+  )
+
+# Guards for the text: the line rises with diameter and drops below zero
+#   exactly for the stems up to the whole centimetre below the crossing; the
+#   residuals of stems without mistletoe form one heap separated by a gap
+#   from those of stems with mistletoe, and the histogram has a long tail to
+#   the right
+stopifnot(
+  purrr::chuck(coef(mod_pocet_odmocnina), "dbh_cm") > 0,
+  pocet_zapornych_odmocnina > 0,
+  pocet_zapornych_odmocnina == sum(vec_dbh <= dbh_odmocnina_nula_cele),
+  max(vec_residua_odmocnina[vec_pocet == 0]) <
+    min(vec_residua_odmocnina[vec_pocet > 0]),
+  max(vec_residua_odmocnina) > 3 * abs(min(vec_residua_odmocnina))
+)
+```
+
+Ani tahle úprava nepomůže. Přímka klesne pod nulu u `r pocet_zapornych_odmocnina` kmenů s průměrem do `r dbh_odmocnina_nula_cele` cm, ačkoli odmocnina záporná být nemůže. A protože odmocnina z nuly je zase nula, zůstanou všechny nuly jednou hromadou stejných hodnot. V `r render_glossary_term("histogram", display = "histogramu")` `r render_glossary_term("residuum", display = "residuí")` je to vysoká úzká hromada těsně kolem nuly: kmeny bez ochmetu. Kmeny s ochmetem leží napravo za mezerou jako menší hrbol a dlouhý chvost. `r render_glossary_term("normalni-rozdeleni", display = "Normální rozdělení")` residua nemají. Už v minulé lekci jsme upozornili, že pro počty s mnoha nulami existují vhodnější modely. **Úpravou dat problém nevyřešíme: u počtů s mnoha nulami musíme změnit model, stejně jako u napadení.**
+
+## Logaritmujeme očekávaný počet, ne data
 
 `r render_glossary_term("glm", display = "Zobecněný lineární model")` to dělá jinak. Data nechá, jak jsou, a logaritmuje **očekávaný počet**:
 
@@ -2446,7 +2581,15 @@ patchwork::wrap_plots(
 Model `log(y) ~ x` z minulé lekce popisoval průměr *logaritmů* dat. Po převodu funkcí `exp()` z něj vycházela typická hodnota blízká `r render_glossary_term("geometricky-prumer", display = "geometrickému průměru")`, nikoli průměr. Poissonův model popisuje logaritmus *průměru*. Funkce `exp()` z jeho `r render_glossary_term("linearni-prediktor", display = "lineárního prediktoru")` vrátí přímo očekávaný, tedy průměrný počet. A nuly v datech mu nevadí.
 :::
 
-Stejně jako u napadení má i Poissonův model dvě části: křivku očekávaného počtu a rozdělení, podle kterého se pozorované počty kolem ní rozptylují. Poissonovo rozdělení už známe z grafu na začátku této části. Teď ho nakreslíme přímo kolem křivky, u tří kmenů různé tloušťky.
+Poissonův model má stejné tři části jako logistický model:
+
+::: {.box-rule title="Tři části Poissonova modelu"}
+1. **Lineární prediktor:** `r render_glossary_term("intercept", display = "intercept")` + `r render_glossary_term("sklon", display = "sklon")` × průměr kmene; může nabývat libovolné hodnoty.
+2. **Link funkce, logaritmus:** spojí lineární prediktor s očekávaným počtem $\mu$, který je vždy kladný.
+3. **Rozdělení `r render_glossary_term("odezva", display = "odezvy")`, Poissonovo:** pozorované počty se kolem $\mu$ rozptylují podle Poissonova rozdělení.
+:::
+
+Poissonovo rozdělení už známe z grafu na začátku této části. Teď ho nakreslíme přímo kolem křivky, u tří kmenů různé tloušťky.
 
 ```{r}
 #| label: nakreslit-rozdeleni-poctu
@@ -2683,7 +2826,7 @@ $$
 \mu_i = \exp(\beta_0 + \beta_1 x_i).
 $$
 
-Symbol $\mu_i$ (čti "mí") je očekávaný počet ochmetů na kmeni $i$, $x_i$ průměr tohoto kmene a $\beta_0$, $\beta_1$ jsou intercept a sklon na škále logaritmu. Pozorovaný počet ochmetů se kolem $\mu_i$ rozptyluje podle `r render_glossary_term("poissonovo-rozdeleni", display = "Poissonova rozdělení")`. Pro změnu prediktoru o $\Delta x$ se očekávaný počet vynásobí číslem $\exp(\beta_1 \cdot \Delta x)$.
+Symbol $\mu_i$ je očekávaný počet ochmetů na kmeni $i$, $x_i$ průměr tohoto kmene a $\beta_0$, $\beta_1$ jsou intercept a sklon na škále logaritmu. Pozorovaný počet ochmetů se kolem $\mu_i$ rozptyluje podle `r render_glossary_term("poissonovo-rozdeleni", display = "Poissonova rozdělení")`. Pro změnu prediktoru o $\Delta x$ se očekávaný počet vynásobí číslem $\exp(\beta_1 \cdot \Delta x)$.
 
 ::: {.box-question title="Spočítejte sami: násobek počtu ochmetů"}
 Kolikrát více ochmetů čekáme na kmeni, který je o `r prirustek_cviceni_cm` cm tlustší? Spočítejte i interval spolehlivosti tohoto násobku.
@@ -2832,6 +2975,8 @@ ggplot2::ggplot() +
   ) +
   ggplot2::theme_bw(base_size = 13)
 ```
+
+Oranžové body jsou průměrné počty ve třídách průměru kmene, kterými jsme očekávaný počet $\mu$ na začátku této části odhadovali. Model dává $\mu$ pro každý průměr kmene zvlášť, po hladké křivce. Průměr třídy naproti tomu shrnuje kmeny různé tloušťky a závisí i na tom, které kmeny do třídy náhodou padly. Proto se oba odhady trochu liší: pro kmen o průměru `r vec_dbh_predikce[2]` cm model čeká `r format_cz(vec_mu_predikce[2], 2)` keře, průměr třídy `r popis_trida_ukazka` je `r format_cz(prumer_trida_ukazka, 2)`.
 
 ::: {.box-data title="Doplňující: stejný graf v základní grafice R" collapse="true"}
 Křivku s pásem spolehlivosti nakreslíme stejným postupem jako u logistického modelu, jen s modelem `mod_pocet`.
@@ -3008,17 +3153,186 @@ ggplot2::ggplot() +
   ggplot2::theme_bw(base_size = 13)
 ```
 
+Stejná čísla ukazuje i druhý graf, jen na jiných osách. Podíl je počet napadených kmenů ve třídě vydělený počtem všech jejích kmenů. Na vodorovné ose je podíl napadených kmenů, který ve třídě čeká model, na svislé ose pozorovaný podíl. Kdyby model seděl přesně, ležely by všechny body na čárkované **čáře shody**. Bod nad čárou znamená víc napadených kmenů, než model čeká, bod pod čárou méně. U tříd je uveden i počet kmenů n: čím menší třída, tím víc se může její podíl náhodně odchýlit.
+
+```{r}
+#| label: nakreslit-shodu-podilu
+#| echo: false
+#| message: false
+#| warning: false
+#| fig-width: 6
+#| fig-height: 5.6
+#| fig-cap: "Pozorovaný podíl napadených kmenů (oranžové body) proti podílu, který ve stejné třídě průměru kmene čeká logistický model. Čárkovaná čára shody ukazuje, kde by body ležely, kdyby model seděl přesně. U tříd je uvedena třída a počet kmenů n; dvě nejtenčí třídy leží u nuly bez popisku."
+#| fig-alt: "Bodový graf s oranžovými body tříd průměru kmene: vodorovně podíl napadených, který čeká model, svisle pozorovaný podíl. Čárkovaná čára shody vede šikmo z levého dolního do pravého horního rohu. Dvě nejtenčí třídy leží u nuly, další tři blízko čáry, z nich jedna střední třída mírně nad ní. Nejtlustší třída s malým počtem kmenů leží zřetelně pod čárou."
+# Observed against expected class shares, with the class labels and sizes
+data_shoda_napadeni <-
+  data_porovnani_napadeni |>
+  dplyr::mutate(
+    pocet_kmenu = dplyr::pull(data_tridy_dbh, .data$pocet_kmenu),
+    popis = dplyr::pull(data_tridy_dbh, .data$popis),
+    rozdil_podilu = .data$podil_pozorovany - .data$podil_ocekavany
+  )
+
+# Graphical choices: axis limit, and only classes with an expected share of
+#   at least 5 % get a label (the two thinnest classes overlap near zero)
+mez_shody <-
+  ceiling(
+    10 * max(
+      data_shoda_napadeni$podil_pozorovany,
+      data_shoda_napadeni$podil_ocekavany
+    )
+  ) / 10
+mez_popisku_shody <- 0.05
+
+data_popisky_shody <-
+  data_shoda_napadeni |>
+  dplyr::filter(.data$podil_ocekavany >= mez_popisku_shody) |>
+  dplyr::mutate(
+    popisek = stringr::str_c(.data$popis, "\nn = ", .data$pocet_kmenu),
+    # Labels sit on the side of the point away from the line of agreement,
+    #   and left of points near the right edge
+    zarovnani = dplyr::case_when(
+      .data$podil_pozorovany > .data$podil_ocekavany ~ 1.15,
+      .data$podil_ocekavany > 0.8 * mez_shody ~ 1.15,
+      TRUE ~ -0.15
+    )
+  )
+
+# Guards for the text and the caption: two classes stay unlabelled, the
+#   thickest class differs most in share and lies below the line, and its
+#   difference in numbers of stems is smaller than the largest one
+vec_rozdil_podilu <- dplyr::pull(data_shoda_napadeni, .data$rozdil_podilu)
+n_trid_shody <- nrow(data_shoda_napadeni)
+podil_pozorovany_tluste <-
+  dplyr::pull(data_shoda_napadeni, .data$podil_pozorovany)[n_trid_shody]
+podil_ocekavany_tluste <-
+  dplyr::pull(data_shoda_napadeni, .data$podil_ocekavany)[n_trid_shody]
+rozdil_pocet_tluste <- abs(vec_rozdil_napadeni[n_trid_shody])
+stopifnot(
+  sum(data_shoda_napadeni$podil_ocekavany < mez_popisku_shody) == 2,
+  which.max(abs(vec_rozdil_podilu)) == n_trid_shody,
+  vec_rozdil_podilu[n_trid_shody] < 0,
+  rozdil_pocet_tluste < abs(vec_rozdil_napadeni[i_rozdil_max]),
+  dplyr::pull(data_shoda_napadeni, .data$pocet_kmenu)[n_trid_shody] ==
+    pocet_tluste
+)
+
+ggplot2::ggplot(
+  data = data_shoda_napadeni,
+  mapping = ggplot2::aes(
+    x = .data$podil_ocekavany,
+    y = .data$podil_pozorovany
+  )
+) +
+  ggplot2::geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed",
+    color = barva_text
+  ) +
+  ggplot2::annotate(
+    geom = "text",
+    x = 0.04 * mez_shody,
+    y = 0.85 * mez_shody,
+    label = "víc napadených,\nnež čeká model",
+    hjust = 0,
+    size = 4,
+    color = barva_text
+  ) +
+  ggplot2::annotate(
+    geom = "text",
+    x = 0.96 * mez_shody,
+    y = 0.12 * mez_shody,
+    label = "méně napadených,\nnež čeká model",
+    hjust = 1,
+    size = 4,
+    color = barva_text
+  ) +
+  ggplot2::geom_point(
+    color = barva_zvyrazneni,
+    size = 3.5
+  ) +
+  ggplot2::geom_text(
+    data = data_popisky_shody,
+    mapping = ggplot2::aes(
+      label = .data$popisek,
+      hjust = .data$zarovnani
+    ),
+    size = 3.6,
+    lineheight = 0.9,
+    color = barva_text
+  ) +
+  ggplot2::scale_x_continuous(labels = ~ format_cz(x = .x, digits = 1)) +
+  ggplot2::scale_y_continuous(labels = ~ format_cz(x = .x, digits = 1)) +
+  ggplot2::coord_equal(
+    xlim = c(0, mez_shody),
+    ylim = c(0, mez_shody)
+  ) +
+  ggplot2::labs(
+    x = "Podíl napadených, který čeká model",
+    y = "Pozorovaný podíl napadených"
+  ) +
+  ggplot2::theme_bw(base_size = 13)
+```
+
 ::: {.box-question title="Co vidíte?"}
-Leží pozorované podíly soustavně nad křivkou, nebo pod ní? Tvoří odchylky oblouk, jaký jsme v minulých lekcích viděli v `r render_glossary_term("residuum", display = "residuích")` přímky pro výšku stromů?
+Leží pozorované podíly soustavně nad křivkou (v druhém grafu nad čárou shody), nebo pod ní? Tvoří odchylky oblouk, jaký jsme v minulých lekcích viděli v `r render_glossary_term("residuum", display = "residuích")` přímky pro výšku stromů? Která třída leží nejdál od čáry shody a jak moc jí věříte?
 :::
 
 ::: {.box-result title="Možná odpověď" collapse="true"}
-Pozorované a očekávané počty napadených kmenů se nejvíc liší ve třídě `r popis_rozdil_max`: napadeno bylo `r pozorovano_rozdil_max` kmenů, model jich čeká `r format_cz(ocekavano_rozdil_max, 1)`. Ve všech ostatních třídách model napadení mírně přeceňuje, nejvýš o `r format_cz(rozdil_ostatni_max, 1)` kmene. Odchylky tak tvoří slabý oblouk: uprostřed leží pozorovaný podíl nad křivkou, na okrajích pod ní. K oblouku přispívá i nejtlustší třída, ve které je jen `r pocet_tluste` kmenů, a podíl napadených je tam proto velmi nejistý. Logistický model s průměrem kmene tedy zachycuje hlavní trend, ne však každý detail. Je to ovšem jen hrubá kontrola: s menším počtem kmenů by takové srovnání odhalilo jen velké nesoulady.
+Odchylky tvoří slabý oblouk: uprostřed leží pozorovaný podíl nad křivkou, na okrajích pod ní. Nejdál od čáry shody leží nejtlustší třída: pozorovaný podíl `r format_cz(podil_pozorovany_tluste, 2)` proti `r format_cz(podil_ocekavany_tluste, 2)`, který čeká model. Je v ní ale jen `r pocet_tluste` kmenů, takže každý napadený kmen navíc nebo méně posune její podíl o `r format_cz(100 / pocet_tluste, 0)` procentních bodů; v počtu kmenů je rozdíl jen `r format_cz(rozdil_pocet_tluste, 1)` kmene. Podíl napadených je tam proto velmi nejistý. V počtech kmenů se pozorování a model nejvíc liší ve třídě `r popis_rozdil_max`: napadeno bylo `r pozorovano_rozdil_max` kmenů, model jich čeká `r format_cz(ocekavano_rozdil_max, 1)`. Ve všech ostatních třídách model napadení mírně přeceňuje, nejvýš o `r format_cz(rozdil_ostatni_max, 1)` kmene. Logistický model s průměrem kmene tedy zachycuje hlavní trend, ne však každý detail. Je to ovšem jen hrubá kontrola: s menším počtem kmenů by takové srovnání odhalilo jen velké nesoulady.
 :::
 
 ## Kolik kmenů s jedním, dvěma a více ochmety model očekává?
 
-U Poissonova modelu můžeme porovnat nejen průměrné počty, ale celé `r render_glossary_term("rozdeleni", display = "rozdělení")` počtů. Pro každý kmen známe očekávaný počet ochmetů a `r render_glossary_term("poissonovo-rozdeleni", display = "Poissonovo rozdělení")` nám řekne, s jakou pravděpodobností na něm najdeme 0, 1, 2, … keřů. Sečteme-li tyto pravděpodobnosti přes všechny kmeny, dostaneme, kolik kmenů s nulou, jedničkou nebo dvojkou model celkem čeká.
+U Poissonova modelu můžeme porovnat nejen průměrné počty, ale celé `r render_glossary_term("rozdeleni", display = "rozdělení")` počtů. Postup ukážeme nejprve na jednom kmeni o průměru `r vec_dbh_predikce[2]` cm. Model mu dává očekávaný počet $\mu$ a `r render_glossary_term("poissonovo-rozdeleni", display = "Poissonovo rozdělení")` z něj spočítá, s jakou pravděpodobností na kmeni najdeme 0, 1 nebo 2 keře. Tyto pravděpodobnosti vrátí funkce `dpois()`: argument `x` je počet keřů a argument `lambda` očekávaný počet $\mu$.
+
+```{r}
+#| label: rozlozit-ocekavany-pocet-kmene
+#| echo: true
+#| eval: true
+
+# Očekávaný počet ochmetů pro jeden kmen o průměru 30 cm
+ocekavany_pocet_kmene <-
+  predict(
+    object = mod_pocet,
+    newdata = data.frame(dbh_cm = 30),
+    type = "response"
+  )
+ocekavany_pocet_kmene
+
+# Pravděpodobnost 0, 1 a 2 keřů na takovém kmeni
+dpois(
+  x = 0:2,
+  lambda = ocekavany_pocet_kmene
+)
+```
+
+```{r}
+#| label: shrnout-rozklad-kmene
+#| echo: false
+#| message: false
+#| warning: false
+# Worked example: the middle teaching stem and the probabilities of 0, 1, 2
+#   and 3 or more shrubs
+mu_ukazka_pocet <- vec_mu_predikce[2]
+vec_pst_ukazka_pocet <-
+  c(
+    dpois(x = 0:2, lambda = mu_ukazka_pocet),
+    1 - sum(dpois(x = 0:2, lambda = mu_ukazka_pocet))
+  )
+
+# Guard for the text: the visible code uses the middle teaching diameter
+stopifnot(
+  isTRUE(
+    all.equal(unname(ocekavany_pocet_kmene), unname(mu_ukazka_pocet))
+  )
+)
+```
+
+Kmen o průměru `r vec_dbh_predikce[2]` cm má podle modelu očekávaný počet $\mu = `r format_cz_math(mu_ukazka_pocet, 2)`$. S pravděpodobností `r format_cz(vec_pst_ukazka_pocet[1], 2)` na něm nebude žádný keř, s pravděpodobností `r format_cz(vec_pst_ukazka_pocet[2], 2)` jeden keř a s pravděpodobností `r format_cz(vec_pst_ukazka_pocet[3], 2)` dva keře; na tři a více keřů zbývá `r format_cz(vec_pst_ukazka_pocet[4], 3)`. Ze sta takových kmenů by tedy model čekal asi `r format_cz(100 * vec_pst_ukazka_pocet[1], 0)` bez ochmetu, `r format_cz(100 * vec_pst_ukazka_pocet[2], 0)` s jedním keřem a jen `r format_cz(100 * vec_pst_ukazka_pocet[3], 0)` se dvěma keři.
+
+Každý kmen má jiný průměr, a tedy jiné $\mu$. Stejné pravděpodobnosti proto spočítáme pro všech `r format_cz(pocet_kmenu, 0)` kmenů a sečteme je. Součet pravděpodobností "žádný keř" je počet kmenů bez ochmetu, který model čeká; stejně dostaneme očekávaný počet kmenů s jedním a se dvěma keři. Je to stejný nápad jako u napadení, kde jsme ve třídě sčítali pravděpodobnosti napadení jednotlivých kmenů.
 
 ::: {.box-question title="Než zobrazíte výsledek: kmeny s jedním a více keři"}
 Průměrné počty ochmetů ve třídách průměru kmene leží blízko křivky očekávaného počtu, jen v nejtlustší třídě s několika málo kmeny leží pod ní (viz graf křivky s pásem spolehlivosti v části o predikcích počtu). Myslíte, že model správně odhadne i to, kolik kmenů ponese jeden keř a kolik tři a více keřů? Pokud ne, kde se podle vás splete?
@@ -3080,67 +3394,94 @@ poz_3 <-
   sum(vec_pocet >= 3)
 ```
 
-Kde se model mýlí, je lépe vidět na rozdílu mezi pozorovaným a očekávaným počtem kmenů:
+Pozorované a očekávané počty kmenů ukazuje graf vedle sebe. Kmenů bez ochmetu je mnohonásobně víc než všech ostatních, proto mají v grafu vlastní panel s vlastní svislou osou.
 
 ```{r}
 #| label: nakreslit-porovnani-poctu
 #| echo: false
 #| message: false
 #| warning: false
-#| fig-width: 6.5
-#| fig-height: 4
-#| fig-cap: "Rozdíl mezi pozorovaným počtem kmenů a počtem, který očekává Poissonův model, pro kmeny s 0, 1, 2 nebo alespoň 3 keři ochmetu. Sloupec nad nulou znamená, že takových kmenů je víc, než model čeká, sloupec pod nulou, že jich je méně."
-#| fig-alt: "Oranžové sloupce rozdílů. U kmenů bez ochmetu a u kmenů se třemi a více keři jsou sloupce nad nulou, u kmenů s jedním keřem je sloupec výrazně pod nulou a u kmenů se dvěma keři je rozdíl téměř nulový."
+#| fig-width: 7.5
+#| fig-height: 4.4
+#| fig-cap: "Pozorovaný počet kmenů (šedé sloupce) a počet, který čeká Poissonův model (fialové sloupce), pro kmeny bez ochmetu (levý panel) a s 1, 2 nebo alespoň 3 keři ochmetu (pravý panel). Každý panel má vlastní svislou osu."
+#| fig-alt: "Dva panely se sloupcovými grafy, v každé kategorii šedý sloupec pozorovaných a fialový sloupec očekávaných kmenů. Vlevo kmeny bez ochmetu: pozorovaných je o něco víc, než model čeká. Vpravo: kmenů s jedním keřem je asi polovina toho, co model čeká, se dvěma keři jsou oba sloupce stejně vysoké a kmenů se třemi a více keři je několikrát víc, než model čeká."
+vec_kategorie_poctu <- c("0", "1", "2", "3 a víc")
+vec_zdroje_poctu <- c("pozorováno", "model čeká")
+
 data_porovnani_poctu <-
   tibble::tibble(
     kategorie = factor(
-      c("0", "1", "2", "3 a víc"),
-      levels = c("0", "1", "2", "3 a víc")
+      x = rep(vec_kategorie_poctu, times = 2),
+      levels = vec_kategorie_poctu
     ),
-    pozorovano = c(pocet_bez_ochmetu, poz_1, poz_2, poz_3),
-    ocekavano = c(ocek_0, ocek_1, ocek_2, ocek_3)
+    zdroj = factor(
+      x = rep(vec_zdroje_poctu, each = length(vec_kategorie_poctu)),
+      levels = vec_zdroje_poctu
+    ),
+    pocet = c(
+      pocet_bez_ochmetu, poz_1, poz_2, poz_3,
+      ocek_0, ocek_1, ocek_2, ocek_3
+    )
   ) |>
   dplyr::mutate(
-    rozdil = .data$pozorovano - .data$ocekavano,
-    popisek_rozdil = dplyr::if_else(
-      .data$rozdil > 0,
-      stringr::str_c("+", format_cz(.data$rozdil, 0)),
-      format_cz_text(.data$rozdil, 0)
+    panel = factor(
+      x = dplyr::if_else(
+        .data$kategorie == "0",
+        "Bez ochmetu",
+        "S ochmetem"
+      ),
+      levels = c("Bez ochmetu", "S ochmetem")
     )
   )
+
+# Guard for the figure description: too many stems without mistletoe and
+#   with three or more, too few with a single mistletoe, about as many with
+#   two as the model expects
+stopifnot(
+  pocet_bez_ochmetu > ocek_0,
+  poz_1 < ocek_1,
+  poz_3 > ocek_3,
+  abs(poz_2 - ocek_2) < 1
+)
 
 ggplot2::ggplot(
   data = data_porovnani_poctu,
   mapping = ggplot2::aes(
     x = .data$kategorie,
-    y = .data$rozdil
+    y = .data$pocet,
+    fill = .data$zdroj
   )
 ) +
   ggplot2::geom_col(
-    fill = barva_zvyrazneni,
-    width = 0.6
-  ) +
-  ggplot2::geom_hline(
-    yintercept = 0,
-    color = barva_text
+    position = ggplot2::position_dodge(width = 0.8),
+    width = 0.75
   ) +
   ggplot2::geom_text(
-    mapping = ggplot2::aes(
-      label = .data$popisek_rozdil,
-      vjust = dplyr::if_else(.data$rozdil > 0, -0.5, 1.4)
-    ),
-    size = 4.2,
+    mapping = ggplot2::aes(label = format_cz(.data$pocet, 0)),
+    position = ggplot2::position_dodge(width = 0.8),
+    vjust = -0.4,
+    size = 3.8,
     color = barva_text
   ) +
+  ggplot2::facet_grid(
+    cols = ggplot2::vars(.data$panel),
+    scales = "free",
+    space = "free_x"
+  ) +
+  ggplot2::scale_fill_manual(
+    values = c(barva_data, barva_model),
+    name = NULL
+  ) +
   ggplot2::scale_y_continuous(
-    labels = ~ format_cz_text(x = .x, digits = 0),
-    expand = ggplot2::expansion(mult = 0.15)
+    expand = ggplot2::expansion(mult = c(0, 0.15)),
+    labels = ~ format_cz(x = .x, digits = 0)
   ) +
   ggplot2::labs(
     x = "Počet keřů ochmetu na kmeni",
-    y = "Pozorováno minus očekáváno\n(počet kmenů)"
+    y = "Počet kmenů"
   ) +
-  ggplot2::theme_bw(base_size = 14)
+  ggplot2::theme_bw(base_size = 14) +
+  ggplot2::theme(legend.position = "top")
 ```
 
 Model se nespletl v průměru, ale v tom, **jak se počty rozkládají**. Kmenů bez ochmetu je ve skutečnosti `r format_cz(pocet_bez_ochmetu, 0)`, model jich očekává `r format_cz(ocek_0, 0)`. Kmenů s jediným keřem je jen `r poz_1`, model jich očekává `r format_cz(ocek_1, 0)`, tedy asi `r format_cz(ocek_1 / poz_1, 1)`krát víc. Kmenů se třemi a více keři je `r poz_3`, model jich očekává jen asi `r format_cz(ocek_3, 0)`. Ochmet tedy častěji, než připouští model, buď neroste vůbec, nebo roste ve shlucích po několika keřích. Možným vysvětlením je, že se semena šíří z keře na sousední větve téhož kmene a že se ptáci vracejí k plodícím keřům. Data samotná ale ukazují jen shlukování, ne jeho příčinu.
@@ -4498,10 +4839,10 @@ Při všech výpočtech jsme každý kmen počítali jako samostatné pozorován
 
 - Ochmet napadá hlavně tlusté kmeny a kmeny blízko jiných napadených kmenů. Počet keřů ochmetu klesá se vzdáleností od napadeného kmene rychleji na tenkých kmenech než na tlustých.
 - O vhodném modelu rozhoduje, jakých hodnot může `r render_glossary_term("odezva", display = "odezva")` nabývat: spojitá odezva, binární odezva (ano/ne) a počet mají různá `r render_glossary_term("rozdeleni", display = "rozdělení")` odezvy.
-- `r render_glossary_term("linearni-model", display = "Lineární model")` pro data 0/1 a pro malé počty odhaduje nemožné hodnoty (záporné pravděpodobnosti a počty) a jeho `r render_glossary_term("residuum", display = "residua")` nemohou mít `r render_glossary_term("normalni-rozdeleni", display = "normální rozdělení")`. Úprava dat, například logaritmus, to nevyřeší.
+- `r render_glossary_term("linearni-model", display = "Lineární model")` pro data 0/1 a pro malé počty odhaduje nemožné hodnoty (záporné pravděpodobnosti a počty) a jeho `r render_glossary_term("residuum", display = "residua")` nemohou mít `r render_glossary_term("normalni-rozdeleni", display = "normální rozdělení")`. Úprava dat, například logaritmus nebo odmocnina, to nevyřeší.
 - `r render_glossary_term("glm", display = "Zobecněný lineární model")` (GLM) zachovává `r render_glossary_term("linearni-prediktor", display = "lineární prediktor")`, ale převádí ho `r render_glossary_term("link-funkce", display = "link funkcí")` na škálu odezvy a předpokládá vhodné rozdělení odezvy. `r render_glossary_term("logisticka-regrese", display = "Logistický model")` používá `r render_glossary_term("binomicke-rozdeleni", display = "binomické rozdělení")` a `r render_glossary_term("logit", display = "logit")`, `r render_glossary_term("poissonova-regrese", display = "Poissonův model")` `r render_glossary_term("poissonovo-rozdeleni", display = "Poissonovo rozdělení")` a logaritmus. Obojí odhadne funkce `glm()` s argumentem `family`.
 - Koeficienty GLM leží na škále lineárního prediktoru. Logistický model čteme pomocí predikovaných pravděpodobností, protože stejná změna `r render_glossary_term("prediktor", display = "prediktoru")` mění pravděpodobnost různě podle toho, kde na křivce jsme. Koeficient Poissonova modelu převedený funkcí `exp()` je násobek očekávaného počtu.
-- `r render_glossary_term("pas-spolehlivosti", display = "Pás spolehlivosti")` spočítáme z `predict(..., type = "response", se.fit = TRUE)` jako odhad ± 1,96 `r render_glossary_term("standardni-chyba", display = "standardní chyby")` a `r render_glossary_term("predikce", display = "predikce")` počítáme jen v rozsahu pozorovaných dat.
+- `r render_glossary_term("pas-spolehlivosti", display = "Pás spolehlivosti")` spočítáme z `predict(..., type = "response", se.fit = TRUE)` (bez argumentu `type` vrací `predict()` lineární prediktor) jako odhad ± 1,96 `r render_glossary_term("standardni-chyba", display = "standardní chyby")` a `r render_glossary_term("predikce", display = "predikce")` počítáme jen v rozsahu pozorovaných dat.
 - Kontrola GLM nestojí na normalitě residuí: porovnáváme pozorované a očekávané podíly a počty, u počtů hledáme `r render_glossary_term("nadmerny-rozptyl", display = "nadměrný rozptyl")` a `r render_glossary_term("vlivne-pozorovani", display = "vlivná pozorování")` kontrolujeme `r render_glossary_term("cookova-vzdalenost", display = "Cookovou vzdáleností")`.
 - `r render_glossary_term("kandidatni-model", display = "Kandidátní modely")` pro stejnou odezvu porovnáváme pomocí `r render_glossary_term("aic", display = "AIC")` stejně jako u lineárních modelů. Různé odezvy ze stejných dat mohou potřebovat různé modely.
 - Každý kmen jsme počítali jako samostatné `r render_glossary_term("pozorovani", display = "pozorování")`, ačkoli kmeny jednoho stromu nemusí být nezávislé. Výsledky proto čteme opatrně.
