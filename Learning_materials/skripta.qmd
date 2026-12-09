@@ -1604,7 +1604,7 @@ $$
 
 Symbol $p_i$ je pravděpodobnost, že kmen $i$ je napaden, $x_i$ je průměr tohoto kmene, $\beta_0$ intercept a $\beta_1$ sklon, oba na škále lineárního prediktoru. Výraz $\beta_0 + \beta_1 x_i$ je lineární prediktor, stejný jako v lineárním modelu. Levá rovnice říká, že přímkou je `r render_glossary_term("logit", display = "logit")` pravděpodobnosti; pravá rovnice je tentýž vztah zapsaný jako výpočet pravděpodobnosti.
 
-::: {.box-question title="Spočítejte sami"}
+::: {.box-question title="Spočítejte sami: pravděpodobnost napadení"}
 Spočítejte stejným postupem pravděpodobnost napadení pro kmen o průměru `r dbh_cviceni` cm.
 :::
 
@@ -2685,7 +2685,7 @@ $$
 
 Symbol $\mu_i$ (čti "mí") je očekávaný počet ochmetů na kmeni $i$, $x_i$ průměr tohoto kmene a $\beta_0$, $\beta_1$ jsou intercept a sklon na škále logaritmu. Pozorovaný počet ochmetů se kolem $\mu_i$ rozptyluje podle `r render_glossary_term("poissonovo-rozdeleni", display = "Poissonova rozdělení")`. Pro změnu prediktoru o $\Delta x$ se očekávaný počet vynásobí číslem $\exp(\beta_1 \cdot \Delta x)$.
 
-::: {.box-question title="Spočítejte sami"}
+::: {.box-question title="Spočítejte sami: násobek počtu ochmetů"}
 Kolikrát více ochmetů čekáme na kmeni, který je o `r prirustek_cviceni_cm` cm tlustší? Spočítejte i interval spolehlivosti tohoto násobku.
 :::
 
@@ -3020,7 +3020,7 @@ Pozorované a očekávané počty napadených kmenů se nejvíc liší ve tříd
 
 U Poissonova modelu můžeme porovnat nejen průměrné počty, ale celé `r render_glossary_term("rozdeleni", display = "rozdělení")` počtů. Pro každý kmen známe očekávaný počet ochmetů a `r render_glossary_term("poissonovo-rozdeleni", display = "Poissonovo rozdělení")` nám řekne, s jakou pravděpodobností na něm najdeme 0, 1, 2, … keřů. Sečteme-li tyto pravděpodobnosti přes všechny kmeny, dostaneme, kolik kmenů s nulou, jedničkou nebo dvojkou model celkem čeká.
 
-::: {.box-question title="Než zobrazíte výsledek"}
+::: {.box-question title="Než zobrazíte výsledek: kmeny s jedním a více keři"}
 Průměrné počty ochmetů ve třídách průměru kmene leží blízko křivky očekávaného počtu, jen v nejtlustší třídě s několika málo kmeny leží pod ní (viz graf křivky s pásem spolehlivosti v části o predikcích počtu). Myslíte, že model správně odhadne i to, kolik kmenů ponese jeden keř a kolik tři a více keřů? Pokud ne, kde se podle vás splete?
 :::
 
@@ -4057,7 +4057,7 @@ vec_rozdil_dbh_vzdalenost <-
 trida_vzdalenost <-
   cut(
     x = data_ochmet$vzdalenost_napadeny_m,
-    breaks = stats::quantile(
+    breaks = quantile(
       x = data_ochmet$vzdalenost_napadeny_m,
       probs = seq(from = 0, to = 1, by = 0.2)
     ),
@@ -4080,7 +4080,7 @@ vec_sd_vzdalenost <-
     )
   )
 vec_rozdil_std_vzdalenost <- vec_rozdil_vzdalenost / vec_sd_vzdalenost
-sd_vzdalenost_typicka <- stats::median(vec_sd_vzdalenost)
+sd_vzdalenost_typicka <- median(vec_sd_vzdalenost)
 i_vzdalenost_pod <- which.min(vec_rozdil_std_vzdalenost)
 i_vzdalenost_nad <- which.max(vec_rozdil_std_vzdalenost[-1]) + 1
 
@@ -4099,20 +4099,23 @@ ocekavano_dbh_vzdalenost <-
 
 # Guards for the text: the largest difference in diameter classes is the same
 #   underestimated class as for the model with diameter only, a close fit in
-#   the nearest fifth, one fifth clearly overestimated (more than 2 typical
-#   random deviations, and the only one) and another one underestimated
+#   the nearest fifth, and one overestimated and one underestimated fifth
+#   further away, each roughly twice the typical random deviation (between
+#   1.5 and 3 standard deviations)
 stopifnot(
   which.max(abs(vec_rozdil_dbh_vzdalenost)) == i_rozdil_max,
   vec_rozdil_dbh_vzdalenost[i_rozdil_max] > 0,
   abs(vec_rozdil_std_vzdalenost[1]) < 1,
   i_vzdalenost_pod > 1,
-  vec_rozdil_std_vzdalenost[i_vzdalenost_pod] < -2,
+  vec_rozdil_std_vzdalenost[i_vzdalenost_pod] < -1.5,
+  vec_rozdil_std_vzdalenost[i_vzdalenost_pod] > -3,
   vec_rozdil_std_vzdalenost[i_vzdalenost_nad] > 1.5,
-  sum(abs(vec_rozdil_std_vzdalenost) > 2) == 1
+  vec_rozdil_std_vzdalenost[i_vzdalenost_nad] < 3,
+  sum(abs(vec_rozdil_std_vzdalenost) > 1.5) >= 2
 )
 ```
 
-Než model s průměrem kmene a vzdáleností použijeme k závěru, zkontrolujeme ho stejně jako model jen s průměrem kmene: porovnáme pozorované a očekávané počty napadených kmenů ve třídách. Ve třídách průměru kmene vychází srovnání podobně jako dříve: největší rozdíl je opět ve třídě `r popis_rozdil_max`, kde bylo napadeno `r pozorovano_dbh_vzdalenost` kmenů a model jich čeká `r format_cz(ocekavano_dbh_vzdalenost, 1)`. Kmeny jsme rozdělili také podle vzdálenosti k napadenému kmeni na pět stejně velkých skupin. Mezi kmeny nejblíže napadenému kmeni model sedí velmi dobře: napadeno bylo `r vec_pozorovano_vzdalenost[1]` kmenů, model jich čeká `r format_cz(vec_ocekavano_vzdalenost[1], 1)`. Ve vzdálenějších skupinách se pozorované počty od očekávaných odchylují oběma směry, například `r vec_pozorovano_vzdalenost[i_vzdalenost_pod]` místo `r format_cz(vec_ocekavano_vzdalenost[i_vzdalenost_pod], 1)` a `r vec_pozorovano_vzdalenost[i_vzdalenost_nad]` místo `r format_cz(vec_ocekavano_vzdalenost[i_vzdalenost_nad], 1)`. Jen náhodou se počet napadených kmenů v každé skupině od očekávaného liší typicky asi o `r format_cz(sd_vzdalenost_typicka, 0)` kmeny, takže zřetelná je jen první z těchto odchylek. **Model dobře zachycuje rozdíl mezi kmeny těsně u napadeného kmene a ostatními; srovnání ale naznačuje, že průběh napadení s rostoucí vzdáleností nevystihuje přesně.** Odhady pro větší vzdálenosti proto čteme opatrněji.
+Než model s průměrem kmene a vzdáleností použijeme k závěru, zkontrolujeme ho stejně jako model jen s průměrem kmene: porovnáme pozorované a očekávané počty napadených kmenů ve třídách. Ve třídách průměru kmene vychází srovnání podobně jako dříve: největší rozdíl je opět ve třídě `r popis_rozdil_max`, kde bylo napadeno `r pozorovano_dbh_vzdalenost` kmenů a model jich čeká `r format_cz(ocekavano_dbh_vzdalenost, 1)`. Kmeny jsme rozdělili také podle vzdálenosti k napadenému kmeni na pět stejně velkých skupin. Mezi kmeny nejblíže napadenému kmeni model sedí velmi dobře: napadeno bylo `r vec_pozorovano_vzdalenost[1]` kmenů, model jich čeká `r format_cz(vec_ocekavano_vzdalenost[1], 1)`. Ve vzdálenějších skupinách se pozorované počty od očekávaných odchylují oběma směry, například `r vec_pozorovano_vzdalenost[i_vzdalenost_pod]` místo `r format_cz(vec_ocekavano_vzdalenost[i_vzdalenost_pod], 1)` a `r vec_pozorovano_vzdalenost[i_vzdalenost_nad]` místo `r format_cz(vec_ocekavano_vzdalenost[i_vzdalenost_nad], 1)`. Jen náhodou se počet napadených kmenů v každé skupině od očekávaného liší typicky asi o `r format_cz(sd_vzdalenost_typicka, 0)` kmeny; obě uvedené odchylky jsou zhruba dvakrát větší. **Model dobře zachycuje rozdíl mezi kmeny těsně u napadeného kmene a ostatními; srovnání ale naznačuje, že průběh napadení s rostoucí vzdáleností nevystihuje přesně.** Odhady pro větší vzdálenosti proto čteme opatrněji.
 
 Model ukazuje souvislost, nikoli `r render_glossary_term("pricinnost", display = "příčinu")`. Je biologicky věrohodné, že ptáci zanášejí semena hlavně do blízkosti plodících keřů. Data ale pocházejí z pozorování, ne z pokusu, a stejný vzor by mohly vytvořit i jiné vlastnosti stanoviště, které jsou blízkým kmenům společné.
 
@@ -4120,7 +4123,7 @@ Model ukazuje souvislost, nikoli `r render_glossary_term("pricinnost", display =
 
 Stejnou sadu `r render_glossary_term("kandidatni-model", display = "kandidátních modelů")` můžeme sestavit i pro počet ochmetů.
 
-::: {.box-question title="Než zobrazíte výsledek"}
+::: {.box-question title="Než zobrazíte výsledek: model pro počet ochmetů"}
 Pro napadení kmene vyšel nejlépe `r render_glossary_term("aditivni-model", display = "aditivní model")` a `r render_glossary_term("interakce-predikatoru", display = "interakce")` nebyla potřeba. Myslíte, že u počtu ochmetů vyjde nejlépe stejný model?
 :::
 
