@@ -1452,7 +1452,7 @@ To model neřekne. Říká jen, [jak často]{.text-hgl-indigo_velvet} padá „n
 :::
 
 ::: {.notes}
-Pomalý začátek bloku o rozdělení odezvy; tento a další tři snímky jsou jádro logistického modelu. Ilustrace: mince tenkého dubu ukazuje hladkou stranu, mince mohutného dubu stranu se snítkou ochmetu. Na otázku nechat odpovídat: kmen buď napaden je, nebo není; model dává jen pravděpodobnost. Ani znalost průměru kmene neříká, jak hod dopadne.
+Pomalý začátek bloku o rozdělení odezvy; tento a další tři snímky jsou jádro logistického modelu. Ilustrace: mince tenkého dubu ukazuje hladkou stranu, mince mohutného dubu stranu se snítkou ochmetu. Je to jeden hod každé mince, ne odpověď na otázku: i mince mohutného dubu mohla padnout hladkou stranou. Na otázku nechat odpovídat: kmen buď napaden je, nebo není; model dává jen pravděpodobnost. Ani znalost průměru kmene neříká, jak hod dopadne.
 :::
 
 ## Jak nakloněná je mince tenkého a tlustého kmene?
@@ -2880,13 +2880,13 @@ Kolem [očekávaného počtu μ]{.text-hgl-indigo_velvet} se počty jednotlivýc
 :::
 ::: {.column width="40%"}
 ::: {.fragment .box-rule .text-size-smaller}
-Rozptyl Poissonova rozdělení [se rovná μ]{.text-hgl-orange}: čím vyšší očekávaný počet, tím víc se počty rozptylují.
+Rozptyl Poissonova rozdělení [se rovná μ]{.text-hgl-orange}: čím vyšší očekávaný počet, tím víc se počty rozptylují. Zda to platí i pro ochmet, ověříme při kontrole modelu.
 :::
 :::
 :::
 
 ::: {.notes}
-Očekávané počty v panelech jsou průměrné počty ve třech oranžových třídách z minulého snímku. Panel nejtenčí třídy: skoro všechny kmeny bez ochmetu. Panel nejtlustší: i dva nebo tři keře. Odkaz zpět: pravý panel snímku o třech druzích odezvy a tabulka, ve které rozptyl rostl s průměrem.
+Očekávané počty v panelech jsou průměrné počty ve třech oranžových třídách z minulého snímku. Panel nejtenčí třídy: skoro všechny kmeny bez ochmetu. Panel nejtlustší: i dva nebo tři keře. Odkaz zpět: pravý panel snímku o třech druzích odezvy a tabulka, ve které rozptyl rostl s průměrem. Odkaz dopředu: zda Poissonovo rozdělení sedí i na ochmet, ukáže porovnání počtů kmenů s jedním, dvěma a více keři v části o kontrole modelu.
 :::
 
 ## Co udělá přímka s počty?
@@ -4965,14 +4965,15 @@ Pravděpodobnost napadení i očekávaný počet ochmetů [strmě rostou s prům
 [Omezení]{.panel-title}
 
 - jeden porost a pozorovací data: souvislost, ne příčina;
-- [kmeny vícekmenných stromů]{.text-hgl-orange}: jiný napadený kmen blíž než `r vzdalenost_soused_mez` m má `r format_procenta(podil_napadenych_soused, 0)` napadených, ale jen `r format_procenta(podil_nenapadenych_soused, 0)` nenapadených kmenů.
+- [kmeny vícekmenných stromů]{.text-hgl-orange}: jiný napadený kmen blíž než `r vzdalenost_soused_mez` m má `r format_procenta(podil_napadenych_soused, 0)` napadených, ale jen `r format_procenta(podil_nenapadenych_soused, 0)` nenapadených kmenů;
+- [shlukování ochmetu]{.text-hgl-orange}: Poissonův model ho nezachytí, intervaly pro počty jsou proto spíš příliš úzké.
 :::
 :::
 
 ::::
 
 ::: {.notes}
-Odpověď na hlavní otázku. Návrat k úvodnímu odhadu: kmen o průměru `r vec_dbh_predikce[3]` cm je napaden asi `r format_cz(pomer_krajnich, 0)`krát pravděpodobněji než kmen o průměru `r vec_dbh_predikce[1]` cm. Mnohé z velmi blízkých napadených sousedů jsou nejspíš kmeny téhož stromu, takže vzdálenost zčásti měří i to, zda kmen roste na stromě, který už je napaden. Zveřejněná data obsahují méně napadených kmenů, než uvádí článek.
+Odpověď na hlavní otázku. Návrat k úvodnímu odhadu: kmen o průměru `r vec_dbh_predikce[3]` cm je napaden asi `r format_cz(pomer_krajnich, 0)`krát pravděpodobněji než kmen o průměru `r vec_dbh_predikce[1]` cm. Mnohé z velmi blízkých napadených sousedů jsou nejspíš kmeny téhož stromu, takže vzdálenost zčásti měří i to, zda kmen roste na stromě, který už je napaden. Zveřejněná data obsahují méně napadených kmenů, než uvádí článek. Shlukování: porovnání počtů kmenů s jedním, dvěma a více keři ukázalo méně kmenů s jedním keřem a víc se třemi a více, než Poissonův model čeká; s takovým rozptylem model nepočítá, a jeho intervaly pro počty jsou proto spíš příliš úzké.
 :::
 
 ## Jak vybrat model podle odezvy

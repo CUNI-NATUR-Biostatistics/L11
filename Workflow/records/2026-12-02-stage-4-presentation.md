@@ -674,3 +674,14 @@ Third offline render after these fixes on 2026-12-09: 71 slides, exit status 0. 
 - **G2 on slide 23.** The coin of the thick stem shows the mistletoe face next to the open question „Bude tento kmen napaden?“. Recommendation: keep it (the picture shows one throw, which is the point of the slide) and say so in the speaker note.
 - **Slide 31.** The calculator task asks for the 40 cm probability, which slides 23–25 already state, so the result works as a check rather than a discovery. Kept by the author's decision; noted as a consequence.
 - Stage 5 human review of revision 3.
+
+### Author's decisions and Stage 5 approval (2026-12-09)
+
+Decisions by Ondřej Mottl on 2026-12-09 ("As recommended") on the items open for the author, after the skripta revision 2 (see the Stage 2 record) and PR #8 were prepared:
+
+- **Stage 5:** deck revision 3 approved by Ondřej Mottl on 2026-12-09, after the phone sheets of the offline render ("I like overall like these slides") and the recommendation in PR #8.
+- **Count limitation:** slide 68 has a third limitation, "shlukování ochmetu: Poissonův model ho nezachytí, intervaly pro počty jsou proto spíš příliš úzké"; its speaker note explains the link to slide 56. The rule box on slide 42 ends with "Zda to platí i pro ochmet, ověříme při kontrole modelu.", and its speaker note points forward to the frequency check on slide 56. Overdispersion is still not named in the deck.
+- **G2 on slide 23:** kept; the speaker note now says that the picture shows one throw of each coin, not the answer to the question.
+- **Skripta:** the items listed above for the skripta are covered by skripta revision 2 on the same branch.
+
+Synchronized PollsLive render on 2026-12-09 on branch `lesson/l11-deck-review` (quiz inputs unchanged, checksum `e8a94832…`): `_pollslive` run 48390404777 "Synchronize PollsLive quiz" succeeded; 71 slides, exit status 0; `pollslive/generated/status.json` mode `sync`; the HTML has the QR slide and the results slides with the same public poll URLs as the deck on `main`, and no credential or management URL; the PDF has no PollsLive URL; `docs/index.html` is identical to `Presentation/presentation.html`. Slides 42 and 68 were checked on phone sheets of the PDF: no overflow. The theme sync again changed only line endings of `theme/brand_manifest.json`, `theme/presentation_components.scss`, `Learning_materials/skripta_theme.typ` and `R/render_presentation.R`; they are not part of this revision.
