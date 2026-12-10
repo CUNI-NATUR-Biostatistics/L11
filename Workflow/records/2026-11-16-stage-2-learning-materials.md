@@ -751,3 +751,14 @@ Copy audit of skripta revision 2 (2026-12-09), the four passes of `student-facin
 Standing practices: `R/check_prior_practices.R L11`, run from `_internal` on 2026-12-09 (machine-default R): 59 applied, 8 not triggered, 2 missing, both in the exercise (`plot_residual_qq`, `show_groups_in_plot`) and already recorded in the exercise record. All triggered practices are applied in the skripta. Recorded omission: the straight line for the square root of the count (block 25a) is shown only to fail, through its fitted values below zero and the residual histogram, so it has no residual-versus-fitted plot, Q–Q plot or Cook's distance, like the failing lines of blocks 13 and 25.
 
 Rendered with `R/render_skripta.R` (R 4.5.1) after the fixes: exit 0, all hidden checks passed, 68 PDF pages; the new sentence on μ checked in the PDF text.
+
+## Second independent PR review of PR #8 (2026-12-09 and 2026-12-10)
+
+`/pr-review` of PR #8 at head `8622cd6`: two new read-only subagents, a purpose review and an instruction review, both Opus because the PR changes about 4 770 lines. Full reports are kept outside the repository (session scratchpad). The author checked every finding against the head. Nothing had to change before merge. Decision by Ondřej Mottl on 2026-12-10: "Fix as recommended". The deck items are recorded in the Stage 4 record; the skripta and record items are listed here.
+
+- **Glossary:** "logaritmus" in the summary bullet on the linear model now links to `logaritmus`; it is the first occurrence in "Shrnutí".
+- **Hidden R code:** "Check for the text" replaces "Guard for the text" in the five comments added by this PR (`writing.md`, vocabulary); the six older comments are unchanged. The calls added by this PR now name their arguments (`all.equal()`, `isTRUE()`, `dplyr::pull()`, `purrr::chuck()`, `coef()`, `rep()`, `abs()`, `format_cz()`), and lines that grew past 80 characters are wrapped. Formula terms such as `sqrt(pocet_ochmetu)` and calls with `...` are unchanged.
+- **Unchanged by decision:** the single value `ocekavany_pocet_kmene` keeps its name without `vec_`, because single values in L11 carry no prefix.
+- **Scope of the independent review of revision 2:** revision 2 was a targeted revision (six items aligned with the deck, about 36 changed prose lines), not a substantial rewrite. Its independent review therefore read the diff, the revised sections and the rendered PDF rather than the complete skripta. The complete skripta was reviewed in Stage 3, and the purpose reviewer of this PR review ran all of its R code at head `8622cd6`.
+
+Rendered with `R/render_skripta.R` (R 4.5.1) on 2026-12-10: exit 0, all hidden checks passed, 68 PDF pages; the summary sentence checked in the PDF text and the new glossary link in the HTML.

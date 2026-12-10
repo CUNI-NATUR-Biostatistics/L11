@@ -1471,19 +1471,19 @@ data_body_mince <-
     dbh_cm = vec_dbh_predikce,
     pst = vec_pst_mince,
     barva = vec_barvy_dbh,
-    popisek = format_procenta(vec_pst_mince, 0)
+    popisek = format_procenta(x = vec_pst_mince, digits = 0)
   )
 
 data_pruhy_napadeni <-
   tibble::tibble(
-    dbh_cm = rep(vec_dbh_predikce, times = 2),
-    hodnota = rep(c(0, 1), each = length(vec_dbh_predikce)),
+    dbh_cm = rep(x = vec_dbh_predikce, times = 2),
+    hodnota = rep(x = c(0, 1), each = length(x = vec_dbh_predikce)),
     pst = c(1 - vec_pst_mince, vec_pst_mince),
-    barva = rep(vec_barvy_dbh, times = 2)
+    barva = rep(x = vec_barvy_dbh, times = 2)
   ) |>
   dplyr::mutate(
     konec_pruhu = .data$dbh_cm + delka_pruhu_cm * .data$pst,
-    popisek = format_procenta(.data$pst, 0)
+    popisek = format_procenta(x = .data$pst, digits = 0)
   )
 
 # Shared frame of both states: stems, S-curve, the three teaching diameters
@@ -1564,7 +1564,12 @@ graf_rozdeleni_napadeni <-
     #   does not push it next to the following stem
     mapping = ggplot2::aes(
       x = .data$dbh_cm + 0.4,
-      y = .data$hodnota + dplyr::if_else(.data$hodnota == 0, -0.13, 0.13),
+      y = .data$hodnota +
+        dplyr::if_else(
+          condition = .data$hodnota == 0,
+          true = -0.13,
+          false = 0.13
+        ),
       label = .data$popisek
     ),
     hjust = 0,
@@ -1597,16 +1602,16 @@ ggplot2::ggsave(
 ```{r}
 #| label: zobrazit-mince-na-krivce
 #| echo: false
-#| fig-alt: !expr 'paste0("Šedé body kmenů ve dvou řadách u nuly a u jedničky, fialová esovitá křivka a na ní u průměrů ", paste(vec_dbh_predikce, collapse = ", "), " cm tři fialové body s pravděpodobností napadení podle modelu: ", paste(format_procenta(vec_pst_mince, 0), collapse = ", "), ".")'
-include_local_figure("ochmet_mince_krivka.png")
+#| fig-alt: !expr 'paste0("Šedé body kmenů ve dvou řadách u nuly a u jedničky, fialová esovitá křivka a na ní u průměrů ", paste(vec_dbh_predikce, collapse = ", "), " cm tři fialové body s pravděpodobností napadení podle modelu: ", paste(format_procenta(x = vec_pst_mince, digits = 0), collapse = ", "), ".")'
+include_local_figure(data_source = "ochmet_mince_krivka.png")
 ```
 
 ::: {.fragment fragment-index=1}
 ```{r}
 #| label: zobrazit-rozdeleni-napadeni
 #| echo: false
-#| fig-alt: !expr 'paste0("Stejný graf; u průměrů ", paste(vec_dbh_predikce, collapse = ", "), " cm přibyly dva fialové pruhy s procenty: pruh u jedničky je pravděpodobnost napadení podle modelu (", paste(format_procenta(vec_pst_mince, 0), collapse = ", "), "), pruh u nuly zbytek do 100 %.")'
-include_local_figure("ochmet_mince.png")
+#| fig-alt: !expr 'paste0("Stejný graf; u průměrů ", paste(vec_dbh_predikce, collapse = ", "), " cm přibyly dva fialové pruhy s procenty: pruh u jedničky je pravděpodobnost napadení podle modelu (", paste(format_procenta(x = vec_pst_mince, digits = 0), collapse = ", "), "), pruh u nuly zbytek do 100 %.")'
+include_local_figure(data_source = "ochmet_mince.png")
 ```
 :::
 :::
@@ -1727,11 +1732,11 @@ save_local_gif(
 
 # Static final state for the PDF and the last click: the last frame of the
 #   animation, with all draws shown
-stopifnot(dplyr::last(vec_pocet_zobrazenych) == pocet_hodu)
+stopifnot(dplyr::last(x = vec_pocet_zobrazenych) == pocet_hodu)
 
 invisible(
   file.copy(
-    from = dplyr::last(vec_snimky_a2),
+    from = dplyr::last(x = vec_snimky_a2),
     to = here::here(path_materials, "ochmet_mince_simulace.png"),
     overwrite = TRUE
   )
@@ -1745,15 +1750,15 @@ invisible(
 #| label: zobrazit-animaci-mince
 #| echo: false
 #| fig-alt: !expr 'paste0("Animace, simulace z modelu: pro kmeny o průměru ", paste(vec_dbh_predikce, collapse = ", "), " cm přibývají světlé prázdné kroužky hodů v řadách 0 a 1, až ", pocet_hodu, " na kmen. Kosočtverec podílu jedniček se ustálí blízko krátké čárky pravděpodobnosti podle modelu.")'
-include_local_figure("ochmet_mince_animace.gif")
+include_local_figure(data_source = "ochmet_mince_animace.gif")
 ```
 
 ::: {.fragment fragment-index=1}
 ```{r}
 #| label: zobrazit-simulaci-mince
 #| echo: false
-#| fig-alt: !expr 'paste0("Simulace z modelu po všech ", pocet_hodu, " hodech pro každý kmen: světlé kroužky hodů v řadách 0 a 1; podíl jedniček ", paste(format_procenta(vec_podil_simulace, 0), collapse = ", "), " leží blízko pravděpodobností podle modelu ", paste(format_procenta(vec_pst_mince, 0), collapse = ", "), ".")'
-include_local_figure("ochmet_mince_simulace.png")
+#| fig-alt: !expr 'paste0("Simulace z modelu po všech ", pocet_hodu, " hodech pro každý kmen: světlé kroužky hodů v řadách 0 a 1; podíl jedniček ", paste(format_procenta(x = vec_podil_simulace, digits = 0), collapse = ", "), " leží blízko pravděpodobností podle modelu ", paste(format_procenta(x = vec_pst_mince, digits = 0), collapse = ", "), ".")'
+include_local_figure(data_source = "ochmet_mince_simulace.png")
 ```
 :::
 :::
@@ -1922,7 +1927,7 @@ lp_ukazka <-
 #   to the three decimals shown
 stopifnot(
   round(lp_ukazka, 3) ==
-    round(intercept_napaden + sklon_napaden * dbh_ukazka, 3)
+    round(x = intercept_napaden + sklon_napaden * dbh_ukazka, digits = 3)
 )
 
 graf_cesta_prediktor <-
@@ -1951,9 +1956,9 @@ graf_krivka_pravdepodobnost <-
   plot_model_path(
     data_curve = data_dve_skaly,
     data_points = tibble::tibble(
-      dbh_cm = numeric(0),
-      pravdepodobnost = numeric(0),
-      popisek = character(0)
+      dbh_cm = numeric(length = 0),
+      pravdepodobnost = numeric(length = 0),
+      popisek = character(length = 0)
     ),
     col_y = "pravdepodobnost",
     x_start = min(data_ochmet$dbh_cm),
@@ -1965,7 +1970,7 @@ graf_krivka_pravdepodobnost <-
     col_text = barva_reference
   ) +
   theme_l11 +
-  ggplot2::scale_y_continuous(labels = function(x) format_cz(x, 1))
+  ggplot2::scale_y_continuous(labels = function(x) format_cz(x = x, digits = 1))
 ```
 
 ```{r}
@@ -1973,7 +1978,7 @@ graf_krivka_pravdepodobnost <-
 #| echo: false
 #| fig-height: 2.8
 #| out-width: "75%"
-#| fig-alt: !expr 'paste0("Dva grafy vedle sebe. Vlevo fialová přímka lineárního prediktoru; od průměru ", dbh_ukazka, " cm vede oranžová čárkovaná čára nahoru k přímce a vodorovně k ose s hodnotou ", format_cz_text(lp_ukazka, 3), ". Vpravo esovitá křivka pravděpodobnosti zatím bez cesty.")'
+#| fig-alt: !expr 'paste0("Dva grafy vedle sebe. Vlevo fialová přímka lineárního prediktoru; od průměru ", dbh_ukazka, " cm vede oranžová čárkovaná čára nahoru k přímce a vodorovně k ose s hodnotou ", format_cz_text(x = lp_ukazka, digits = 3), ". Vpravo esovitá křivka pravděpodobnosti zatím bez cesty.")'
 cowplot::plot_grid(
   graf_cesta_prediktor,
   graf_krivka_pravdepodobnost,
@@ -2016,7 +2021,7 @@ Krok 1 graficky: od průměru `r dbh_ukazka` cm nahoru k přímce a vodorovně k
 #| warning: false
 #| message: false
 exp_lp_ukazka <-
-  exp(lp_ukazka)
+  exp(x = lp_ukazka)
 pst_ukazka <- exp_lp_ukazka / (1 + exp_lp_ukazka)
 
 # The hand calculation reproduces the model probability to three decimals
@@ -2027,7 +2032,8 @@ pst_ukazka_model <-
     type = "response"
   )
 stopifnot(
-  round(pst_ukazka, 3) == round(unname(pst_ukazka_model), 3)
+  round(x = pst_ukazka, digits = 3) ==
+    round(x = unname(obj = pst_ukazka_model), digits = 3)
 )
 
 graf_cesta_pravdepodobnost <-
@@ -2056,7 +2062,7 @@ graf_cesta_pravdepodobnost <-
 #| echo: false
 #| fig-height: 2.8
 #| out-width: "75%"
-#| fig-alt: !expr 'paste0("Dva grafy vedle sebe. Vlevo fialová přímka lineárního prediktoru s oranžovou cestou od průměru ", dbh_ukazka, " cm k hodnotě ", format_cz_text(lp_ukazka, 3), ". Vpravo esovitá křivka se stejnou cestou k pravděpodobnosti ", format_cz(pst_ukazka, 3), ".")'
+#| fig-alt: !expr 'paste0("Dva grafy vedle sebe. Vlevo fialová přímka lineárního prediktoru s oranžovou cestou od průměru ", dbh_ukazka, " cm k hodnotě ", format_cz_text(x = lp_ukazka, digits = 3), ". Vpravo esovitá křivka se stejnou cestou k pravděpodobnosti ", format_cz(x = pst_ukazka, digits = 3), ".")'
 cowplot::plot_grid(
   graf_cesta_prediktor,
   graf_cesta_pravdepodobnost,
@@ -2100,7 +2106,7 @@ Krok 2 po jednotlivých operacích: exp, přičíst jedničku, vydělit. Grafick
 #| echo: false
 #| fig-height: 2.8
 #| out-width: "75%"
-#| fig-alt: !expr 'paste0("Stejné dva grafy jako na minulém snímku: oranžová cesta od průměru ", dbh_ukazka, " cm k lineárnímu prediktoru ", format_cz_text(lp_ukazka, 3), " a k pravděpodobnosti ", format_cz(pst_ukazka, 3), ".")'
+#| fig-alt: !expr 'paste0("Stejné dva grafy jako na minulém snímku: oranžová cesta od průměru ", dbh_ukazka, " cm k lineárnímu prediktoru ", format_cz_text(x = lp_ukazka, digits = 3), " a k pravděpodobnosti ", format_cz(x = pst_ukazka, digits = 3), ".")'
 cowplot::plot_grid(
   graf_cesta_prediktor,
   graf_cesta_pravdepodobnost,
@@ -2153,9 +2159,10 @@ pst_cviceni_model <-
     type = "response"
   )
 stopifnot(
-  round(lp_cviceni, 3) ==
-    round(intercept_napaden + sklon_napaden * dbh_cviceni, 3),
-  round(pst_cviceni, 3) == round(unname(pst_cviceni_model), 3)
+  round(x = lp_cviceni, digits = 3) ==
+    round(x = intercept_napaden + sklon_napaden * dbh_cviceni, digits = 3),
+  round(x = pst_cviceni, digits = 3) ==
+    round(x = unname(obj = pst_cviceni_model), digits = 3)
 )
 ```
 
@@ -2232,7 +2239,9 @@ predict(
 # The visible code uses the teaching diameters; the text says that all
 #   three values on the scale of the linear predictor are negative
 stopifnot(
-  isTRUE(all.equal(data_nove_kmeny$dbh_cm, vec_dbh_predikce)),
+  isTRUE(
+    x = all.equal(target = data_nove_kmeny$dbh_cm, current = vec_dbh_predikce)
+  ),
   all(predict(object = mod_napaden, newdata = data_nove_kmeny) < 0)
 )
 ```
@@ -2770,6 +2779,17 @@ vec_tridy_ukazka <-
 
 vec_mu_ukazka <- data_tridy_dbh$prumer_pocet[vec_tridy_ukazka]
 
+# The speaker note says: the class of the thickest teaching diameter holds
+#   mostly thinner stems, so its class mean stands for a thinner stem
+popis_trida_tlusta <-
+  data_tridy_dbh$popis[vec_tridy_ukazka[3]]
+dbh_stred_tlusta <-
+  data_tridy_dbh$dbh_stred[vec_tridy_ukazka[3]]
+
+stopifnot(
+  round(x = dbh_stred_tlusta) < vec_dbh_predikce[3]
+)
+
 # The alt text says: the class means rise up to the second-thickest class
 #   and drop a little in the thickest one
 prumer_pocet_max <-
@@ -2778,7 +2798,7 @@ prumer_pocet_posledni <-
   dplyr::last(x = data_tridy_dbh$prumer_pocet)
 
 stopifnot(
-  which.max(x = data_tridy_dbh$prumer_pocet) == nrow(data_tridy_dbh) - 1
+  which.max(x = data_tridy_dbh$prumer_pocet) == nrow(x = data_tridy_dbh) - 1
 )
 
 data_prumery_trid <-
@@ -2786,8 +2806,8 @@ data_prumery_trid <-
   dplyr::mutate(
     ukazka = dplyr::row_number() %in% vec_tridy_ukazka,
     popis_osa = factor(
-      x = sub(" cm$", "", .data$popis),
-      levels = sub(" cm$", "", .data$popis)
+      x = sub(pattern = " cm$", replacement = "", x = .data$popis),
+      levels = sub(pattern = " cm$", replacement = "", x = .data$popis)
     )
   )
 
@@ -2802,7 +2822,9 @@ graf_prumery_trid <-
   ) +
   ggplot2::geom_col(width = 0.65) +
   ggplot2::geom_text(
-    mapping = ggplot2::aes(label = format_cz(.data$prumer_pocet, 2)),
+    mapping = ggplot2::aes(
+      label = format_cz(x = .data$prumer_pocet, digits = 2)
+    ),
     vjust = -0.4,
     size = 5.5,
     colour = barva_reference
@@ -2813,7 +2835,7 @@ graf_prumery_trid <-
   ) +
   ggplot2::scale_y_continuous(
     expand = ggplot2::expansion(mult = c(0, 0.12)),
-    labels = function(x) format_cz(x, 1)
+    labels = function(x) format_cz(x = x, digits = 1)
   ) +
   ggplot2::labs(
     x = "Průměr kmene (cm)",
@@ -2830,7 +2852,7 @@ graf_prumery_trid <-
 #| echo: false
 #| fig-width: 6
 #| fig-height: 5
-#| fig-alt: !expr 'paste0("Sloupce průměrného počtu keřů ochmetu na kmen v šesti třídách průměru kmene; s tloušťkou rostou téměř od nuly až k ", format_cz(prumer_pocet_max, 2), " a v nejtlustší třídě mírně klesnou na ", format_cz(prumer_pocet_posledni, 2), ". Oranžově jsou třídy s kmeny o průměru ", paste(vec_dbh_predikce, collapse = ", "), " cm: ", paste(format_cz(vec_mu_ukazka, 2), collapse = ", "), " keře na kmen.")'
+#| fig-alt: !expr 'paste0("Sloupce průměrného počtu keřů ochmetu na kmen v šesti třídách průměru kmene; s tloušťkou rostou téměř od nuly až k ", format_cz(x = prumer_pocet_max, digits = 2), " a v nejtlustší třídě mírně klesnou na ", format_cz(x = prumer_pocet_posledni, digits = 2), ". Oranžově jsou třídy s kmeny o průměru ", paste(vec_dbh_predikce, collapse = ", "), " cm: ", paste(format_cz(x = vec_mu_ukazka, digits = 2), collapse = ", "), " keře na kmen.")'
 graf_prumery_trid
 ```
 :::
@@ -2852,7 +2874,7 @@ U napadení hrála stejnou roli [pravděpodobnost napadení]{.text-hgl-indigo_ve
 :::
 
 ::: {.notes}
-Most mezi tabulkou a Poissonovým rozdělením. Nejdřív slovy (průměr počtu na kmenech dané tloušťky), pak hodnoty, nakonec symbol. Očekávaný počet nemusí být celé číslo: žádný kmen nenese `r format_cz(vec_mu_ukazka[2], 1)` keře, ale sto takových kmenů nese dohromady asi `r format_cz(100 * vec_mu_ukazka[2], 0)` keřů. Zatím ho bereme z průměru třídy; později ho pro každý průměr kmene zvlášť dá Poissonův model. Průměry tříd se od jeho hodnot trochu liší, protože záleží i na tom, které kmeny do třídy náhodou padly.
+Most mezi tabulkou a Poissonovým rozdělením. Nejdřív slovy (průměr počtu na kmenech dané tloušťky), pak hodnoty, nakonec symbol. Očekávaný počet nemusí být celé číslo: žádný kmen nenese `r format_cz(vec_mu_ukazka[2], 1)` keře, ale sto takových kmenů nese dohromady asi `r format_cz(100 * vec_mu_ukazka[2], 0)` keřů. Zatím ho bereme z průměru třídy; později ho pro každý průměr kmene zvlášť dá Poissonův model. Průměry tříd se od jeho hodnot liší ze dvou důvodů. Průměr třídy patří jejímu typickému kmeni: kmeny ve třídě `r popis_trida_tlusta` měří průměrně asi `r format_cz(dbh_stred_tlusta, 0)` cm, proto je průměr této třídy nižší, než model dá pro `r vec_dbh_predikce[3]` cm. A záleží i na tom, které kmeny do třídy náhodou padly.
 :::
 
 ## Jak se rozptylují počty kolem očekávaného počtu?
@@ -2987,8 +3009,12 @@ ggplot2::ggplot(
     colour = barva_reference
   ) +
   ggplot2::geom_point(colour = barva_data, alpha = 0.4, size = 1.6) +
-  ggplot2::scale_x_continuous(labels = function(x) format_cz_text(x, 1)) +
-  ggplot2::scale_y_continuous(labels = function(x) format_cz_text(x, 0)) +
+  ggplot2::scale_x_continuous(
+    labels = function(x) format_cz_text(x = x, digits = 1)
+  ) +
+  ggplot2::scale_y_continuous(
+    labels = function(x) format_cz_text(x = x, digits = 0)
+  ) +
   ggplot2::labs(x = "Odhadnutý počet ochmetů", y = "Residuum") +
   theme_l11
 ```
@@ -3075,15 +3101,15 @@ vec_odhad_odmocnina <-
 pocet_zapornych_odmocnina <-
   sum(vec_odhad_odmocnina < 0)
 dbh_odmocnina_nula <-
-  -coef(mod_pocet_odmocnina)[["(Intercept)"]] /
-  coef(mod_pocet_odmocnina)[["dbh_cm"]]
+  -coef(object = mod_pocet_odmocnina)[["(Intercept)"]] /
+  coef(object = mod_pocet_odmocnina)[["dbh_cm"]]
 dbh_odmocnina_nula_cele <-
-  floor(dbh_odmocnina_nula)
+  floor(x = dbh_odmocnina_nula)
 
 # The text says: the line rises with diameter and drops below zero exactly
 #   for the stems up to the whole centimetre below the crossing
 stopifnot(
-  coef(mod_pocet_odmocnina)[["dbh_cm"]] > 0,
+  coef(object = mod_pocet_odmocnina)[["dbh_cm"]] > 0,
   pocet_zapornych_odmocnina > 0,
   pocet_zapornych_odmocnina ==
     sum(data_ochmet$dbh_cm <= dbh_odmocnina_nula_cele)
@@ -3113,7 +3139,7 @@ graf_primka_odmocnina <-
     data = data_ochmet_tridy,
     mapping = ggplot2::aes(
       x = .data$dbh_jit,
-      y = sqrt(.data$pocet_ochmetu) +
+      y = sqrt(x = .data$pocet_ochmetu) +
         (.data$pocet_jit - .data$pocet_ochmetu)
     ),
     colour = barva_data,
@@ -3126,7 +3152,9 @@ graf_primka_odmocnina <-
     colour = barva_reference,
     linewidth = 1.3
   ) +
-  ggplot2::scale_y_continuous(labels = function(x) format_cz_text(x, 1)) +
+  ggplot2::scale_y_continuous(
+    labels = function(x) format_cz_text(x = x, digits = 1)
+  ) +
   ggplot2::labs(
     x = "Průměr kmene (cm)",
     y = "sqrt(počet)"
@@ -3135,12 +3163,16 @@ graf_primka_odmocnina <-
 
 graf_histogram_residui_odmocnina <-
   ggplot2::ggplot(
-    data = tibble::tibble(residuum = residuals(mod_pocet_odmocnina)),
+    data = tibble::tibble(residuum = residuals(object = mod_pocet_odmocnina)),
     mapping = ggplot2::aes(x = .data$residuum)
   ) +
   ggplot2::geom_histogram(bins = 40, fill = barva_data, colour = "white") +
-  ggplot2::scale_x_continuous(labels = function(x) format_cz_text(x, 1)) +
-  ggplot2::scale_y_continuous(labels = function(x) format_cz(x, 0)) +
+  ggplot2::scale_x_continuous(
+    labels = function(x) format_cz_text(x = x, digits = 1)
+  ) +
+  ggplot2::scale_y_continuous(
+    labels = function(x) format_cz(x = x, digits = 0)
+  ) +
   ggplot2::labs(x = "Residuum", y = "Počet kmenů") +
   theme_l11
 ```
@@ -3487,7 +3519,7 @@ ggplot2::ggplot(
   )
 ```
 
-[`r format_cz(nasobek_cm, 3)`^`r prirustek_cm`^ = exp(`r prirustek_cm` × `r format_cz(sklon_pocet, 3)`) = [`r format_cz(nasobek_prirustek, 2)`]{.text-hgl-indigo_velvet}: násobky za každý centimetr se [násobí]{.text-hgl-indigo_velvet}, nesčítají.]{.text-size-smaller}
+[`r format_cz(nasobek_cm, 3)`^`r prirustek_cm`^ = exp(`r prirustek_cm` × `r format_cz(sklon_pocet, 3)`) ≈ [`r format_cz(nasobek_prirustek, 2)`]{.text-hgl-indigo_velvet}: násobky za každý centimetr se [násobí]{.text-hgl-indigo_velvet}, nesčítají.]{.text-size-smaller}
 :::
 
 ::: {.notes}
@@ -3513,6 +3545,12 @@ vec_mu_predikce <-
   unname(predikce_pocet$fit)
 vec_mu_dolni <- vec_mu_predikce - 1.96 * unname(predikce_pocet$se.fit)
 vec_mu_horni <- vec_mu_predikce + 1.96 * unname(predikce_pocet$se.fit)
+
+# Check for the speaker note on the class means: the mean of the class with
+#   the thickest teaching diameter lies below the model's value there
+stopifnot(
+  vec_mu_ukazka[3] < vec_mu_predikce[3]
+)
 
 predikce_pocet_rada <-
   predict(
@@ -3621,7 +3659,7 @@ ggplot2::ggplot() +
 
 [Malá čísla čteme snáz [na sto kmenů]{.text-hgl-indigo_velvet}.]{.text-size-smaller}
 
-[Model dává μ po hladké křivce; [průměry tříd]{.text-hgl-orange} kolem ní náhodně kolísají.]{.text-size-smaller}
+[Model dává μ po hladké křivce; [průměry tříd]{.text-hgl-orange} platí pro typický kmen třídy a kolem křivky kolísají.]{.text-size-smaller}
 :::
 :::
 :::
@@ -3721,9 +3759,9 @@ podil_tluste_ocekavany <-
   dplyr::last(data_porovnani_napadeni$podil_ocekavany)
 
 # The fragment says: one middle class lies above the expected share and
-#   every other class slightly below it (same signs for counts and shares,
-#   because the classes are compared with their own sizes); on the share
-#   scale the thickest class shows the largest gap
+#   every other class below it, mostly slightly (same signs for counts and
+#   shares, because the classes are compared with their own sizes); on the
+#   share scale the thickest class shows the largest gap
 stopifnot(
   vec_rozdil_napadeni[i_rozdil_max] > 0,
   i_rozdil_max > 1,
@@ -3767,7 +3805,7 @@ graf_kotva_zaklad +
 :::
 
 ::: {.fragment .text-size-smaller}
-Třída `r popis_rozdil_max` leží [nad]{.text-hgl-orange} podílem, který čeká model, ostatní třídy mírně pod ním. Nejvíc se liší [nejtlustší třída]{.text-hgl-orange} (`r format_cz(podil_tluste_pozorovany, 2)` proti `r format_cz(podil_tluste_ocekavany, 2)`), ta má ale jen `r pocet_tluste` kmenů.
+Třída `r popis_rozdil_max` leží [nad]{.text-hgl-orange} podílem, který čeká model, ostatní třídy pod ním, většinou jen mírně. Nejvíc se liší [nejtlustší třída]{.text-hgl-orange} (`r format_cz(podil_tluste_pozorovany, 2)` proti `r format_cz(podil_tluste_ocekavany, 2)`), ta má ale jen `r pocet_tluste` kmenů.
 :::
 
 ::: {.fragment .takeaway-strip .text-size-smaller}
@@ -3825,8 +3863,8 @@ data_popisky_shody <-
 #   slide for the shares)
 stopifnot(
   sum(data_shoda_napadeni$podil_ocekavany < mez_popisku_shody) == 2,
-  which.max(abs(vec_rozdil_podilu)) == nrow(data_shoda_napadeni),
-  dplyr::last(vec_rozdil_podilu) < 0
+  which.max(x = abs(x = vec_rozdil_podilu)) == nrow(x = data_shoda_napadeni),
+  dplyr::last(x = vec_rozdil_podilu) < 0
 )
 
 graf_shoda_napadeni <-
@@ -3878,8 +3916,12 @@ graf_shoda_napadeni <-
     lineheight = 0.9,
     colour = barva_reference
   ) +
-  ggplot2::scale_x_continuous(labels = function(x) format_cz(x, 1)) +
-  ggplot2::scale_y_continuous(labels = function(x) format_cz(x, 1)) +
+  ggplot2::scale_x_continuous(
+    labels = function(x) format_cz(x = x, digits = 1)
+  ) +
+  ggplot2::scale_y_continuous(
+    labels = function(x) format_cz(x = x, digits = 1)
+  ) +
   ggplot2::coord_equal(
     xlim = c(0, mez_shody),
     ylim = c(0, mez_shody)
@@ -3922,7 +3964,7 @@ Body leží blízko čáry, kromě [nejtlustší třídy]{.text-hgl-orange}: ta 
 :::
 
 ::: {.notes}
-Stejná čísla jako na minulém snímku, jen jinak nakreslená: každá třída je jeden oranžový bod, vodorovně podíl, který čeká model, svisle pozorovaný podíl. Na čáře shody by ležely body, kdyby model seděl přesně. Dvě nejtenčí třídy leží u nuly, tam model i data čekají skoro jen nenapadené kmeny. Odchylka nejtlustší třídy je na malém vzorku čekatelná.
+Stejná čísla jako na minulém snímku, jen jinak nakreslená: každá třída je jeden oranžový bod, vodorovně podíl, který čeká model, svisle pozorovaný podíl. Na čáře shody by ležely body, kdyby model seděl přesně. Dvě nejtenčí třídy leží u nuly, tam model i data čekají skoro jen nenapadené kmeny. Odchylka nejtlustší třídy je při tak malém počtu kmenů čekatelná.
 :::
 
 ## S jakou pravděpodobností ponese kmen 0, 1, 2 nebo víc keřů?
@@ -3961,19 +4003,19 @@ graf_pst_ukazka_pocet <-
   ) +
   ggplot2::geom_col(fill = barva_model, alpha = 0.8, width = 0.6) +
   ggplot2::geom_text(
-    mapping = ggplot2::aes(label = format_cz(.data$pst, 2)),
+    mapping = ggplot2::aes(label = format_cz(x = .data$pst, digits = 2)),
     vjust = -0.4,
     size = 6,
     colour = barva_reference
   ) +
   ggplot2::scale_y_continuous(
     limits = c(0, 1),
-    labels = function(x) format_cz(x, 1)
+    labels = function(x) format_cz(x = x, digits = 1)
   ) +
   ggplot2::labs(
     title = paste0(
       "Kmen o průměru ", dbh_ukazka_pocet, " cm: μ = ",
-      format_cz(mu_ukazka_pocet, 2)
+      format_cz(x = mu_ukazka_pocet, digits = 2)
     ),
     x = "Počet keřů ochmetu na kmeni",
     y = "Pravděpodobnost"
@@ -3988,7 +4030,7 @@ graf_pst_ukazka_pocet <-
 #| echo: false
 #| fig-width: 5.4
 #| fig-height: 4.8
-#| fig-alt: !expr 'paste0("Čtyři fialové sloupce Poissonova rozdělení pro kmen o průměru ", dbh_ukazka_pocet, " cm s očekávaným počtem ", format_cz(mu_ukazka_pocet, 2), ": 0 keřů ", format_cz(vec_pst_ukazka_pocet[1], 2), ", 1 keř ", format_cz(vec_pst_ukazka_pocet[2], 2), ", 2 keře ", format_cz(vec_pst_ukazka_pocet[3], 2), ", 3 a víc ", format_cz(vec_pst_ukazka_pocet[4], 2), ".")'
+#| fig-alt: !expr 'paste0("Čtyři fialové sloupce Poissonova rozdělení pro kmen o průměru ", dbh_ukazka_pocet, " cm s očekávaným počtem ", format_cz(x = mu_ukazka_pocet, digits = 2), ": 0 keřů ", format_cz(x = vec_pst_ukazka_pocet[1], digits = 2), ", 1 keř ", format_cz(x = vec_pst_ukazka_pocet[2], digits = 2), ", 2 keře ", format_cz(x = vec_pst_ukazka_pocet[3], digits = 2), ", 3 a víc ", format_cz(x = vec_pst_ukazka_pocet[4], digits = 2), ".")'
 graf_pst_ukazka_pocet
 ```
 :::
@@ -4044,11 +4086,11 @@ vec_zdroje_poctu <-
 data_porovnani_poctu <-
   tibble::tibble(
     kategorie = factor(
-      x = rep(vec_kategorie_poctu, times = 2),
+      x = rep(x = vec_kategorie_poctu, times = 2),
       levels = vec_kategorie_poctu
     ),
     zdroj = factor(
-      x = rep(vec_zdroje_poctu, each = length(vec_kategorie_poctu)),
+      x = rep(x = vec_zdroje_poctu, each = length(x = vec_kategorie_poctu)),
       levels = vec_zdroje_poctu
     ),
     pocet = c(
@@ -4064,7 +4106,7 @@ stopifnot(
   pocet_bez_ochmetu > ocek_0,
   poz_1 < ocek_1,
   poz_3 > ocek_3,
-  abs(poz_2 - ocek_2) < 1
+  abs(x = poz_2 - ocek_2) < 1
 )
 
 # Two panels with their own y-axis, because the stems without mistletoe
@@ -4076,7 +4118,7 @@ list_vrstvy_poctu <-
       width = 0.75
     ),
     ggplot2::geom_text(
-      mapping = ggplot2::aes(label = format_cz(.data$pocet, 0)),
+      mapping = ggplot2::aes(label = format_cz(x = .data$pocet, digits = 0)),
       position = ggplot2::position_dodge(width = 0.8),
       vjust = -0.4,
       size = 5,
@@ -4088,7 +4130,7 @@ list_vrstvy_poctu <-
     ),
     ggplot2::scale_y_continuous(
       expand = ggplot2::expansion(mult = c(0, 0.15)),
-      labels = function(x) format_cz(x, 0)
+      labels = function(x) format_cz(x = x, digits = 0)
     ),
     ggplot2::labs(
       x = "Počet keřů na kmeni",
@@ -4174,12 +4216,12 @@ Kde model čeká [víc kmenů]{.text-hgl-orange}, než jich opravdu je?
 #| label: zobrazit-porovnani-poctu
 #| echo: false
 #| out-width: "100%"
-#| fig-alt: !expr 'paste0("Dvojice sloupců, šedý pozorovaný a fialový očekávaný počet kmenů. Vlevo kmeny bez ochmetu: ", format_cz(pocet_bez_ochmetu, 0), " pozorováno, ", format_cz(ocek_0, 0), " čeká model. Vpravo kmeny s ochmetem: s jedním keřem ", poz_1, " pozorováno, ", format_cz(ocek_1, 0), " čeká model; se dvěma ", poz_2, " a ", format_cz(ocek_2, 0), "; se třemi a více ", poz_3, " a ", format_cz(ocek_3, 0), ".")'
-include_local_figure("ochmet_porovnani_poctu.png")
+#| fig-alt: !expr 'paste0("Dvojice sloupců, šedý pozorovaný a fialový očekávaný počet kmenů. Vlevo kmeny bez ochmetu: ", format_cz(x = pocet_bez_ochmetu, digits = 0), " pozorováno, ", format_cz(x = ocek_0, digits = 0), " čeká model. Vpravo kmeny s ochmetem: s jedním keřem ", poz_1, " pozorováno, ", format_cz(x = ocek_1, digits = 0), " čeká model; se dvěma ", poz_2, " a ", format_cz(x = ocek_2, digits = 0), "; se třemi a více ", poz_3, " a ", format_cz(x = ocek_3, digits = 0), ".")'
+include_local_figure(data_source = "ochmet_porovnani_poctu.png")
 ```
 :::
 ::: {.column width="40%" .text-size-smaller}
-Kmenů s jedním keřem je jen [`r poz_1`]{.text-hgl-orange}, model jich čeká `r format_cz(ocek_1, 0)`. Naopak se třemi a více keři je jich [`r poz_3`]{.text-hgl-orange}, model čeká jen `r format_cz(ocek_3, 0)`.
+Kmenů s jedním keřem je jen [`r poz_1`]{.text-hgl-graphite}, model jich čeká [`r format_cz(ocek_1, 0)`]{.text-hgl-indigo_velvet}. Naopak se třemi a více keři je jich [`r poz_3`]{.text-hgl-graphite}, model čeká jen [`r format_cz(ocek_3, 0)`]{.text-hgl-indigo_velvet}.
 
 Ochmet buď neroste vůbec, nebo [ve shlucích]{.text-hgl-orange}: počty se rozptylují víc, než Poissonův model připouští.
 :::
@@ -4716,10 +4758,28 @@ vec_aic_pocet <-
 vec_delta_aic_pocet <- vec_aic_pocet - min(vec_aic_pocet)
 delta_aditivni_pocet <- vec_delta_aic_pocet[["průměr + vzdálenost"]]
 
+# The speaker note says: overdispersion pushes AIC towards complex models,
+#   but the interaction stays clear when its z value is divided by the
+#   square root of the dispersion ratio, as in the skripta
+z_interakce_pocet <-
+  coef(object = summary(object = mod_pocet_interakce))[
+    "dbh_cm:log(vzdalenost_napadeny_m)",
+    "z value"
+  ]
+disperze_interakce_pocet <-
+  sum(residuals(object = mod_pocet_interakce, type = "pearson")^2) /
+    df.residual(object = mod_pocet_interakce)
+z_interakce_opraveny <-
+  z_interakce_pocet / sqrt(x = disperze_interakce_pocet)
 
-
-# The text says that the interaction model has the lowest AIC
-stopifnot(names(which.min(vec_aic_pocet)) == "průměr × vzdálenost")
+# Checks for the text and the speaker note: the interaction model has the
+#   lowest AIC, the counts are overdispersed, and the corrected z value of
+#   the interaction stays above 2
+stopifnot(
+  names(x = which.min(x = vec_aic_pocet)) == "průměr × vzdálenost",
+  disperze_interakce_pocet > 1,
+  abs(x = z_interakce_opraveny) > 2
+)
 ```
 
 ::: columns
@@ -4761,7 +4821,7 @@ AIC porovnává modely [jen pro stejnou odezvu]{.text-hgl-orange}: AIC napadení
 ::::
 
 ::: {.notes}
-Tier 2 – přeskočit při zpoždění. Hlasování rukou. Vliv jednoho kmene interakci nevysvětlí (ve skriptech). Různé odezvy nelze porovnat AIC, stejně jako počet druhů a jeho logaritmus v minulé lekci.
+Tier 2 – přeskočit při zpoždění. Hlasování rukou. Vliv jednoho kmene interakci nevysvětlí (ve skriptech). Shlukování počtů (nadměrný rozptyl) posouvá AIC ke složitějším modelům; interakce ale obstojí i po opravě, její z value klesne z `r format_cz(z_interakce_pocet, 1)` na `r format_cz(z_interakce_opraveny, 1)` (postup ve skriptech). Různé odezvy nelze porovnat AIC, stejně jako počet druhů a jeho logaritmus v minulé lekci.
 :::
 
 ## Klesá počet ochmetů se vzdáleností u tenkých i tlustých kmenů stejně?

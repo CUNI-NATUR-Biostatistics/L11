@@ -1643,7 +1643,7 @@ predict(
 #| echo: false
 #| message: false
 #| warning: false
-# Guard for the text: the visible code uses the teaching diameters, all three
+# Check for the text: the visible code uses the teaching diameters, all three
 #   values on the linear-predictor scale are negative and the middle one is
 #   the hand-calculated value from the previous section
 vec_lp_bez_type <-
@@ -1652,10 +1652,17 @@ vec_lp_bez_type <-
     newdata = data.frame(dbh_cm = vec_dbh_predikce)
   )
 stopifnot(
-  isTRUE(all.equal(data_nove_kmeny$dbh_cm, vec_dbh_predikce)),
+  isTRUE(
+    x = all.equal(target = data_nove_kmeny$dbh_cm, current = vec_dbh_predikce)
+  ),
   all(vec_lp_bez_type < 0),
   dbh_ukazka == vec_dbh_predikce[2],
-  isTRUE(all.equal(unname(vec_lp_bez_type[2]), lp_ukazka))
+  isTRUE(
+    x = all.equal(
+      target = unname(obj = vec_lp_bez_type[2]),
+      current = lp_ukazka
+    )
+  )
 )
 ```
 
@@ -2138,11 +2145,14 @@ vec_tridy_ukazka <-
     )
   )
 popis_trida_ukazka <-
-  dplyr::pull(data_tridy_dbh, .data$popis)[vec_tridy_ukazka[2]]
+  dplyr::pull(.data = data_tridy_dbh, var = .data$popis)[vec_tridy_ukazka[2]]
 prumer_trida_ukazka <-
-  dplyr::pull(data_tridy_dbh, .data$prumer_pocet)[vec_tridy_ukazka[2]]
+  dplyr::pull(
+    .data = data_tridy_dbh,
+    var = .data$prumer_pocet
+  )[vec_tridy_ukazka[2]]
 
-# Guard for the text: the class mean is not a whole number
+# Check for the text: the class mean is not a whole number
 stopifnot(prumer_trida_ukazka %% 1 != 0)
 ```
 
@@ -2455,17 +2465,17 @@ pocet_zapornych_odmocnina <-
   sum(vec_odhad_odmocnina < 0)
 dbh_odmocnina_nula_cele <-
   floor(
-    -purrr::chuck(coef(mod_pocet_odmocnina), "(Intercept)") /
-      purrr::chuck(coef(mod_pocet_odmocnina), "dbh_cm")
+    -purrr::chuck(.x = coef(object = mod_pocet_odmocnina), "(Intercept)") /
+      purrr::chuck(.x = coef(object = mod_pocet_odmocnina), "dbh_cm")
   )
 
-# Guards for the text: the line rises with diameter and drops below zero
+# Checks for the text: the line rises with diameter and drops below zero
 #   exactly for the stems up to the whole centimetre below the crossing; the
 #   residuals of stems without mistletoe form one heap separated by a gap
 #   from those of stems with mistletoe, and the histogram has a long tail to
 #   the right
 stopifnot(
-  purrr::chuck(coef(mod_pocet_odmocnina), "dbh_cm") > 0,
+  purrr::chuck(.x = coef(object = mod_pocet_odmocnina), "dbh_cm") > 0,
   pocet_zapornych_odmocnina > 0,
   pocet_zapornych_odmocnina == sum(vec_dbh <= dbh_odmocnina_nula_cele),
   max(vec_residua_odmocnina[vec_pocet == 0]) <
@@ -3168,8 +3178,8 @@ Stejná čísla ukazuje i druhý graf, jen na jiných osách. Podíl je počet n
 data_shoda_napadeni <-
   data_porovnani_napadeni |>
   dplyr::mutate(
-    pocet_kmenu = dplyr::pull(data_tridy_dbh, .data$pocet_kmenu),
-    popis = dplyr::pull(data_tridy_dbh, .data$popis),
+    pocet_kmenu = dplyr::pull(.data = data_tridy_dbh, var = .data$pocet_kmenu),
+    popis = dplyr::pull(.data = data_tridy_dbh, var = .data$popis),
     rozdil_podilu = .data$podil_pozorovany - .data$podil_ocekavany
   )
 
@@ -3202,21 +3212,30 @@ data_popisky_shody <-
 #   thickest class differs most in share and lies below the line, and its
 #   difference in numbers of stems is smaller than the largest one
 vec_rozdil_podilu <-
-  dplyr::pull(data_shoda_napadeni, .data$rozdil_podilu)
+  dplyr::pull(.data = data_shoda_napadeni, var = .data$rozdil_podilu)
 n_trid_shody <-
   nrow(x = data_shoda_napadeni)
 podil_pozorovany_tluste <-
-  dplyr::pull(data_shoda_napadeni, .data$podil_pozorovany)[n_trid_shody]
+  dplyr::pull(
+    .data = data_shoda_napadeni,
+    var = .data$podil_pozorovany
+  )[n_trid_shody]
 podil_ocekavany_tluste <-
-  dplyr::pull(data_shoda_napadeni, .data$podil_ocekavany)[n_trid_shody]
+  dplyr::pull(
+    .data = data_shoda_napadeni,
+    var = .data$podil_ocekavany
+  )[n_trid_shody]
 rozdil_pocet_tluste <-
   abs(x = vec_rozdil_napadeni[n_trid_shody])
 stopifnot(
   sum(data_shoda_napadeni$podil_ocekavany < mez_popisku_shody) == 2,
-  which.max(abs(vec_rozdil_podilu)) == n_trid_shody,
+  which.max(x = abs(x = vec_rozdil_podilu)) == n_trid_shody,
   vec_rozdil_podilu[n_trid_shody] < 0,
-  rozdil_pocet_tluste < abs(vec_rozdil_napadeni[i_rozdil_max]),
-  dplyr::pull(data_shoda_napadeni, .data$pocet_kmenu)[n_trid_shody] ==
+  rozdil_pocet_tluste < abs(x = vec_rozdil_napadeni[i_rozdil_max]),
+  dplyr::pull(
+    .data = data_shoda_napadeni,
+    var = .data$pocet_kmenu
+  )[n_trid_shody] ==
     pocet_tluste
 )
 
@@ -3325,10 +3344,13 @@ vec_pst_ukazka_pocet <-
     1 - sum(dpois(x = 0:2, lambda = mu_ukazka_pocet))
   )
 
-# Guard for the text: the visible code uses the middle teaching diameter
+# Check for the text: the visible code uses the middle teaching diameter
 stopifnot(
   isTRUE(
-    all.equal(unname(ocekavany_pocet_kmene), unname(mu_ukazka_pocet))
+    x = all.equal(
+      target = unname(obj = ocekavany_pocet_kmene),
+      current = unname(obj = mu_ukazka_pocet)
+    )
   )
 )
 ```
@@ -3416,11 +3438,11 @@ vec_zdroje_poctu <-
 data_porovnani_poctu <-
   tibble::tibble(
     kategorie = factor(
-      x = rep(vec_kategorie_poctu, times = 2),
+      x = rep(x = vec_kategorie_poctu, times = 2),
       levels = vec_kategorie_poctu
     ),
     zdroj = factor(
-      x = rep(vec_zdroje_poctu, each = length(vec_kategorie_poctu)),
+      x = rep(x = vec_zdroje_poctu, each = length(x = vec_kategorie_poctu)),
       levels = vec_zdroje_poctu
     ),
     pocet = c(
@@ -3439,14 +3461,14 @@ data_porovnani_poctu <-
     )
   )
 
-# Guard for the figure description: too many stems without mistletoe and
+# Check for the figure description: too many stems without mistletoe and
 #   with three or more, too few with a single mistletoe, about as many with
 #   two as the model expects
 stopifnot(
   pocet_bez_ochmetu > ocek_0,
   poz_1 < ocek_1,
   poz_3 > ocek_3,
-  abs(poz_2 - ocek_2) < 1
+  abs(x = poz_2 - ocek_2) < 1
 )
 
 ggplot2::ggplot(
@@ -3462,7 +3484,7 @@ ggplot2::ggplot(
     width = 0.75
   ) +
   ggplot2::geom_text(
-    mapping = ggplot2::aes(label = format_cz(.data$pocet, 0)),
+    mapping = ggplot2::aes(label = format_cz(x = .data$pocet, digits = 0)),
     position = ggplot2::position_dodge(width = 0.8),
     vjust = -0.4,
     size = 3.8,
@@ -4844,7 +4866,7 @@ Při všech výpočtech jsme každý kmen počítali jako samostatné pozorován
 
 - Ochmet napadá hlavně tlusté kmeny a kmeny blízko jiných napadených kmenů. Počet keřů ochmetu klesá se vzdáleností od napadeného kmene rychleji na tenkých kmenech než na tlustých.
 - O vhodném modelu rozhoduje, jakých hodnot může `r render_glossary_term("odezva", display = "odezva")` nabývat: spojitá odezva, binární odezva (ano/ne) a počet mají různá `r render_glossary_term("rozdeleni", display = "rozdělení")` odezvy.
-- `r render_glossary_term("linearni-model", display = "Lineární model")` pro data 0/1 a pro malé počty odhaduje nemožné hodnoty (záporné pravděpodobnosti a počty) a jeho `r render_glossary_term("residuum", display = "residua")` nemohou mít `r render_glossary_term("normalni-rozdeleni", display = "normální rozdělení")`. Úprava dat, například logaritmus nebo odmocnina, to nevyřeší.
+- `r render_glossary_term("linearni-model", display = "Lineární model")` pro data 0/1 a pro malé počty odhaduje nemožné hodnoty (záporné pravděpodobnosti a počty) a jeho `r render_glossary_term("residuum", display = "residua")` nemohou mít `r render_glossary_term("normalni-rozdeleni", display = "normální rozdělení")`. Úprava dat, například `r render_glossary_term("logaritmus", display = "logaritmus")` nebo odmocnina, to nevyřeší.
 - `r render_glossary_term("glm", display = "Zobecněný lineární model")` (GLM) zachovává `r render_glossary_term("linearni-prediktor", display = "lineární prediktor")`, ale převádí ho `r render_glossary_term("link-funkce", display = "link funkcí")` na škálu odezvy a předpokládá vhodné rozdělení odezvy. `r render_glossary_term("logisticka-regrese", display = "Logistický model")` používá `r render_glossary_term("binomicke-rozdeleni", display = "binomické rozdělení")` a `r render_glossary_term("logit", display = "logit")`, `r render_glossary_term("poissonova-regrese", display = "Poissonův model")` `r render_glossary_term("poissonovo-rozdeleni", display = "Poissonovo rozdělení")` a logaritmus. Obojí odhadne funkce `glm()` s argumentem `family`.
 - Koeficienty GLM leží na škále lineárního prediktoru. Logistický model čteme pomocí predikovaných pravděpodobností, protože stejná změna `r render_glossary_term("prediktor", display = "prediktoru")` mění pravděpodobnost různě podle toho, kde na křivce jsme. Koeficient Poissonova modelu převedený funkcí `exp()` je násobek očekávaného počtu.
 - `r render_glossary_term("pas-spolehlivosti", display = "Pás spolehlivosti")` spočítáme z `predict(..., type = "response", se.fit = TRUE)` (bez argumentu `type` vrací `predict()` lineární prediktor) jako odhad ± 1,96 `r render_glossary_term("standardni-chyba", display = "standardní chyby")` a `r render_glossary_term("predikce", display = "predikce")` počítáme jen v rozsahu pozorovaných dat.
