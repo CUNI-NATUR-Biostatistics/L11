@@ -70,7 +70,7 @@ The slides distil the approved skripta (47 blocks) and introduce no core concept
   - **Added visuals:** four ideas from the visual brainstorm (*Visual brainstorm* below) are adopted: A1, A2, A3 and S1. They change slides 21–23, 40–41 and 47 (revision 1 below); no slide is added.
   - **Not requested:** the same frames are not added to the skripta. They are visual devices for concepts the skripta already teaches.
 - Revision 3 (2026-12-09): Ondřej Mottl approved the story-map revision after his deck review („Approve full plan“; ten changes, 61 to 71 slides). The rows of the table below follow the 71-slide numbering, and rows added or rewritten in this revision are marked „(revision 3)“. Requested revisions and decisions are in *Revision 3: deck review by the author (2026-12-09)* at the end of this record. The slide numbers in the approval list above use the numbering of revision 1.
-- Revision 4 (2026-12-10): Ondřej Mottl's comments on nine slides, applied directly as requested (no separate story-map approval before editing); his decisions on the three open questions: „as recomendet“ (2026-12-10). Rows changed or added in this revision are marked „(revision 4)“, and the table follows the 72-slide numbering: the new slide 33 moves every later slide up by one. See *Revision 4: author's slide comments (2026-12-10)* at the end of this record.
+- Revision 4 (2026-12-10): Ondřej Mottl's comments on nine slides, applied directly as requested (no separate story-map approval before editing); his decisions on the three open questions: „as recomendet“ (2026-12-10). As decided by Ondřej Mottl after the third PR review („Fix as recommended“, 2026-12-10): his slide-by-slide comments and these decisions served as the approved plan for revision 4, and he confirms the updated story-map rows with his approval of revision 4 (pending). Rows changed or added in this revision are marked „(revision 4)“, and the table follows the 72-slide numbering: the new slide 33 moves every later slide up by one. See *Revision 4: author's slide comments (2026-12-10)* at the end of this record.
 
 `Internal role` and `Speaker note` are backstage. `Student-facing heading` is the exact proposed visible title. Headings with numbers will compute them inline. No full slide copy has been drafted. Numbers in the speaker notes come from the Stage 2 numerical check and from the merged skripta (`f006f8a`). Numbers that depend on the diameter classes are left as "inline", because the classes changed to equal 7 cm classes on 2026-11-18. On the slides every value will be computed from the data or model objects.
 
@@ -771,7 +771,7 @@ Interpretations by Claude, open for the author's review of the slides:
 - Comment 4 was read as setting the answer in formulas (Krok 1 and Krok 2 as on slide 30); the plain-text answer lines were replaced, not kept alongside.
 - Comment 5 was implemented as a new slide 33 with the printed `predict()` output and a recap question on the 95% interval; slide 34 keeps the interval code, the table and the answer to the opening vote.
 - Comment 7 shows the mean and the variance as two lines, not mean ± SD, because SD bars would reach far below zero (0,71 ± 1,53 in the 34–40 cm class).
-- Comment 8 shows μ ± SD with SD = √μ (the Poisson SD, not the observed one, which would reveal the clumping before the model check).
+- Comment 8 shows μ ± SD with SD = √μ, the Poisson SD: the slide shows what the Poisson model assumes. The observed spread is already visible on slide 41 (in the 34–40 cm class the variance is about three times the mean) and is compared with the model in the model check. (Reason corrected after the third PR review; the earlier reason, that the observed SD would reveal the clumping before the model check, did not hold once slide 41 drew the variances.)
 
 ### Changes in `Presentation/presentation.qmd`
 
@@ -787,7 +787,7 @@ Interpretations by Claude, open for the author's review of the slides:
 
 ### Record
 
-The story map, the ledger, the PollsLive knowledge state, the active-learning cadence, the visual vocabulary and the illustration plan follow the 72-slide numbering; rows changed in this revision are marked „(revision 4)“. Historical sections (approval lists, drafting notes, earlier reviews) keep the numbering and values of their time, for example 200 draws in steps of 5 for A2.
+The story map, the ledger, the PollsLive knowledge state, the active-learning cadence, the visual vocabulary and the illustration plan follow the 72-slide numbering; rows changed in this revision are marked „(revision 4)“. Historical sections (approval lists, drafting notes, earlier reviews) keep the numbering and values of their time, for example 200 draws in steps of 5 for A2. Slide numbers in this record are the pages of the PDF; in the browser the counter is one higher from slide 4 on, because the results slide of the retrieval quiz („Jak odpovídala skupina?“) exists only in the live HTML.
 
 ### Independent review (2026-12-10)
 
@@ -805,3 +805,28 @@ Read-only subagent with `.ai/agents/changes-reviewer.md`, model Sonnet (a capabl
 - Not checked: the click steps in the HTML (only the final states of the PDF were seen) and the timing of the coin animation (500 draws, 50 frames) in a browser.
 
 Gap in the review: the layout fixes made after the independent review (labels on slide 41) were not reviewed independently again.
+
+### Third independent PR review of PR #8 (2026-12-10)
+
+`/pr-review` of PR #8 at head `b34797f`, after revision 4: two new read-only subagents, a purpose review and an instruction review, both Opus because the PR changes about 5 600 lines. Full reports are kept outside the repository (session scratchpad). The purpose reviewer knitted deck and skripta at the head (all hidden checks pass), recomputed the values of revision 4 from the data and found them correct. Every finding was checked against the head before it was reported. Nothing had to change before merge. Decision by Ondřej Mottl on 2026-12-10: „Fix as recommended“.
+
+Changes:
+
+- **Slide 38:** the coefficient excerpt under `summary(object = mod_napaden)` is printed as in the full output on slide 27 (`digits = 4`, with significance stars, without their legend); before, the two slides showed the same table with different digits.
+- **Named arguments:** the hidden calls added by the PR to functions without `...` now name their arguments: in the deck `invisible()`, `nrow()`, `is.unsorted()`, `ceiling()` and two `dplyr::filter()` calls; in the skripta `floor()`, `abs()`, `ceiling()` and `dplyr::if_else()`. Calls with `...` (`as.integer()`, `diff()`) are unchanged.
+- **Hidden code:** the `levels()` call on slide 41 starts on a new line after `<-`.
+- **Slide 43:** the reason for the Poisson SD in *Interpretations* is corrected (see there); the slide itself is unchanged.
+- **Speaker note of slide 27:** the AIC comparison comes in the distance part, or, if that part is skipped, in the skripta and the practical.
+- **Records:** the slide-number convention (PDF pages; the browser counter is one higher from slide 4 on) under *Record*, and the basis of revision 4 (the author's comments and decisions as the approved plan; story-map rows to be confirmed with the approval) in the header.
+
+Checks required after a deck revision, done for revision 4 on 2026-12-10:
+
+- **Copy audit** (`student-facing-language.md`, four passes) of the changed slides 15, 25, 27, 28, 31, 33, 34, 41 and 43 and the skip notes of the distance part. Heading strip: the new heading „Co vrátí predict() se standardní chybou?“ sits between the slide on the scale of `predict()` and the interval slide and keeps the content narrative; the repeated headings of slides 21–22 and 28–30 are intended. Visible copy: no author cues. First use: the two-group linear model and the 95% interval (slide 15), the column `Estimate` (slide 27), list elements selected with `$` (slide 33), variance and standard deviation (slides 41 and 43) are known from earlier lessons; √μ and the segment μ ± SD are explained on slide 43. Read-aloud: natural Czech; no change. One speaker note was corrected (slide 27, see above).
+- **Click steps:** DeckTape captured all 187 click steps of the synchronized HTML; the steps of slides 15, 25, 27, 28, 31, 33, 34, 38, 41 and 43 were checked. Each slide opens with its question or code, and answers and takeaways follow on later clicks. On slide 41 the takeaway comes with the table and the line chart on the same click, as on `main` before this PR; unchanged.
+- **Standing practices:** `R/check_prior_practices.R L11`, run from `_internal`: 59 applied, 2 missing, the same as before revision 4 (`plot_residual_qq` and `show_groups_in_plot` in `Exercises/cviceni.R`, recorded in the exercise record).
+
+Renders: skripta with `R/render_skripta.R` (R 4.5.1), exit status 0, all hidden checks passed, 68-page PDF; its HTML is identical to the committed one, because only hidden code changed. Deck in synchronized mode (quiz inputs unchanged, checksum `e8a94832…`): `_pollslive` run 48534103874 "PollsLive sync" succeeded; 72 slides, exit status 0; `pollslive/generated/status.json` mode `sync`; the HTML has the same three public poll links as the deck on `main`, and no credential or management URL; `docs/index.html` is identical to `Presentation/presentation.html`. Slide 38 was checked on a page image of the PDF. The theme sync again changed only line endings of `theme/brand_manifest.json`, `theme/presentation_components.scss`, `Learning_materials/skripta_theme.typ` and `R/render_presentation.R`; they are not part of this revision.
+
+Gap in the review: the corrections of this round were not reviewed independently again.
+
+Open for the author: approval of revision 4, with the confirmation of its story-map rows. At the squash merge, a message in the commit format, for example `L11 GLM: revise deck, skripta and exercise after the author's review`, rather than the default title with „(#8)“.

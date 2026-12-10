@@ -2695,7 +2695,7 @@ Number of Fisher Scoring iterations: 6</code></pre>
 </div>
 </div></div>
 <aside class="notes">
-<p>Zápis je téměř stejný jako u <code>lm()</code>; navíc je jen <code>family</code>. Pro <code>family = binomial</code> se link funkce (logit) zvolí sama. <code>glm()</code> s <code>family = gaussian</code> dá přesně stejné koeficienty jako <code>lm()</code> (ukázka je ve skriptech). Logistický model se v literatuře často jmenuje logistická regrese. Výpis <code>summary()</code> známe z <code>lm()</code>; teď v něm ukázat jen <code>Call</code> a sloupec <code>Estimate</code>. Že je v tabulce <code>z value</code> místo <code>t value</code>, vysvětlí snímek o tabulce koeficientů; je-li vynechán, říct jednou větou: z místo t, p-hodnota se čte stejně. Místo R² je na konci AIC, známé z lekce o výběru modelů; porovnání modelů přijde v části o vzdálenosti. Dispersion parameter, deviance a Fisher scoring jsou popsané ve skriptech.</p>
+<p>Zápis je téměř stejný jako u <code>lm()</code>; navíc je jen <code>family</code>. Pro <code>family = binomial</code> se link funkce (logit) zvolí sama. <code>glm()</code> s <code>family = gaussian</code> dá přesně stejné koeficienty jako <code>lm()</code> (ukázka je ve skriptech). Logistický model se v literatuře často jmenuje logistická regrese. Výpis <code>summary()</code> známe z <code>lm()</code>; teď v něm ukázat jen <code>Call</code> a sloupec <code>Estimate</code>. Že je v tabulce <code>z value</code> místo <code>t value</code>, vysvětlí snímek o tabulce koeficientů; je-li vynechán, říct jednou větou: z místo t, p-hodnota se čte stejně. Místo R² je na konci AIC, známé z lekce o výběru modelů; modely porovnáme v části o vzdálenosti, a když ji vynecháme, najdou studenti porovnání ve skriptech a na cvičení. Dispersion parameter, deviance a Fisher scoring jsou popsané ve skriptech.</p>
 <style type="text/css">
 span.MJX_Assistive_MathML {
 position:absolute!important;
@@ -3153,9 +3153,9 @@ display:block!important;
 </div>
 <div class="cell" data-layout-align="center">
 <div class="cell-output cell-output-stdout">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode numberSource text-size-tiny number-lines code-with-copy"><code class="sourceCode"><span id="cb21-1"><a href aria-label="1"></a>             Estimate Std. Error  z value  Pr(&gt;|z|)</span>
-<span id="cb21-2"><a href aria-label="2"></a>(Intercept) -6.823780   0.579135 -11.7827 &lt; 2.2e-16</span>
-<span id="cb21-3"><a href aria-label="3"></a>dbh_cm       0.167919   0.019434   8.6405 &lt; 2.2e-16</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode numberSource text-size-tiny number-lines code-with-copy"><code class="sourceCode"><span id="cb21-1"><a href aria-label="1"></a>            Estimate Std. Error z value Pr(&gt;|z|)    </span>
+<span id="cb21-2"><a href aria-label="2"></a>(Intercept) -6.82378    0.57913  -11.78   &lt;2e-16 ***</span>
+<span id="cb21-3"><a href aria-label="3"></a>dbh_cm       0.16792    0.01943    8.64   &lt;2e-16 ***</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 <p><span class="text-size-tiny">Výňatek z výstupu: blok <code>Coefficients</code></span></p>

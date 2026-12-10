@@ -2465,7 +2465,7 @@ pocet_zapornych_odmocnina <-
   sum(vec_odhad_odmocnina < 0)
 dbh_odmocnina_nula_cele <-
   floor(
-    -purrr::chuck(.x = coef(object = mod_pocet_odmocnina), "(Intercept)") /
+    x = -purrr::chuck(.x = coef(object = mod_pocet_odmocnina), "(Intercept)") /
       purrr::chuck(.x = coef(object = mod_pocet_odmocnina), "dbh_cm")
   )
 
@@ -2480,7 +2480,7 @@ stopifnot(
   pocet_zapornych_odmocnina == sum(vec_dbh <= dbh_odmocnina_nula_cele),
   max(vec_residua_odmocnina[vec_pocet == 0]) <
     min(vec_residua_odmocnina[vec_pocet > 0]),
-  max(vec_residua_odmocnina) > 3 * abs(min(vec_residua_odmocnina))
+  max(vec_residua_odmocnina) > 3 * abs(x = min(vec_residua_odmocnina))
 )
 ```
 
@@ -3187,7 +3187,7 @@ data_shoda_napadeni <-
 #   at least 5 % get a label (the two thinnest classes overlap near zero)
 mez_shody <-
   ceiling(
-    10 * max(
+    x = 10 * max(
       data_shoda_napadeni$podil_pozorovany,
       data_shoda_napadeni$podil_ocekavany
     )
@@ -3453,9 +3453,9 @@ data_porovnani_poctu <-
   dplyr::mutate(
     panel = factor(
       x = dplyr::if_else(
-        .data$kategorie == "0",
-        "Bez ochmetu",
-        "S ochmetem"
+        condition = .data$kategorie == "0",
+        true = "Bez ochmetu",
+        false = "S ochmetem"
       ),
       levels = c("Bez ochmetu", "S ochmetem")
     )

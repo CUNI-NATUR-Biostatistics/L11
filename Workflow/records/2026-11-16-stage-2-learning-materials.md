@@ -762,3 +762,11 @@ Rendered with `R/render_skripta.R` (R 4.5.1) after the fixes: exit 0, all hidden
 - **Scope of the independent review of revision 2:** revision 2 was a targeted revision (six items aligned with the deck, about 36 changed prose lines), not a substantial rewrite. Its independent review therefore read the diff, the revised sections and the rendered PDF rather than the complete skripta. The complete skripta was reviewed in Stage 3, and the purpose reviewer of this PR review ran all of its R code at head `8622cd6`.
 
 Rendered with `R/render_skripta.R` (R 4.5.1) on 2026-12-10: exit 0, all hidden checks passed, 68 PDF pages; the summary sentence checked in the PDF text and the new glossary link in the HTML.
+
+## Third independent PR review of PR #8 (2026-12-10)
+
+`/pr-review` of PR #8 at head `b34797f`, after deck revision 4: two new read-only Opus subagents, a purpose review and an instruction review. The purpose reviewer knitted the skripta at the head (all hidden checks pass). Decision by Ondřej Mottl on 2026-12-10: „Fix as recommended“. The deck items are recorded in the Stage 4 record; the skripta item is listed here.
+
+- **Hidden R code:** four calls added by this PR to functions without `...` now name their arguments: `floor()`, `abs()`, `ceiling()` and `dplyr::if_else()` (`r-coding.md`).
+
+Rendered with `R/render_skripta.R` (R 4.5.1) on 2026-12-10: exit 0, all hidden checks passed, 68 PDF pages; the HTML is identical to the committed one, because only hidden code changed.

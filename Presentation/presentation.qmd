@@ -1759,7 +1759,7 @@ save_local_gif(
 stopifnot(dplyr::last(x = vec_pocet_zobrazenych) == pocet_hodu)
 
 invisible(
-  file.copy(
+  x = file.copy(
     from = dplyr::last(x = vec_snimky_a2),
     to = here::here(path_materials, "ochmet_mince_simulace.png"),
     overwrite = TRUE
@@ -1938,7 +1938,7 @@ Intercept `r format_cz_text(intercept_napaden_zobrazeny, pocet_mist_intercept)` 
 :::
 
 ::: {.notes}
-Zápis je téměř stejný jako u `lm()`; navíc je jen `family`. Pro `family = binomial` se link funkce (logit) zvolí sama. `glm()` s `family = gaussian` dá přesně stejné koeficienty jako `lm()` (ukázka je ve skriptech). Logistický model se v literatuře často jmenuje logistická regrese. Výpis `summary()` známe z `lm()`; teď v něm ukázat jen `Call` a sloupec `Estimate`. Že je v tabulce `z value` místo `t value`, vysvětlí snímek o tabulce koeficientů; je-li vynechán, říct jednou větou: z místo t, p-hodnota se čte stejně. Místo R² je na konci AIC, známé z lekce o výběru modelů; porovnání modelů přijde v části o vzdálenosti. Dispersion parameter, deviance a Fisher scoring jsou popsané ve skriptech.
+Zápis je téměř stejný jako u `lm()`; navíc je jen `family`. Pro `family = binomial` se link funkce (logit) zvolí sama. `glm()` s `family = gaussian` dá přesně stejné koeficienty jako `lm()` (ukázka je ve skriptech). Logistický model se v literatuře často jmenuje logistická regrese. Výpis `summary()` známe z `lm()`; teď v něm ukázat jen `Call` a sloupec `Estimate`. Že je v tabulce `z value` místo `t value`, vysvětlí snímek o tabulce koeficientů; je-li vynechán, říct jednou větou: z místo t, p-hodnota se čte stejně. Místo R² je na konci AIC, známé z lekce o výběru modelů; modely porovnáme v části o vzdálenosti, a když ji vynecháme, najdou studenti porovnání ve skriptech a na cvičení. Dispersion parameter, deviance a Fisher scoring jsou popsané ve skriptech.
 :::
 
 ## Jak z odhadů vznikne pravděpodobnost napadení? {.nostretch}
@@ -2660,10 +2660,12 @@ summary(object = mod_napaden)
 #| label: vypsat-koeficienty-logisticky
 #| echo: false
 #| class-output: text-size-tiny
-# Excerpt of the summary: only the coefficient block
+# Excerpt of the summary: only the coefficient block, printed as in
+#   summary() on the slide "Logistický model v R"
 printCoefmat(
-  x = coef(summary(mod_napaden)),
-  signif.stars = FALSE
+  x = coef(object = summary(object = mod_napaden)),
+  digits = 4,
+  signif.legend = FALSE
 )
 ```
 
@@ -2803,7 +2805,8 @@ data_prumer_rozptyl <-
 
 # Direct labels: the variance above its peak class, the mean below its
 #   line at the thickest class, where the panel is empty
-vec_tridy_osa <- levels(x = data_prumer_rozptyl$popis_osa)
+vec_tridy_osa <-
+  levels(x = data_prumer_rozptyl$popis_osa)
 
 data_popisky_prumer_rozptyl <-
   data_prumer_rozptyl |>
@@ -2828,7 +2831,7 @@ data_popisky_prumer_rozptyl <-
 
 # The mean label needs room between its line and zero
 stopifnot(
-  nrow(data_popisky_prumer_rozptyl) == 2,
+  nrow(x = data_popisky_prumer_rozptyl) == 2,
   vec_prumer_pocet_trid[[pocet_trid]] > 0.5
 )
 ```
@@ -3101,7 +3104,7 @@ vec_sd_ukazka <- data_poisson_sd$sd_pocet
 
 # The text says: the segment grows with mu
 stopifnot(
-  !is.unsorted(vec_sd_ukazka)
+  !is.unsorted(x = vec_sd_ukazka)
 )
 ```
 
@@ -4072,7 +4075,7 @@ data_shoda_napadeni <-
 # Graphical choices: axis limit, and only classes with an expected share of
 #   at least 5 % get a label (the two thinnest classes overlap near zero)
 mez_shody <-
-  ceiling(10 * max(
+  ceiling(x = 10 * max(
     data_shoda_napadeni$podil_pozorovany,
     data_shoda_napadeni$podil_ocekavany
   )) / 10
@@ -4381,7 +4384,7 @@ list_vrstvy_poctu <-
 
 graf_poctu_bez_ochmetu <-
   ggplot2::ggplot(
-    data = dplyr::filter(data_porovnani_poctu, .data$kategorie == "0"),
+    data = dplyr::filter(.data = data_porovnani_poctu, .data$kategorie == "0"),
     mapping = ggplot2::aes(
       x = .data$kategorie,
       y = .data$pocet,
@@ -4394,7 +4397,7 @@ graf_poctu_bez_ochmetu <-
 
 graf_poctu_s_ochmetem <-
   ggplot2::ggplot(
-    data = dplyr::filter(data_porovnani_poctu, .data$kategorie != "0"),
+    data = dplyr::filter(.data = data_porovnani_poctu, .data$kategorie != "0"),
     mapping = ggplot2::aes(
       x = .data$kategorie,
       y = .data$pocet,
