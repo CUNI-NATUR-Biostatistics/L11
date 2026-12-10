@@ -686,6 +686,23 @@ dbh_median_nenapadene <-
   median(data_ochmet$dbh_cm[data_ochmet$napaden == 0])
 dbh_median_napadene <-
   median(data_ochmet$dbh_cm[data_ochmet$napaden == 1])
+
+# The answer names the two-group linear model of the lesson on categorical
+#   predictors and reports its difference in mean diameter with a 95%
+#   interval; the text says that infected stems are thicker
+mod_dbh_napaden <-
+  lm(
+    formula = dbh_cm ~ napaden,
+    data = data_ochmet
+  )
+rozdil_dbh_napaden <-
+  coef(object = mod_dbh_napaden)[["napaden"]]
+vec_interval_rozdil_dbh <-
+  confint(object = mod_dbh_napaden)["napaden", ]
+
+stopifnot(
+  vec_interval_rozdil_dbh[[1]] > 0
+)
 ```
 
 ::: columns
@@ -726,21 +743,21 @@ ggplot2::ggplot(
 <br>
 
 ::: {.panel-question}
-**Ve dvojici:** Jsou napadené kmeny tlustší než nenapadené?
+**Ve dvojici:** Jakým modelem z dřívějších lekcí byste na otázku v nadpisu odpověděli? Co by v něm bylo odezvou?
 :::
 
 ::: {.fragment .text-size-smaller}
-Typicky ano: medián `r dbh_median_napadene` cm u napadených, `r dbh_median_nenapadene` cm u nenapadených. Skupiny se ale z velké části překrývají.
+Lineárním modelem se dvěma skupinami, `lm(dbh_cm ~ napaden)`: odezvou je [průměr kmene]{.text-hgl-graphite}. Napadené kmeny jsou průměrně o `r format_cz(x = rozdil_dbh_napaden, digits = 1)` cm tlustší (95% interval `r format_cz(x = vec_interval_rozdil_dbh[[1]], digits = 1)` až `r format_cz(x = vec_interval_rozdil_dbh[[2]], digits = 1)` cm).
 :::
 
 ::: {.fragment .takeaway-strip .text-size-smaller}
-Biolog se ptá obráceně: jak pravděpodobné je [napadení kmene dané tloušťky]{.text-hgl-orange}?
+Biolog se ptá obráceně: jak pravděpodobné je [napadení kmene dané tloušťky]{.text-hgl-orange}? Odezvou je pak napadení.
 :::
 :::
 :::
 
 ::: {.notes}
-Houslový graf a krabicový graf známe z lekcí o skupinách. Graf odpovídá na otázku „jak tlusté jsou napadené kmeny“; my chceme opačný směr: průměr kmene jako prediktor, napadení jako odezva. Proto potřebujeme graf s průměrem kmene na vodorovné ose.
+Houslový graf a krabicový graf známe z lekcí o skupinách. Čekaná odpověď je model se dvěma skupinami z lekce o kategoriálních prediktorech (dvouvýběrový t-test); medián je `r dbh_median_napadene` cm u napadených a `r dbh_median_nenapadene` cm u nenapadených, skupiny se ale z velké části překrývají. Tento model odpovídá na otázku „jak tlusté jsou napadené kmeny“; my chceme opačný směr: průměr kmene jako prediktor, napadení jako odezva. Proto potřebujeme graf s průměrem kmene na vodorovné ose.
 :::
 
 ## Jak se podíl napadených kmenů mění s tloušťkou kmene?
@@ -1641,8 +1658,8 @@ Body na křivce jsou pravděpodobnosti napadení pro tři zvolené průměry (z 
 #| warning: false
 #| message: false
 # Teaching inputs: draws per stem and draws added per frame (A2)
-pocet_hodu <- 200
-hodu_na_snimek <- 5
+pocet_hodu <- 500
+hodu_na_snimek <- 10
 
 
 set.seed(seed = 900723)
@@ -1677,6 +1694,13 @@ vec_podil_simulace <-
     INDEX = data_hody$poradi,
     FUN = mean
   )
+
+# The fragment says: the shares of the draws are not exactly the model
+#   probabilities, but close to them
+stopifnot(
+  max(abs(x = vec_podil_simulace - vec_pst_mince)) < 0.05,
+  any(vec_podil_simulace != vec_pst_mince)
+)
 
 vec_pocet_zobrazenych <-
   c(
@@ -1851,10 +1875,11 @@ Schémata jsou z úvodního snímku o třech druzích odezvy (levý a prostředn
 ## Logistický model v R
 
 ::: columns
-::: {.column width="52%"}
+::: {.column width="44%"}
 ```{r}
 #| label: odhadnout-logisticky-model
 #| echo: true
+#| results: hide
 # Logistický model: napadení (0/1)
 #   podle průměru kmene
 mod_napaden <-
@@ -1863,16 +1888,26 @@ mod_napaden <-
     family = binomial,
     data = data_ochmet
   )
+
+# Souhrn modelu
+summary(object = mod_napaden)
 ```
+
+::: {.incremental .text-size-smaller}
+- `glm()` odhaduje [zobecněný lineární model (GLM)]{.text-hgl-indigo_velvet}.
+- `family` volí rozdělení odezvy a link funkce přijde s ním: `binomial` → logit.
+- `lm()` je zvláštní případ GLM: `family = gaussian` (normální rozdělení).
 :::
-::: {.column width="46%"}
+:::
+::: {.column width="54%"}
+::: {.text-size-smaller}
 ```{r}
-#| label: ukazat-koeficienty-logisticky
-#| echo: true
-# Intercept a sklon
-coef(object = mod_napaden)
+#| label: vypsat-souhrn-logisticky
+#| echo: false
+# Output of the summary call in the visible chunk of this slide, printed
+#   beside the code at a smaller size
+summary(object = mod_napaden)
 ```
-:::
 :::
 
 ```{r}
@@ -1896,18 +1931,14 @@ sklon_napaden_zobrazeny <-
   round(sklon_napaden, pocet_mist_sklon)
 ```
 
-::: incremental
-- `glm()` odhaduje [zobecněný lineární model (GLM)]{.text-hgl-indigo_velvet}.
-- `family` volí rozdělení odezvy a link funkce přijde s ním: `binomial` → logit.
-- `lm()` je jeho zvláštní případ: `family = gaussian`, tedy normální rozdělení.
-:::
-
 ::: {.fragment .takeaway-strip .text-size-smaller}
-Intercept `r format_cz_text(intercept_napaden_zobrazeny, pocet_mist_intercept)` a sklon `r format_cz(sklon_napaden_zobrazeny, pocet_mist_sklon)` leží [na škále lineárního prediktoru]{.text-hgl-indigo_velvet}: nejsou to pravděpodobnosti.
+Intercept `r format_cz_text(intercept_napaden_zobrazeny, pocet_mist_intercept)` a sklon `r format_cz(sklon_napaden_zobrazeny, pocet_mist_sklon)` (sloupec `Estimate`) leží [na škále lineárního prediktoru]{.text-hgl-indigo_velvet}: nejsou to pravděpodobnosti.
+:::
+:::
 :::
 
 ::: {.notes}
-Zápis je téměř stejný jako u `lm()`; navíc je jen `family`. Pro `family = binomial` se link funkce (logit) zvolí sama. `glm()` s `family = gaussian` dá přesně stejné koeficienty jako `lm()` (ukázka je ve skriptech). Logistický model se v literatuře často jmenuje logistická regrese.
+Zápis je téměř stejný jako u `lm()`; navíc je jen `family`. Pro `family = binomial` se link funkce (logit) zvolí sama. `glm()` s `family = gaussian` dá přesně stejné koeficienty jako `lm()` (ukázka je ve skriptech). Logistický model se v literatuře často jmenuje logistická regrese. Výpis `summary()` známe z `lm()`; teď v něm ukázat jen `Call` a sloupec `Estimate`. Že je v tabulce `z value` místo `t value`, vysvětlí snímek o tabulce koeficientů; je-li vynechán, říct jednou větou: z místo t, p-hodnota se čte stejně. Místo R² je na konci AIC, známé z lekce o výběru modelů; porovnání modelů přijde v části o vzdálenosti. Dispersion parameter, deviance a Fisher scoring jsou popsané ve skriptech.
 :::
 
 ## Jak z odhadů vznikne pravděpodobnost napadení? {.nostretch}
@@ -1990,7 +2021,7 @@ cowplot::plot_grid(
 ::: {.column width="56%" .text-size-smaller}
 [Krok 1: lineární prediktor]{.text-bold .text-hgl-indigo_velvet}
 
-Z výstupu `coef()`: intercept `r format_cz_text(intercept_napaden_zobrazeny, pocet_mist_intercept)`, sklon `r format_cz(sklon_napaden_zobrazeny, pocet_mist_sklon)`
+Ze sloupce `Estimate` výstupu `summary()`: intercept `r format_cz_text(intercept_napaden_zobrazeny, pocet_mist_intercept)`, sklon `r format_cz(sklon_napaden_zobrazeny, pocet_mist_sklon)`
 
 lineární prediktor = intercept + sklon × průměr kmene
 
@@ -2010,7 +2041,7 @@ Záporné číslo? Na škále lineárního prediktoru to nevadí: [pravděpodobn
 :::
 
 ::: {.notes}
-Krok 1 graficky: od průměru `r dbh_ukazka` cm nahoru k přímce a vodorovně k ose. Koeficienty jsou z výstupu `coef()` na minulém snímku, s tolika desetinnými místy, aby ruční výpočet dal stejný výsledek jako model. Záporný lineární prediktor je v pořádku; přímka smí nabývat jakékoli hodnoty.
+Krok 1 graficky: od průměru `r dbh_ukazka` cm nahoru k přímce a vodorovně k ose. Koeficienty jsou ze sloupce `Estimate` výstupu `summary()` na minulém snímku, s tolika desetinnými místy, aby ruční výpočet dal stejný výsledek jako model. Záporný lineární prediktor je v pořádku; přímka smí nabývat jakékoli hodnoty.
 :::
 
 ## Jak z odhadů vznikne pravděpodobnost napadení? {.nostretch}
@@ -2184,11 +2215,11 @@ Vzor pro `r dbh_ukazka` cm: `r format_cz_text(intercept_napaden_zobrazeny, pocet
 :::
 
 ::: {.fragment .text-size-smaller}
-`r format_cz_text(intercept_napaden_zobrazeny, pocet_mist_intercept)` + `r format_cz(sklon_napaden_zobrazeny, pocet_mist_sklon)` × `r dbh_cviceni` = `r format_cz_text(lp_cviceni, 3)`
+[Krok 1]{.text-bold}: $`r format_cz_math(intercept_napaden_zobrazeny, pocet_mist_intercept)` + `r format_cz_math(sklon_napaden_zobrazeny, pocet_mist_sklon)` \times `r dbh_cviceni` = `r format_cz_math(lp_cviceni, 3)`$
 
-exp(`r format_cz_text(lp_cviceni, 3)`) = `r format_cz(exp_lp_cviceni, 3)`
+[Krok 2]{.text-bold}: $\dfrac{\exp(`r format_cz_math(lp_cviceni, 3)`)}{1 + \exp(`r format_cz_math(lp_cviceni, 3)`)} = \dfrac{`r format_cz_math(exp_lp_cviceni, 3)`}{`r format_cz_math(1 + exp_lp_cviceni, 3)`} = `r format_cz_math(pst_cviceni, 3)`$
 
-`r format_cz(exp_lp_cviceni, 3)` / `r format_cz(1 + exp_lp_cviceni, 3)` = [`r format_cz(pst_cviceni, 3)`]{.text-hgl-indigo_velvet}, tedy asi `r format_procenta(pst_cviceni, 0)`
+Kmen o průměru `r dbh_cviceni` cm je podle modelu napaden s pravděpodobností asi [`r format_procenta(pst_cviceni, 0)`]{.text-hgl-indigo_velvet}.
 :::
 :::
 :::
@@ -2270,13 +2301,14 @@ Chceme-li u `glm()` pravděpodobnost nebo počet, píšeme vždy [`type = "respo
 Častá past: `predict()` u `glm()` bez `type` mlčky vrátí lineární prediktor (výchozí `type = "link"`) a nikde nevaruje. Nechat studenty chvíli hledat, co je na prvním výstupu divné (záporná čísla). Druhý výstup jsou tytéž kmeny na škále pravděpodobnosti; prostřední hodnotu jsme spočítali ručně o pár snímků dříve. U `lm()` žádný rozdíl není, protože tam je škála přímky zároveň škálou odezvy.
 :::
 
-## Jak pravděpodobné je napadení kmene o průměru `r vec_dbh_predikce[1]`, `r vec_dbh_predikce[2]` a `r vec_dbh_predikce[3]` cm?
+## Co vrátí predict() se standardní chybou?
 
 ::: columns
-::: {.column width="46%"}
+::: {.column width="50%"}
 ```{r}
 #| label: predikovat-pravdepodobnost
 #| echo: true
+#| class-output: text-size-tiny
 # Pravděpodobnost napadení
 #   se standardní chybou
 predikce_napaden <-
@@ -2286,9 +2318,33 @@ predikce_napaden <-
     type = "response",
     se.fit = TRUE
   )
-```
 
-::: {.fragment fragment-index=1}
+predikce_napaden
+```
+:::
+::: {.column width="48%"}
+::: {.box-rule .text-size-smaller}
+[`type = "response"`]{.text-hgl-orange}: pravděpodobnost napadení. [`se.fit = TRUE`]{.text-hgl-orange}: k ní standardní chyba.
+:::
+
+::: {.fragment .text-size-smaller}
+Výsledek je seznam: [`$fit`]{.text-hgl-indigo_velvet} jsou pravděpodobnosti napadení tří kmenů, [`$se.fit`]{.text-hgl-orange} jejich standardní chyby. Části seznamu vybíráme znakem `$`.
+:::
+
+::: {.fragment .panel-question .text-size-smaller}
+Jak z odhadu a jeho standardní chyby získáte 95% interval spolehlivosti?
+:::
+:::
+:::
+
+::: {.notes}
+`type = "response"` vrací pravděpodobnost (škálu odezvy), `se.fit = TRUE` k ní přidá standardní chybu. Hodnoty `$fit` jsou tytéž pravděpodobnosti jako na minulém snímku. Řádek `$residual.scale` u logistického modelu nepotřebujeme (vždy 1). Otázka je opakování z lekce o nejistotě; odpověď přinese další snímek.
+:::
+
+## Jak pravděpodobné je napadení kmene o průměru `r vec_dbh_predikce[1]`, `r vec_dbh_predikce[2]` a `r vec_dbh_predikce[3]` cm?
+
+::: columns
+::: {.column width="46%"}
 ```{r}
 #| label: spocitat-interval-pravdepodobnosti
 #| echo: true
@@ -2301,7 +2357,6 @@ vec_se <- predikce_napaden$se.fit
 vec_dolni <- vec_odhad - 1.96 * vec_se
 vec_horni <- vec_odhad + 1.96 * vec_se
 ```
-:::
 :::
 ::: {.column width="52%"}
 ```{r}
@@ -2318,15 +2373,11 @@ vec_pst_horni <-
 pomer_krajnich <- vec_pst_predikce[3] / vec_pst_predikce[1]
 ```
 
-::: {.box-rule .text-size-smaller}
-[`type = "response"`]{.text-hgl-orange}: pravděpodobnost napadení. [`se.fit = TRUE`]{.text-hgl-orange}: k ní standardní chyba.
-:::
-
-::: {.fragment fragment-index=1 .text-size-smaller}
+::: {.text-size-smaller}
 Interval = odhad ± [1,96]{.text-hgl-orange} × standardní chyba. Číslo 1,96 je přesnější „asi 2“ z lekce o nejistotě.
 :::
 
-::: {.fragment fragment-index=2 .text-size-smaller}
+::: {.fragment fragment-index=1 .text-size-smaller}
 | Průměr | Pravděpodobnost | 95% interval |
 |---|---|---|
 | `r vec_dbh_predikce[1]` cm | `r format_procenta(vec_pst_predikce[1])` | `r format_cz(100 * vec_pst_dolni[1], 1)`–`r format_procenta(vec_pst_horni[1])` |
@@ -2334,14 +2385,14 @@ Interval = odhad ± [1,96]{.text-hgl-orange} × standardní chyba. Číslo 1,96 
 | `r vec_dbh_predikce[3]` cm | `r format_procenta(vec_pst_predikce[3])` | `r format_cz(100 * vec_pst_dolni[3], 1)`–`r format_procenta(vec_pst_horni[3])` |
 :::
 
-::: {.fragment fragment-index=3 .text-size-smaller}
+::: {.fragment fragment-index=2 .text-size-smaller}
 Kmen o průměru `r vec_dbh_predikce[3]` cm je podle modelu napaden asi [`r format_cz(pomer_krajnich, 0)`krát pravděpodobněji]{.text-hgl-indigo_velvet} než kmen o průměru `r vec_dbh_predikce[1]` cm. Porovnejte se [svým odhadem]{.text-hgl-orange} ze začátku přednášky.
 :::
 :::
 :::
 
 ::: {.notes}
-`type = "response"` vrací pravděpodobnost (škálu odezvy), `se.fit = TRUE` k ní přidá standardní chybu. Výpis `predikce_napaden` je seznam; jeho části `$fit` a `$se.fit` vybíráme znakem dolaru. V lekci o nejistotě jsme brali odhad ± asi 2 standardní chyby; 1,96 je přesnější hodnota pro 95&nbsp;% normálního rozdělení; ve skriptech je stejný výpočet zapsaný do jedné tabulky. Odpověď na úvodní hlasování: poměr asi `r format_cz(pomer_krajnich, 0)`, tedy volba „víc než desetkrát“.
+Odpověď na otázku z minulého snímku: odhad ± 1,96 standardní chyby. V lekci o nejistotě jsme brali odhad ± asi 2 standardní chyby; 1,96 je přesnější hodnota pro 95&nbsp;% normálního rozdělení; ve skriptech je stejný výpočet zapsaný do jedné tabulky. Odpověď na úvodní hlasování: poměr asi `r format_cz(pomer_krajnich, 0)`, tedy volba „víc než desetkrát“.
 :::
 
 ## Stejných `r vec_dbh_predikce[2] - vec_dbh_predikce[1]` cm, jiný přírůstek pravděpodobnosti
@@ -2697,6 +2748,89 @@ stopifnot(
   !is.unsorted(vec_rozptyl_pocet_trid[seq_len(pocet_trid - 1)]),
   which.max(vec_prumer_pocet_trid) == pocet_trid - 1
 )
+
+# The speaker note says: from the class that contains the thinnest teaching
+#   diameter upwards, the variance is larger than the mean
+vec_tridy_od_ukazky <-
+  seq(
+    from = as.integer(
+      cut(
+        x = vec_dbh_predikce[1],
+        breaks = vec_hranice_trid_dbh,
+        right = FALSE,
+        include.lowest = TRUE
+      )
+    ),
+    to = pocet_trid
+  )
+
+stopifnot(
+  all(
+    vec_rozptyl_pocet_trid[vec_tridy_od_ukazky] >
+      vec_prumer_pocet_trid[vec_tridy_od_ukazky]
+  )
+)
+
+# The alt text says: the variance is largest in the second-thickest class
+#   and lower in the thickest one, as the mean
+stopifnot(
+  which.max(x = vec_rozptyl_pocet_trid) == pocet_trid - 1
+)
+
+# Means and variances of the table as two lines over the diameter classes;
+#   the variance in the focus colour, as in the question
+data_prumer_rozptyl <-
+  data_tridy_dbh |>
+  dplyr::mutate(
+    popis_osa = factor(
+      x = sub(pattern = " cm$", replacement = "", x = .data$popis),
+      levels = sub(pattern = " cm$", replacement = "", x = .data$popis)
+    )
+  ) |>
+  dplyr::select("popis_osa", "prumer_pocet", "rozptyl_pocet") |>
+  tidyr::pivot_longer(
+    cols = c("prumer_pocet", "rozptyl_pocet"),
+    names_to = "velicina",
+    values_to = "hodnota"
+  ) |>
+  dplyr::mutate(
+    velicina = dplyr::if_else(
+      condition = .data$velicina == "prumer_pocet",
+      true = "průměr počtu",
+      false = "rozptyl počtu"
+    )
+  )
+
+# Direct labels: the variance above its peak class, the mean below its
+#   line at the thickest class, where the panel is empty
+vec_tridy_osa <- levels(x = data_prumer_rozptyl$popis_osa)
+
+data_popisky_prumer_rozptyl <-
+  data_prumer_rozptyl |>
+  dplyr::filter(
+    (.data$velicina == "rozptyl počtu" &
+      .data$popis_osa == vec_tridy_osa[pocet_trid - 1]) |
+      (.data$velicina == "průměr počtu" &
+        .data$popis_osa == vec_tridy_osa[pocet_trid])
+  ) |>
+  dplyr::mutate(
+    vjust_popisek = dplyr::if_else(
+      condition = .data$velicina == "rozptyl počtu",
+      true = -1.1,
+      false = 2
+    ),
+    hjust_popisek = dplyr::if_else(
+      condition = .data$velicina == "rozptyl počtu",
+      true = 0.5,
+      false = 0.8
+    )
+  )
+
+# The mean label needs room between its line and zero
+stopifnot(
+  nrow(data_popisky_prumer_rozptyl) == 2,
+  vec_prumer_pocet_trid[[pocet_trid]] > 0.5
+)
 ```
 
 ::: columns
@@ -2705,7 +2839,7 @@ stopifnot(
 #| label: nakreslit-pocty-ochmetu
 #| echo: false
 #| fig-width: 5.6
-#| fig-height: 5
+#| fig-height: 2.7
 #| fig-alt: !expr 'paste0("Sloupcový graf počtu kmenů podle počtu keřů ochmetu od 0 do ", max(data_ochmet$pocet_ochmetu), ". Sloupec u nuly je obrovský (", format_cz(pocet_bez_ochmetu, 0), " kmenů), ostatní jsou malé a s rostoucím počtem keřů klesají.")'
 ggplot2::ggplot(
   data = data_cetnosti_poctu,
@@ -2719,7 +2853,7 @@ ggplot2::ggplot(
     colour = barva_reference
   ) +
   ggplot2::scale_y_continuous(
-    expand = ggplot2::expansion(mult = c(0, 0.1)),
+    expand = ggplot2::expansion(mult = c(0, 0.22)),
     labels = function(x) format_cz(x, 0)
   ) +
   ggplot2::labs(
@@ -2728,13 +2862,58 @@ ggplot2::ggplot(
   ) +
   theme_l11
 ```
+
+::: {.fragment fragment-index=1}
+```{r}
+#| label: nakreslit-prumer-rozptyl-trid
+#| echo: false
+#| fig-width: 5.6
+#| fig-height: 2.5
+#| fig-alt: !expr 'paste0("Spojnicový graf průměru a rozptylu počtu keřů ochmetu v šesti třídách průměru kmene. Šedý průměr roste od nuly k ", format_cz(x = max(vec_prumer_pocet_trid), digits = 2), ", oranžový rozptyl roste až k ", format_cz(x = max(vec_rozptyl_pocet_trid), digits = 2), " a od třídy ", data_tridy_dbh$popis[vec_tridy_od_ukazky[1]], " leží nad průměrem; v nejtlustší třídě oba klesnou.")'
+ggplot2::ggplot(
+  data = data_prumer_rozptyl,
+  mapping = ggplot2::aes(
+    x = .data$popis_osa,
+    y = .data$hodnota,
+    colour = .data$velicina,
+    group = .data$velicina
+  )
+) +
+  ggplot2::geom_line(linewidth = 1.1) +
+  ggplot2::geom_point(size = 2.6) +
+  ggplot2::geom_text(
+    data = data_popisky_prumer_rozptyl,
+    mapping = ggplot2::aes(
+      label = .data$velicina,
+      vjust = .data$vjust_popisek,
+      hjust = .data$hjust_popisek
+    ),
+    size = 5,
+    fontface = "bold"
+  ) +
+  ggplot2::scale_colour_manual(
+    values = c("průměr počtu" = barva_data, "rozptyl počtu" = barva_fokus),
+    guide = "none"
+  ) +
+  ggplot2::scale_y_continuous(
+    expand = ggplot2::expansion(mult = c(0.05, 0.3)),
+    labels = function(x) format_cz(x = x, digits = 1)
+  ) +
+  ggplot2::labs(
+    x = "Průměr kmene (cm)",
+    y = "Průměr a\nrozptyl počtu"
+  ) +
+  theme_l11 +
+  ggplot2::theme(axis.text.x = ggplot2::element_text(size = 12))
+```
+:::
 :::
 ::: {.column width="48%"}
 ::: {.panel-question .text-size-smaller}
 Co se děje s [rozptylem]{.text-hgl-orange} počtů, když roste jejich průměr?
 :::
 
-::: {.fragment .text-size-tiny}
+::: {.fragment fragment-index=1 .text-size-tiny}
 ```{r}
 #| label: tabulka-prumeru-a-rozptylu
 #| echo: false
@@ -2754,7 +2933,7 @@ S průměrem kmene roste průměrný počet ochmetů [a s ním i rozptyl]{.text-
 :::
 
 ::: {.notes}
-Sloupcový graf tabulky četností. Nula převažuje, vyšší počty jsou stále vzácnější. Ve třídách: kde je průměr těsně nad nulou, jsou skoro všechny hodnoty nulové a rozptyl je malý; kde je průměr vyšší, objevují se nuly i větší počty. V nejtlustší třídě (`r pocet_tluste` kmenů) jsou oba údaje o něco nižší.
+Sloupcový graf tabulky četností. Nula převažuje, vyšší počty jsou stále vzácnější. Ve třídách: kde je průměr těsně nad nulou, jsou skoro všechny hodnoty nulové a rozptyl je malý; kde je průměr vyšší, objevují se nuly i větší počty. Spojnicový graf pod sloupci ukazuje tytéž průměry a rozptyly jako tabulka. V nejtlustší třídě (`r pocet_tluste` kmenů) jsou oba údaje o něco nižší. Od třídy `r data_tridy_dbh$popis[vec_tridy_od_ukazky[1]]` výš je rozptyl větší než průměr; všimnou-li si toho studenti, potvrdit a říct, že se k tomu vrátíme u kontroly Poissonova modelu (shlukování).
 :::
 
 ## Kolik keřů čekáme na kmeni dané tloušťky?
@@ -2902,20 +3081,75 @@ data_poisson_ukazka <-
       )
     )
   )
+
+# Mean and one standard deviation of each Poisson distribution: its
+#   variance equals mu, so its SD is the square root of mu; the segment
+#   sits above the tallest bar of all panels
+y_usecka_sd <-
+  max(data_poisson_ukazka$pst) + 0.12
+
+data_poisson_sd <-
+  data_poisson_ukazka |>
+  dplyr::select("panel", "prumer_pocet") |>
+  dplyr::distinct() |>
+  dplyr::mutate(
+    sd_pocet = sqrt(x = .data$prumer_pocet),
+    y_usecka = y_usecka_sd
+  )
+
+vec_sd_ukazka <- data_poisson_sd$sd_pocet
+
+# The text says: the segment grows with mu
+stopifnot(
+  !is.unsorted(vec_sd_ukazka)
+)
 ```
 
 ```{r}
 #| label: zobrazit-poissonova-rozdeleni
 #| echo: false
 #| fig-height: 3.3
-#| fig-alt: !expr 'paste0("Tři sloupcové grafy Poissonova rozdělení pro třídy ", paste(data_tridy_dbh$popis[vec_tridy_ukazka], collapse = ", "), " s očekávaným počtem ", paste(format_cz(vec_mu_ukazka, 2), collapse = ", "), ". Při nejmenším očekávaném počtu je téměř celá pravděpodobnost u nuly, při největším jsou vidět sloupce u nuly, jedničky, dvojky i trojky.")'
+#| fig-alt: !expr 'paste0("Tři sloupcové grafy Poissonova rozdělení pro třídy ", paste(data_tridy_dbh$popis[vec_tridy_ukazka], collapse = ", "), " s očekávaným počtem ", paste(format_cz(vec_mu_ukazka, 2), collapse = ", "), ". Při nejmenším očekávaném počtu je téměř celá pravděpodobnost u nuly, při největším jsou vidět sloupce u nuly, jedničky, dvojky i trojky. Nad sloupci je v každém panelu fialová úsečka μ ± SD; s rostoucím μ se prodlužuje (SD ", paste(format_cz(vec_sd_ukazka, 2), collapse = ", "), ").")'
 ggplot2::ggplot(
   data = data_poisson_ukazka,
-  mapping = ggplot2::aes(x = factor(.data$pocet), y = .data$pst)
+  mapping = ggplot2::aes(x = .data$pocet, y = .data$pst)
 ) +
   ggplot2::geom_col(fill = barva_model, alpha = 0.8, width = 0.6) +
+  ggplot2::geom_segment(
+    data = data_poisson_sd,
+    mapping = ggplot2::aes(
+      x = .data$prumer_pocet - .data$sd_pocet,
+      xend = .data$prumer_pocet + .data$sd_pocet,
+      y = .data$y_usecka,
+      yend = .data$y_usecka
+    ),
+    colour = barva_model,
+    linewidth = 1.2
+  ) +
+  ggplot2::geom_point(
+    data = data_poisson_sd,
+    mapping = ggplot2::aes(x = .data$prumer_pocet, y = .data$y_usecka),
+    colour = barva_model,
+    size = 3
+  ) +
+  ggplot2::geom_text(
+    data = data_poisson_sd,
+    mapping = ggplot2::aes(
+      x = .data$prumer_pocet + .data$sd_pocet + 0.15,
+      y = .data$y_usecka
+    ),
+    label = "μ ± SD",
+    hjust = 0,
+    size = 4.5,
+    colour = barva_reference
+  ) +
   ggplot2::facet_wrap(facets = ggplot2::vars(.data$panel), nrow = 1) +
-  ggplot2::scale_y_continuous(labels = function(x) format_cz(x, 2)) +
+  ggplot2::scale_x_continuous(breaks = vec_pocty_ukazka) +
+  ggplot2::scale_y_continuous(
+    breaks = seq(from = 0, to = 1, by = 0.25),
+    labels = function(x) format_cz(x = x, digits = 2),
+    expand = ggplot2::expansion(mult = c(0, 0.12))
+  ) +
   ggplot2::labs(x = "Počet keřů ochmetu", y = "Pravděpodobnost") +
   theme_l11
 ```
@@ -2926,13 +3160,13 @@ Kolem [očekávaného počtu μ]{.text-hgl-indigo_velvet} se počty jednotlivýc
 :::
 ::: {.column width="40%"}
 ::: {.fragment .box-rule .text-size-smaller}
-Rozptyl Poissonova rozdělení [se rovná μ]{.text-hgl-orange}: čím vyšší očekávaný počet, tím víc se počty rozptylují. Zda to platí i pro ochmet, ověříme při kontrole modelu.
+Rozptyl Poissonova rozdělení [se rovná μ]{.text-hgl-orange}, směrodatná odchylka (SD) je tedy √μ: čím vyšší očekávaný počet, tím delší [úsečka μ ± SD]{.text-hgl-indigo_velvet}. Zda to platí i pro ochmet, ověříme při kontrole modelu.
 :::
 :::
 :::
 
 ::: {.notes}
-Očekávané počty v panelech jsou průměrné počty ve třech oranžových třídách z minulého snímku. Panel nejtenčí třídy: skoro všechny kmeny bez ochmetu. Panel nejtlustší: i dva nebo tři keře. Odkaz zpět: pravý panel snímku o třech druzích odezvy a tabulka, ve které rozptyl rostl s průměrem. Odkaz dopředu: zda Poissonovo rozdělení sedí i na ochmet, ukáže porovnání počtů kmenů s jedním, dvěma a více keři v části o kontrole modelu.
+Očekávané počty v panelech jsou průměrné počty ve třech oranžových třídách z minulého snímku. Panel nejtenčí třídy: skoro všechny kmeny bez ochmetu. Panel nejtlustší: i dva nebo tři keře. Úsečka nad sloupci je μ ± jedna směrodatná odchylka podle Poissonova rozdělení (SD `r paste(format_cz(vec_sd_ukazka, 2), collapse = ", ")`). Levý konec sahá kousek pod nulu: SD je souhrnné číslo, ne rozsah možných počtů. Výška úsečky nad sloupci nic neznamená, úsečka jen leží nad nimi. Odkaz zpět: pravý panel snímku o třech druzích odezvy a tabulka, ve které rozptyl rostl s průměrem. Odkaz dopředu: zda Poissonovo rozdělení sedí i na ochmet, ukáže porovnání počtů kmenů s jedním, dvěma a více keři v části o kontrole modelu.
 :::
 
 ## Co udělá přímka s počty?
@@ -4358,6 +4592,10 @@ Nepovinný snímek; při nedostatku času přeskočit. Vzdálenost od napadenéh
 
 # Záleží i na vzdálenosti od napadeného kmene?
 
+::: {.notes}
+Celou tuto část (tento předěl a šest dalších snímků) lze při nedostatku času přeskočit až na předěl „Co víme o ochmetu na dubech?“ a snímek „Napište závěr o ochmetu dvěma větami“. Pak jednou větou říct, že kmeny blízko napadeného kmene jsou napadené častěji a že porovnání modelů pomocí AIC je ve skriptech a na cvičení.
+:::
+
 ## Jak daleko je to k nejbližšímu napadenému kmeni?
 
 :::: {.layout-stack .layout-center-y}
@@ -5017,7 +5255,7 @@ Použijte aspoň [jedno číslo s intervalem]{.text-hgl-indigo_velvet} a [jedno 
 :::
 
 ::: {.notes}
-Tichý zápis 40 s, pak dvojice. Pak vyvolat dvě tři odpovědi a porovnat s dalším snímkem.
+Tichý zápis 40 s, pak dvojice. Pak vyvolat dvě tři odpovědi a porovnat s dalším snímkem. Byla-li část o vzdálenosti přeskočena, třetí řádek karty (vzdálenost) jen krátce okomentovat jako výsledek ze skript.
 :::
 
 ## Na kterých dubech ochmet roste?
@@ -5061,7 +5299,7 @@ Pravděpodobnost napadení i očekávaný počet ochmetů [strmě rostou s prům
 ::::
 
 ::: {.notes}
-Odpověď na hlavní otázku. Návrat k úvodnímu odhadu: kmen o průměru `r vec_dbh_predikce[3]` cm je napaden asi `r format_cz(pomer_krajnich, 0)`krát pravděpodobněji než kmen o průměru `r vec_dbh_predikce[1]` cm. Mnohé z velmi blízkých napadených sousedů jsou nejspíš kmeny téhož stromu, takže vzdálenost zčásti měří i to, zda kmen roste na stromě, který už je napaden. Zveřejněná data obsahují méně napadených kmenů, než uvádí článek. Shlukování: porovnání počtů kmenů s jedním, dvěma a více keři ukázalo méně kmenů s jedním keřem a víc se třemi a více, než Poissonův model čeká; s takovým rozptylem model nepočítá, a jeho intervaly pro počty jsou proto spíš příliš úzké.
+Odpověď na hlavní otázku. Byla-li část o vzdálenosti přeskočena, větu o kmenech blízko napadeného kmene uvést jako výsledek ze skript. Návrat k úvodnímu odhadu: kmen o průměru `r vec_dbh_predikce[3]` cm je napaden asi `r format_cz(pomer_krajnich, 0)`krát pravděpodobněji než kmen o průměru `r vec_dbh_predikce[1]` cm. Mnohé z velmi blízkých napadených sousedů jsou nejspíš kmeny téhož stromu, takže vzdálenost zčásti měří i to, zda kmen roste na stromě, který už je napaden. Zveřejněná data obsahují méně napadených kmenů, než uvádí článek. Shlukování: porovnání počtů kmenů s jedním, dvěma a více keři ukázalo méně kmenů s jedním keřem a víc se třemi a více, než Poissonův model čeká; s takovým rozptylem model nepočítá, a jeho intervaly pro počty jsou proto spíš příliš úzké.
 :::
 
 ## Jak vybrat model podle odezvy
@@ -5081,7 +5319,7 @@ Odpověď na hlavní otázku. Návrat k úvodnímu odhadu: kmen o průměru `r v
 :::
 
 ::: {.notes}
-Prvním krokem je vždy otázka, jakých hodnot může odezva nabývat. Ve všech třech modelech zůstává lineární prediktor; stejně se zapisují interakce, stejně se čtou standardní chyby, intervaly a p-hodnoty a stejně se porovnávají modely pomocí AIC. Ostrovy z minulé lekce: velké počty bez nul, tam byl logaritmus dat rozumný.
+Prvním krokem je vždy otázka, jakých hodnot může odezva nabývat. Byla-li část o vzdálenosti přeskočena, větu o AIC říct jen obecně, jako odkaz na lekci o výběru modelů. Ve všech třech modelech zůstává lineární prediktor; stejně se zapisují interakce, stejně se čtou standardní chyby, intervaly a p-hodnoty a stejně se porovnávají modely pomocí AIC. Ostrovy z minulé lekce: velké počty bez nul, tam byl logaritmus dat rozumný.
 :::
 
 ## Co si odnést
@@ -5101,7 +5339,7 @@ Prvním krokem je vždy otázka, jakých hodnot může odezva nabývat. Ve všec
 [Data: Matula a kol. (2015), Dryad, CC0; ostrovy: Johnson & Raven (1973), `faraway::galamiss`, GPL]{.footer}
 
 ::: {.notes}
-Nechat chvíli přečíst. Pak přejít k závěrečné otázce o kmenech jednoho stromu.
+Nechat chvíli přečíst. Pak přejít k závěrečné otázce o kmenech jednoho stromu. Byla-li část o vzdálenosti přeskočena, poslední bod (dva různé modely pro dvě odezvy) jen krátce zmínit jako výsledek ze skript.
 :::
 
 ## Jsou kmeny jednoho stromu nezávislá pozorování?
