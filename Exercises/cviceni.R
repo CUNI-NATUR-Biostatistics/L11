@@ -190,6 +190,9 @@ colSums(x = is.na(x = data_ochmet))
 # type = "response" (výsledek na škále odezvy, tedy pravděpodobnost nebo
 # počet) a se.fit = TRUE (přidá standardní chybu). Dolní a horní hranice
 # intervalu jsou odhad ± 1,96 standardní chyby, stejně jako na přednášce.
+# Bez argumentu type vrátí predict() u modelu z glm() hodnoty lineárního
+# prediktoru (u logistického modelu často záporná čísla), ne
+# pravděpodobnost ani počet.
 #
 # Funkce confint() u modelu z glm() někdy nejdřív vypíše hlášku „Waiting
 # for profiling to be done...“. Je to jen oznámení, že výpočet běží, ne
@@ -491,9 +494,10 @@ tapply(
 #
 # Krok 2. Z očekávaného počtu spočítá funkce dpois() pravděpodobnost, že
 # na kmeni poroste právě x keřů. Argument x je počet keřů, argument
-# lambda je očekávaný počet. Kmen s očekávaným počtem 0,2 nenese žádný
-# keř s pravděpodobností dpois(x = 0, lambda = 0.2), tedy asi 0,82, jeden
-# keř s pravděpodobností asi 0,16 a dva keře asi 0,02.
+# lambda je očekávaný počet (na přednášce μ). Kmen s očekávaným počtem
+# 0,2 nenese žádný keř s pravděpodobností dpois(x = 0, lambda = 0.2),
+# tedy asi 0,82, jeden keř s pravděpodobností asi 0,16 a dva keře asi
+# 0,02.
 #
 # Krok 3. Stejně jako u napadení v U04 tyto pravděpodobnosti sečteme přes
 # všechny kmeny. Součet pravděpodobností „žádný keř“ je počet kmenů bez
@@ -712,7 +716,9 @@ data_cetnosti_dbh
 # log(pocet_endemitu) ~ log(plocha_km2) použít nešel, protože ostrov
 # Daphne Minor nemá žádného endemita a log(0) není konečné číslo.
 # Poissonův model logaritmuje očekávaný počet, ne data, takže mu nula
-# nevadí.
+# nevadí. Odmocnina u endemitů posloužila, protože nulu má jen jeden
+# ostrov. U ochmetu, kde nulu má zhruba devět kmenů z deseti, nepomůže
+# (viz přednáška a skripta).
 
 #----------------------------------------#
 ### Úloha navíc | L11-N01 -----

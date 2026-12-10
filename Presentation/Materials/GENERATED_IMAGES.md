@@ -35,11 +35,11 @@ All six PNGs are present in this folder. Every planned slide has a reserved slot
 |---|---|---|---|---|---|
 | G1 | `ochmet_pocitani_dalekohledem.png` | 9, „Tisíc kmenů na jedné ploše v Podyjí“ | How the data were collected: counting mistletoe clumps with binoculars in winter, one stem at a time; several stems from one stump. | Skripta photo `ochmet_dub_zima.jpg` (copied to `Presentation/Materials/`), with its own alt text and photo credit in the footer | generated |
 | G2 | `ochmet_nevyvazene_mince.png` | 23, „Každý kmen jako nevyvážená mince“ | Each stem is one yes/no draw with its own probability (binomial response distribution). | None; the slot stays empty | regenerated 2026-12-08 |
-| G3 | `ochmet_drozd_shluky.png` | 47, „Proč ochmet roste ve shlucích?“ | A possible mechanism of clumping: birds return to fruiting mistletoe and leave seeds in the same crown. Labelled as a possible explanation on the slide. | Difference figure of slide 46 (`ochmet_rozdil_poctu.png`, observed minus expected stems by number of mistletoes) | regenerated 2026-12-08 |
-| G4 | `ochmet_velka_koruna.png` | 55, „Proč se počet ochmetů na tlustých kmenech se vzdáleností mění méně?“ | The labelled hypothesis for the interaction: large crowns may attract birds from farther away, small crowns get mistletoe mainly next to an infected neighbour. | Figure of slide 54 (`ochmet_pocet_vzdalenost.png`, expected count against distance for 20, 30 and 40 cm) | generated |
-| G5 | `ochmet_parezina.png` | 61, „Jsou kmeny jednoho stromu nezávislá pozorování?“ | Bridge to the next lesson: stems of one tree are not separate trees. | None; the slot stays empty | generated |
+| G3 | `ochmet_drozd_shluky.png` | 58, „Proč ochmet roste ve shlucích?“ | A possible mechanism of clumping: birds return to fruiting mistletoe and leave seeds in the same crown. Labelled as a possible explanation on the slide. | Frequency figure of slide 57 (`ochmet_porovnani_poctu.png`, observed and expected numbers of stems by number of mistletoes) | regenerated 2026-12-08 |
+| G4 | `ochmet_velka_koruna.png` | 66, „Proč se počet ochmetů na tlustých kmenech se vzdáleností mění méně?“ | The labelled hypothesis for the interaction: large crowns may attract birds from farther away, small crowns get mistletoe mainly next to an infected neighbour. | Figure of slide 65 (`ochmet_pocet_vzdalenost.png`, expected count against distance for 20, 30 and 40 cm) | generated |
+| G5 | `ochmet_parezina.png` | 72, „Jsou kmeny jednoho stromu nezávislá pozorování?“ | Bridge to the next lesson: stems of one tree are not separate trees. | None; the slot stays empty | generated |
 
-None of the five slots sits on a prediction or MCQ slide; G2 sits beside the reveal of the response distribution and shows no probability values.
+None of the five slots sits on a vote or MCQ slide; G2 opens the four-slide coin sequence (slides 23–26, revision 3 of 2026-12-09) next to a short open question and shows no probability values.
 
 ### G1 — `ochmet_pocitani_dalekohledem.png`
 
@@ -144,4 +144,4 @@ Use case: illustration-story. Single landscape 4:3 PNG for a university lecture 
 ## Non-generated assets in this folder
 
 - `ochmet_dub_zima.jpg`: unchanged copy of `Learning_materials/images/ochmet_dub_zima.jpg` (Stefan.lefnaer, Wikimedia Commons, CC BY-SA 4.0), used on slide 2 and as the G1 fallback, with the credit in the slide footer.
-- `ochmet_dve_skaly_animace.gif`, `ochmet_dve_skaly.png` (A1), `ochmet_mince_animace.gif`, `ochmet_mince.png` (A2), `ochmet_rozdil_poctu.png` and `ochmet_pocet_vzdalenost.png`: figures and animations drawn from the lesson data and models when the presentation renders; they are not AI-generated.
+- `ochmet_dve_skaly_animace.gif`, `ochmet_dve_skaly.png` (A1), `ochmet_mince_krivka.png`, `ochmet_mince.png`, `ochmet_mince_animace.gif`, `ochmet_mince_simulace.png` (A2), `ochmet_porovnani_poctu.png` and `ochmet_pocet_vzdalenost.png`: figures and animations drawn from the lesson data and models when the presentation renders; they are not AI-generated.
